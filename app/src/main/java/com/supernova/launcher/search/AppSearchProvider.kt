@@ -7,7 +7,9 @@ import com.supernova.launcher.data.LaunchableApp
 // both are cheap snapshot reads.
 class AppSearchProvider(
     private val apps: () -> List<LaunchableApp>,
-    private val launchCounts: () -> Map<String, Int> = { emptyMap() }
+    private val launchCounts: () -> Map<String, Int> = { emptyMap() },
+    // Nova: T9 keypad phones type digits and find apps ("8388464" -> Testing).
+    private val t9Enabled: () -> Boolean = { false }
 ) : SearchProvider {
 
     override val id: String = ID
@@ -16,8 +18,15 @@ class AppSearchProvider(
         val trimmed = query.trim().lowercase()
         if (trimmed.isEmpty()) return emptyList()
         val counts = launchCounts()
-        return apps()
+        val normal = apps()
             .mapNotNull { app -> AppMatcher.match(app.label, trimmed)?.let { app to it } }
+        if (normal.isEmpty() && t9Enabled() && T9Matcher.isT9Query(trimmed)) {
+            return apps()
+                .filter { T9Matcher.matches(it.label, trimmed) }
+                .take(MAX_RESULTS)
+                .map { SearchResult.App(it) }
+        }
+        return normal
             // How well the name matches comes first, so a typo-tolerant hit
             // never outranks a real prefix however often it is launched.
             .sortedWith(

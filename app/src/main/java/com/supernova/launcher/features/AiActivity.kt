@@ -1,0 +1,921 @@
+package com.supernova.launcher.features
+
+import android.app.Activity
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.media.MediaRecorder
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.supernova.launcher.R
+import com.supernova.launcher.SupernovaAccessibilityService
+import com.supernova.launcher.SupernovaApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+
+// The assistant's home: chat (main, side and temporary), the phone-control
+// agent with a live screen, memory and soul editors, provider settings and
+// scheduled tasks. Replies keep coming after the screen closes and arrive
+// as notifications.
+class AiActivity : AppCompatActivity() {
+
+    private var chatId: String = FeatureStore.MAIN_ID
+    private var tempChat: FeatureStore.Chat? = null
+    private var tempPersonalized: Boolean = false
+    private var agentMode: Boolean = false
+    private var agentJob: Job? = null
+    private var resumed: Boolean = false
+
+    private lateinit var avatar: NovaAvatarView
+    private lateinit var nameLabel: TextView
+    private lateinit var modelLabel: TextView
+    private lateinit var messagesColumn: LinearLayout
+    private lateinit var input: EditText
+    private lateinit var modeLabel: TextView
+    private lateinit var tempRow: LinearLayout
+    private lateinit var livePanel: LinearLayout
+    private lateinit var liveStatus: TextView
+    private lateinit var liveImage: ImageView
+    private lateinit var agentToggle: TextView
+
+    private val recorder = ScreenRecorder()
+    private val projectionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val manager = getSystemService(MediaProjectionManager::class.java)
+            val projection = manager.getMediaProjection(result.resultCode, result.data!!)
+            val ok = projection != null && recorder.start(this, projection)
+            toast(if (ok) "Recording screen. Tap Record again to stop and save." else "Recording could not start.")
+        } else {
+            toast("Screen recording cancelled.")
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        chatId = intent.getStringExtra(EXTRA_CHAT_ID) ?: FeatureStore.MAIN_ID
+        // Background replies arrive as notifications; ask once.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
+        }
+        buildUi()
+        FeatureStore.ensureChannel(this)
+        lifecycleScope.launch {
+            AiEngine.busy.collect { avatar.working = it }
+        }
+        val ask = intent.getStringExtra(EXTRA_ASK)?.trim().orEmpty()
+        if (FeatureStore.aiName(this).isBlank()) {
+            showNameSetup()
+            if (ask.isNotBlank()) input.setText(ask)
+        } else if (ask.isNotBlank()) {
+            input.setText(ask)
+            sendText(ask)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        AiEngine.chatVisible = true
+        AiEngine.activeChatId = chatId
+        refreshHeader()
+        refreshMessages()
+    }
+
+    override fun onPause() {
+        resumed = false
+        AiEngine.chatVisible = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        AgentOverlay.hide()
+        if (recorder.isRecording) recorder.stopAndSave(this)
+        super.onDestroy()
+    }
+
+    // -- UI ------------------------------------------------------------------
+
+    private fun buildUi() {
+        val root = NovaUi.root(this)
+        // Header
+        val header = NovaUi.row(this)
+        avatar = NovaAvatarView(this).apply {
+            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
+            val hex = FeatureStore.aiAvatarColor(this@AiActivity)
+            if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
+            setOnClickListener { toast("${name}: at your service.") }
+        }
+        header.addView(avatar)
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        nameLabel = TextView(this).apply { textSize = 18f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+        modelLabel = TextView(this).apply { textSize = 12f }
+        titles.addView(nameLabel); titles.addView(modelLabel)
+        titles.setPadding(NovaUi.dp(this, 10), 0, 0, 0)
+        header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(header)
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val scrollActions = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(actions)
+        }
+        actions.addView(NovaUi.smallButton(this, "Chats") { showChats() })
+        actions.addView(NovaUi.smallButton(this, "Providers") { showProviders() })
+        actions.addView(NovaUi.smallButton(this, "Memory") { showMemory() })
+        actions.addView(NovaUi.smallButton(this, "Soul") { showSoul() })
+        actions.addView(NovaUi.smallButton(this, "Tasks") { showTasks() })
+        actions.addView(NovaUi.smallButton(this, "Feed posts") { showPosts() })
+        actions.addView(NovaUi.smallButton(this, "AI images") {
+            startActivity(Intent(this, AiImageActivity::class.java))
+        })
+        actions.addView(NovaUi.smallButton(this, "Screenshot") { takeScreenshotNow() })
+        actions.addView(NovaUi.smallButton(this, "Record") { toggleRecording() })
+        actions.addView(NovaUi.smallButton(this, "Rename") { showNameSetup(editing = true) })
+        root.addView(scrollActions)
+
+        agentToggle = TextView(this).apply {
+            text = "Mode: Chat  (tap to switch to Agent)"
+            textSize = 13f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            setPadding(0, NovaUi.dp(this@AiActivity, 8), 0, NovaUi.dp(this@AiActivity, 4))
+            setOnClickListener {
+                agentMode = !agentMode
+                text = if (agentMode) "Mode: Agent  (tap to switch to Chat)" else "Mode: Chat  (tap to switch to Agent)"
+                modeLabel.text = if (agentMode)
+                    "The agent will work on the phone live. Watch the screen panel, stop anytime, minimize to keep watching."
+                else "Ask anything. Try \"remember ...\" or \"what do you remember\"."
+            }
+        }
+        root.addView(agentToggle)
+
+        // Live agent panel
+        livePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            NovaUi.cardBackground(this@AiActivity, this)
+        }
+        liveStatus = TextView(this).apply { textSize = 13f; setTextColor(NovaUi.primaryText(this@AiActivity)) }
+        liveImage = ImageView(this).apply {
+            adjustViewBounds = true
+            setBackgroundColor(Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this@AiActivity, 280)
+            )
+        }
+        val liveRow = NovaUi.row(this)
+        liveRow.addView(NovaUi.smallButton(this, "Stop") {
+            AgentControl.stopRequested = true
+            agentJob?.cancel()
+            AgentOverlay.hide()
+            toast("Agent stopped.")
+        })
+        liveRow.addView(NovaUi.smallButton(this, "Minimize") {
+            val shown = AgentOverlay.show(this, onStop = { AgentControl.stopRequested = true }) {}
+            if (!shown) toast("Minimized panel needs Display over other apps; the live view stays here.")
+        })
+        val instructionInput = EditText(this).apply {
+            hint = "New instruction while it works..."
+            setSingleLine(true)
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+        }
+        liveRow.addView(instructionInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        liveRow.addView(NovaUi.smallButton(this, "Send") {
+            val text = instructionInput.text.toString().trim()
+            if (text.isNotBlank()) {
+                AgentControl.nextInstruction = text
+                instructionInput.text = null
+                toast("Instruction queued for the agent.")
+            }
+        })
+        livePanel.addView(liveStatus); livePanel.addView(liveImage); livePanel.addView(liveRow)
+        root.addView(livePanel)
+
+        // Temporary chat strip
+        tempRow = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            NovaUi.cardBackground(this@AiActivity, this)
+        }
+        root.addView(tempRow)
+
+        // Messages
+        val scroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        messagesColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(messagesColumn)
+        root.addView(scroll)
+        messagesScroll = scroll
+
+        modeLabel = TextView(this).apply {
+            text = "Ask anything. Try \"remember ...\" or \"what do you remember\"."
+            textSize = 12f
+            setTextColor(NovaUi.secondaryText(this@AiActivity))
+        }
+        root.addView(modeLabel)
+
+        val inputRow = NovaUi.row(this)
+        input = EditText(this).apply {
+            hint = if (agentMode) "Tell the agent what to do..." else "Message ${FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }}..."
+            setSingleLine(true)
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            setHintTextColor(NovaUi.secondaryText(this@AiActivity))
+            setBackgroundResource(R.drawable.bg_search_card)
+            setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))
+        }
+        inputRow.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        inputRow.addView(NovaUi.smallButton(this, "Send") { sendText(input.text.toString()) })
+        root.addView(inputRow)
+        setContentView(root)
+        refreshHeader()
+    }
+
+    private var messagesScroll: ScrollView? = null
+
+    private fun refreshHeader() {
+        val name = FeatureStore.aiName(this).ifBlank { "Nova" }
+        avatar.name = name
+        val hex = FeatureStore.aiAvatarColor(this)
+        if (hex.isNotBlank()) runCatching { avatar.accentColor = Color.parseColor(hex) }
+        nameLabel.text = name
+        nameLabel.setTextColor(NovaUi.primaryText(this))
+        modelLabel.text = AiEngine.modelLabel(this)
+        modelLabel.setTextColor(NovaUi.secondaryText(this))
+        if (::input.isInitialized) {
+            input.hint = if (agentMode) "Tell the agent what to do..." else "Message $name..."
+        }
+        refreshTempRow()
+    }
+
+    private fun currentMessages(): List<FeatureStore.ChatMsg> =
+        tempChat?.messages ?: FeatureStore.chats(this).firstOrNull { it.id == chatId }?.messages.orEmpty()
+
+    private fun refreshMessages() {
+        if (!::messagesColumn.isInitialized) return
+        messagesColumn.removeAllViews()
+        val msgs = currentMessages()
+        if (msgs.isEmpty()) {
+            messagesColumn.addView(NovaUi.body(this, "No messages yet. Say hello, or switch to Agent mode and ask me to do something on the phone."))
+        }
+        msgs.forEach { msg ->
+            val mine = msg.role == "user"
+            val bubble = TextView(this).apply {
+                text = msg.text
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                setLineSpacing(0f, 1.15f)
+                setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = NovaUi.dp(this@AiActivity, 18).toFloat()
+                    setColor(if (mine) 0xFF3D5AFE.toInt() else 0xFF262B36.toInt())
+                }
+            }
+            val wrap = LinearLayout(this).apply {
+                gravity = if (mine) Gravity.END else Gravity.START
+                setPadding(0, NovaUi.dp(this@AiActivity, 4), 0, NovaUi.dp(this@AiActivity, 4))
+            }
+            val widthPixels = resources.displayMetrics.widthPixels
+            wrap.addView(bubble, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { width = (widthPixels * 0.82f).toInt() })
+            messagesColumn.addView(wrap)
+        }
+        messagesScroll?.post { messagesScroll?.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    // -- Sending --------------------------------------------------------------
+
+    private fun sendText(raw: String) {
+        val text = raw.trim()
+        if (text.isEmpty()) return
+        input.text = null
+        if (agentMode) { runAgent(text); return }
+        val temp = tempChat
+        if (temp != null) {
+            val updated = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("user", text))
+            tempChat = updated
+            refreshMessages()
+            lifecycleScope.launch(Dispatchers.IO) {
+                val result = AiEngine.reply(this@AiActivity, updated.messages.dropLast(1), text,
+                    useMemory = tempPersonalized, saveMemory = false)
+                val answer = result.getOrElse { "I could not answer that. ${it.message ?: ""}" }
+                withContext(Dispatchers.Main) {
+                    val cur = tempChat ?: return@withContext
+                    tempChat = cur.copy(messages = cur.messages + FeatureStore.ChatMsg("assistant", answer))
+                    refreshMessages()
+                    if (!resumed) FeatureStore.notifyAi(this@AiActivity, FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }, answer)
+                }
+            }
+            return
+        }
+        AiEngine.sendChatMessage(this, chatId, text, useMemory = true, saveMemory = true) {
+            runOnUiThread { if (resumed) refreshMessages() }
+        }
+        // Show the user's bubble at once, then the stored reply lands via onDone.
+        val local = (FeatureStore.chats(this).firstOrNull { it.id == chatId }?.messages.orEmpty())
+        if (local.lastOrNull()?.text != text) refreshMessages() else refreshMessages()
+    }
+
+    private fun runAgent(instruction: String) {
+        livePanel.visibility = View.VISIBLE
+        liveStatus.text = "Starting agent..."
+        val temp = tempChat
+        if (temp != null) {
+            tempChat = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("user", instruction))
+        }
+        agentJob?.cancel()
+        agentJob = lifecycleScope.launch(Dispatchers.IO) {
+            val result = AgentEngine.runTask(this@AiActivity, instruction) { update ->
+                runOnUiThread {
+                    liveStatus.text = update.status
+                    update.screenshot?.let { liveImage.setImageBitmap(it) }
+                    if (AgentOverlay.isShowing()) AgentOverlay.update(update.status, update.screenshot)
+                    if (update.done) {
+                        appendAssistant(update.summary.ifBlank { update.status })
+                    }
+                }
+            }
+            if (result.isFailure) {
+                runOnUiThread { appendAssistant("The agent could not finish: ${result.exceptionOrNull()?.message ?: ""}") }
+            }
+            withContext(Dispatchers.Main) {
+                if (!resumed) {
+                    FeatureStore.notifyAi(this@AiActivity, "Agent finished", result.getOrElse { it.message ?: "Done" })
+                }
+            }
+        }
+    }
+
+    private fun appendAssistant(text: String) {
+        if (text.isBlank()) return
+        val temp = tempChat
+        if (temp != null) {
+            tempChat = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("assistant", text))
+        } else {
+            val chat = FeatureStore.chats(this).firstOrNull { it.id == chatId } ?: FeatureStore.mainChat(this)
+            if (chat.messages.lastOrNull()?.text != text) {
+                FeatureStore.putChat(this, chat.copy(messages = chat.messages + FeatureStore.ChatMsg("assistant", text)))
+            }
+        }
+        refreshMessages()
+    }
+
+    // -- Temporary chat --------------------------------------------------------
+
+    private fun refreshTempRow() {
+        if (!::tempRow.isInitialized) return
+        tempRow.removeAllViews()
+        if (tempChat == null) { tempRow.visibility = View.GONE; return }
+        tempRow.visibility = View.VISIBLE
+        tempRow.addView(NovaUi.body(this,
+            "Temporary chat. Nothing here is saved or remembered, and it disappears when you leave it.", 13f))
+        val row = NovaUi.row(this)
+        val personalize = CheckBox(this).apply {
+            text = "Personalize (use my memory, still save nothing)"
+            isChecked = tempPersonalized
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            setOnCheckedChangeListener { _, checked -> tempPersonalized = checked }
+        }
+        row.addView(personalize, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(NovaUi.smallButton(this, "Add as side chat") { promoteTemp() })
+        row.addView(NovaUi.smallButton(this, "Discard") {
+            tempChat = null; refreshHeader(); refreshMessages(); toast("Temporary chat deleted.")
+        })
+        tempRow.addView(row)
+    }
+
+    private fun promoteTemp() {
+        val temp = tempChat ?: return
+        val side = FeatureStore.newSideChat(this, "Side chat")
+        FeatureStore.putChat(this, side.copy(title = "From temporary", messages = temp.messages))
+        tempChat = null
+        chatId = side.id
+        refreshHeader(); refreshMessages()
+        toast("Saved as a side chat. Everything in it is now part of my memory of our conversations.")
+    }
+
+    // -- Dialogs ----------------------------------------------------------------
+
+    private fun dialog(title: String, view: View): AlertDialog =
+        MaterialAlertDialogBuilder(this).setTitle(title).setView(view)
+            .setNegativeButton("Close", null).create().also { it.show() }
+
+    private fun showNameSetup(editing: Boolean = false) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this, "What should I be called? Pick one or write your own. You can rename me later."))
+        val nameInput = NovaUi.input(this, "Name")
+        nameInput.setText(FeatureStore.aiName(this))
+        val suggestions = NovaUi.row(this)
+        FeatureStore.NAME_SUGGESTIONS.forEach { suggestion ->
+            suggestions.addView(NovaUi.smallButton(this, suggestion) { nameInput.setText(suggestion) })
+        }
+        val scroll = android.widget.HorizontalScrollView(this).apply { addView(suggestions) }
+        column.addView(scroll)
+        column.addView(nameInput)
+        // (name field)
+        column.addView(NovaUi.body(this, "Avatar colour"))
+        val colors = listOf(
+            "#7C8CFF" to "Indigo", "#2EC4B6" to "Teal", "#FF8C42" to "Orange",
+            "#EF476F" to "Rose", "#8AC926" to "Green", "#FFD166" to "Amber"
+        )
+        val colorRow = NovaUi.row(this)
+        var chosen = FeatureStore.aiAvatarColor(this)
+        colors.forEach { (hex, label) ->
+            colorRow.addView(NovaUi.smallButton(this, label) {
+                chosen = hex; FeatureStore.setAiAvatarColor(this, hex); refreshHeader()
+            })
+        }
+        column.addView(colorRow)
+        val adb = MaterialAlertDialogBuilder(this)
+            .setTitle(if (editing) "Rename the assistant" else "Meet your assistant")
+            .setView(column)
+            .setPositiveButton("Save name") { _, _ ->
+                val value = nameInput.text.toString().trim()
+                if (value.isNotBlank()) {
+                    FeatureStore.setAiName(this, value)
+                    if (chosen.isNotBlank()) FeatureStore.setAiAvatarColor(this, chosen)
+                    refreshHeader(); refreshMessages()
+                    toast("I am $value now.")
+                }
+            }
+        if (editing) adb.setNegativeButton("Cancel", null) else adb.setCancelable(false)
+        adb.create().show()
+    }
+
+    private fun showChats() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val chats = FeatureStore.chats(this)
+        val ordered = listOfNotNull(chats.firstOrNull { it.id == FeatureStore.MAIN_ID }) +
+            chats.filter { it.id != FeatureStore.MAIN_ID }
+        ordered.forEach { chat ->
+            val row = NovaUi.row(this)
+            row.addView(NovaUi.smallButton(this, chat.title.ifBlank { "Chat" }) {
+                tempChat = null; chatId = chat.id; refreshHeader(); refreshMessages()
+            }, )
+            if (chat.id == FeatureStore.MAIN_ID) {
+                row.addView(NovaUi.smallButton(this, "Clear") {
+                    FeatureStore.clearChat(this, chat.id); refreshMessages(); toast("Main chat cleared.")
+                })
+            } else {
+                row.addView(NovaUi.smallButton(this, "Delete") {
+                    FeatureStore.deleteChat(this, chat.id); toast("Side chat deleted.")
+                })
+            }
+            column.addView(row)
+        }
+        column.addView(NovaUi.button(this, "New side chat") {
+            val chat = FeatureStore.newSideChat(this)
+            tempChat = null; chatId = chat.id; refreshHeader(); refreshMessages()
+            toast("Side chat started.")
+        })
+        column.addView(NovaUi.button(this, "Temporary chat (not saved)") {
+            tempChat = FeatureStore.Chat("temp", "Temporary"); tempPersonalized = false
+            refreshHeader(); refreshMessages()
+        })
+        dialog("Chats", column)
+    }
+
+    private fun showMemory() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun fill() {
+            column.removeAllViews()
+            val mem = FeatureStore.memory(this)
+            if (mem.isEmpty()) column.addView(NovaUi.body(this, "Memory is empty. Ask me to remember things, or add one below."))
+            mem.forEachIndexed { index, fact ->
+                val row = NovaUi.row(this)
+                row.addView(NovaUi.body(this, fact, 14f, NovaUi.primaryText(this)),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(NovaUi.smallButton(this, "Delete") {
+                    val updated = FeatureStore.memory(this).toMutableList().apply { removeAt(index) }
+                    FeatureStore.saveMemory(this, updated); fill()
+                })
+                column.addView(row)
+            }
+            val add = NovaUi.input(this, "Add a fact about me...")
+            column.addView(add)
+            column.addView(NovaUi.button(this, "Add to memory") {
+                val text = add.text.toString().trim()
+                if (text.isNotBlank()) { FeatureStore.remember(this, text); fill() }
+            })
+            column.addView(NovaUi.button(this, "Forget everything") {
+                FeatureStore.saveMemory(this, emptyList()); fill(); toast("Memory cleared.")
+            })
+        }
+        fill()
+        dialog("Memory", column)
+    }
+
+    private fun showSoul() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            "This is my soul: the persona I follow. Edit it freely. (Changing it will be flagged to you here, and I will say so in chat.)"))
+        val editor = NovaUi.input(this, "SOUL.md", multiline = true)
+        editor.setText(FeatureStore.soul(this))
+        column.addView(editor)
+        column.addView(NovaUi.button(this, "Save soul") {
+            FeatureStore.setSoul(this, editor.text.toString())
+            appendAssistant("I updated my soul file as you asked. I will act from the new version from now on.")
+            toast("Soul saved.")
+        })
+        column.addView(NovaUi.button(this, "Reset soul to the default") {
+            FeatureStore.resetSoul(this); editor.setText(FeatureStore.SOUL_DEFAULT); toast("Soul reset to the default.")
+        })
+        dialog("Soul", column)
+    }
+
+    private fun showProviders() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun fill() {
+            column.removeAllViews()
+            val current = AiProvider.of(FeatureStore.providerId(this))
+            column.addView(NovaUi.body(this, "Provider: ${current.label}\nModel: ${AiClient.defaultModel(current, FeatureStore.model(this))}"))
+            column.addView(NovaUi.body(this,
+                "Pollinations is free and needs no sign-up. For other providers, paste a key: you can save several keys per provider and rotate between them. Keys stay on this phone."))
+            AiProvider.entries.forEach { provider ->
+                val marker = if (provider == current) "* " else ""
+                column.addView(NovaUi.smallButton(this, "$marker${provider.label}") {
+                    FeatureStore.setProviderId(this, provider.name); fill(); refreshHeader()
+                })
+            }
+            if (current == AiProvider.CUSTOM) {
+                val base = NovaUi.input(this, "Server address, e.g. https://my-host/v1")
+                base.setText(FeatureStore.customBaseUrl(this))
+                column.addView(base)
+                column.addView(NovaUi.button(this, "Save server address") {
+                    FeatureStore.setCustomBaseUrl(this, base.text.toString()); toast("Saved.")
+                })
+            }
+            if (current.needsKey) {
+                val keys = FeatureStore.apiKeys(this, current.name)
+                if (keys.isEmpty()) column.addView(NovaUi.body(this, "No ${current.label} key saved yet."))
+                keys.forEachIndexed { index, key ->
+                    val masked = if (key.length > 7) key.take(3) + "••••••" + key.takeLast(2) else "••••••"
+                    val row = NovaUi.row(this)
+                    row.addView(NovaUi.body(this, "Key ${index + 1}: $masked", 13f, NovaUi.primaryText(this)),
+                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    row.addView(NovaUi.smallButton(this, if (index == 0) "Active" else "Use") {
+                        val reordered = keys.toMutableList().apply { removeAt(index); add(0, key) }
+                        FeatureStore.setApiKeys(this, current.name, reordered); fill()
+                    })
+                    row.addView(NovaUi.smallButton(this, "Delete") {
+                        FeatureStore.removeApiKey(this, current.name, index); fill()
+                    })
+                    column.addView(row)
+                }
+                val keyInput = NovaUi.input(this, current.keyHint.ifBlank { "Paste an API key" })
+                column.addView(keyInput)
+                column.addView(NovaUi.button(this, "Add key") {
+                    val value = keyInput.text.toString().trim()
+                    if (value.isNotBlank()) {
+                        FeatureStore.addApiKey(this, current.name, value); fill(); toast("Key saved on this phone.")
+                    }
+                })
+            }
+            column.addView(NovaUi.button(this, "Fetch live models") {
+                toast("Fetching models from ${current.label}...")
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val key = FeatureStore.apiKey(this@AiActivity, current.name)
+                    val result = AiClient.fetchModels(this@AiActivity, current, key)
+                    withContext(Dispatchers.Main) {
+                        val models = result.getOrElse { emptyList() }
+                        if (models.isEmpty()) {
+                            toast("Could not fetch models: ${result.exceptionOrNull()?.message ?: "empty list"}")
+                        } else {
+                            showModelPicker(current, models)
+                        }
+                    }
+                }
+            })
+            column.addView(NovaUi.body(this, "Current model: ${AiClient.defaultModel(current, FeatureStore.model(this))}. Change it above any time."))
+        }
+        fill()
+        dialog("Providers and keys", column)
+    }
+
+    private fun showModelPicker(provider: AiProvider, models: List<String>) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val current = AiClient.defaultModel(provider, FeatureStore.model(this))
+        models.take(120).forEach { model ->
+            val label = if (model == current) "* $model" else model
+            column.addView(NovaUi.smallButton(this, label) {
+                FeatureStore.setModel(this, model); refreshHeader(); toast("Model set to $model.")
+            })
+        }
+        dialog("Live models from ${provider.label}", column)
+    }
+
+    private fun showTasks() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun fill() {
+            column.removeAllViews()
+            val tasks = FeatureStore.tasks(this)
+            if (tasks.isEmpty()) column.addView(NovaUi.body(this, "No scheduled tasks."))
+            tasks.forEach { task ->
+                val whenText = java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(task.triggerEpochMs))
+                val row = NovaUi.row(this)
+                row.addView(NovaUi.body(this,
+                    "${if (task.agent) "Agent" else "Chat"}${if (task.daily) " daily" else ""} · $whenText\n${task.prompt}",
+                    13f, NovaUi.primaryText(this)),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(NovaUi.smallButton(this, "Delete") {
+                    FeatureStore.removeTask(this, task.id); TaskScheduler.cancel(this, task); fill()
+                })
+                column.addView(row)
+            }
+            val prompt = NovaUi.input(this, "What should I do? e.g. Check the weather and tell me how to dress, or the news")
+            column.addView(prompt)
+            val minutes = NovaUi.input(this, "In how many minutes? (default 60)")
+            minutes.setText("60"); minutes.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            column.addView(minutes)
+            val daily = CheckBox(this).apply { text = "Repeat every day"; setTextColor(NovaUi.primaryText(this@AiActivity)) }
+            val agent = CheckBox(this).apply { text = "Run as agent (control the phone)"; setTextColor(NovaUi.primaryText(this@AiActivity)) }
+            column.addView(daily); column.addView(agent)
+            column.addView(NovaUi.button(this, "Schedule task") {
+                val text = prompt.text.toString().trim()
+                if (text.isBlank()) { toast("Write the task first."); return@button }
+                val mins = minutes.text.toString().toIntOrNull() ?: 60
+                val task = FeatureStore.ScheduledTask(
+                    id = "task-" + UUID.randomUUID().toString().take(8),
+                    prompt = text,
+                    triggerEpochMs = System.currentTimeMillis() + mins.coerceAtLeast(1) * 60_000L,
+                    daily = daily.isChecked,
+                    agent = agent.isChecked
+                )
+                FeatureStore.addTask(this, task); TaskScheduler.schedule(this, task)
+                fill(); toast("Task scheduled.")
+            })
+        }
+        fill()
+        dialog("Scheduled tasks", column)
+    }
+
+    private fun showPosts() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            "AI-written feed posts appear here, with images. While AI feed is on in Settings, posts are generated on your topics (or your interests and the day's news)."))
+        val topic = NovaUi.input(this, "Topic (blank = your interests and the news)")
+        val length = NovaUi.input(this, "Length in words (40 to 1200)")
+        length.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        column.addView(topic); column.addView(length)
+        val latest = FeatureStore.posts(this).firstOrNull()
+        val preview = TextView(this).apply {
+            textSize = 14f
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            if (latest != null) text = "${latest.title}\n\n${latest.body}"
+        }
+        column.addView(preview)
+        column.addView(NovaUi.button(this, "Generate a post now") {
+            val graph = (application as SupernovaApp).graph
+            lifecycleScope.launch(Dispatchers.IO) {
+                val prefs = graph.preferences.snapshot()
+                val topicText = topic.text.toString().trim().ifBlank { prefs.aiFeedTopic }
+                val words = length.text.toString().toIntOrNull() ?: prefs.aiFeedLengthWords
+                val interests = FeatureStore.memory(this@AiActivity).joinToString("; ")
+                val prompt = buildString {
+                    append("Write one feed post of about ").append(words.coerceIn(40, 1200))
+                    append(" words. Topic: ").append(topicText.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }).append("\n")
+                    append("Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE: <one line describing an image that fits the post>")
+                }
+                val raw = AiEngine.askOnce(this@AiActivity, prompt).getOrElse {
+                    withContext(Dispatchers.Main) { toast("Could not write a post: ${it.message ?: ""}") }
+                    return@launch
+                }
+                val (title, body) = AiEngine.parsePost(raw, "Feed post")
+                val imageLine = raw.lineSequence().firstOrNull { it.startsWith("IMAGE:") }
+                    ?.removePrefix("IMAGE:")?.trim().orEmpty()
+                val post = FeatureStore.AiPost(title, body, imageLine.ifBlank { title })
+                FeatureStore.addPost(this@AiActivity, post)
+                withContext(Dispatchers.Main) {
+                    preview.text = "${post.title}\n\n${post.body}"
+                    toast("Post written. It also shows in the feed posts list next time.")
+                }
+            }
+        })
+        val posts = FeatureStore.posts(this)
+        if (posts.isNotEmpty()) {
+            column.addView(NovaUi.body(this, "Older posts"))
+            posts.take(5).forEach { post ->
+                column.addView(NovaUi.smallButton(this, post.title.take(60)) {
+                    startActivity(Intent(this, AiImageActivity::class.java)
+                        .putExtra(AiImageActivity.EXTRA_PROMPT, post.imagePrompt))
+                })
+            }
+        }
+        dialog("Feed posts", column)
+    }
+
+    // -- Screen tools -------------------------------------------------------------
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private fun takeScreenshotNow() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !SupernovaAccessibilityService.isConnected()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Accessibility needed")
+                .setMessage("Screenshots and phone control need Supernova turned on in Accessibility settings. Nothing else changes.")
+                .setPositiveButton("Open Accessibility settings") { _, _ ->
+                    runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                }
+                .setNegativeButton("Not now", null)
+                .show()
+            return
+        }
+        livePanel.visibility = View.VISIBLE
+        liveStatus.text = "Taking a screenshot..."
+        SupernovaAccessibilityService.takeScreenshot { bitmap ->
+            if (bitmap == null) { liveStatus.text = "Screenshot failed."; return@takeScreenshot }
+            liveImage.setImageBitmap(bitmap)
+            liveStatus.text = "Screenshot. Use Save in AI images to keep it, or it is in your gallery."
+            lifecycleScope.launch(Dispatchers.IO) {
+                NovaMedia.saveBitmapToGallery(this@AiActivity, bitmap, "nova_screenshot_${System.currentTimeMillis()}.jpg")
+            }
+            appendAssistant("Screenshot taken and saved to your gallery.")
+        }
+    }
+
+    private fun toggleRecording() {
+        if (recorder.isRecording) {
+            val file = recorder.stopAndSave(this)
+            toast(if (file != null) "Recording saved to your gallery (Movies)." else "Recording stopped.")
+            return
+        }
+        @Suppress("DEPRECATION")
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        projectionLauncher.launch(manager.createScreenCaptureIntent())
+    }
+
+    companion object {
+        const val EXTRA_ASK = "nova_ask"
+        const val EXTRA_CHAT_ID = "nova_chat_id"
+    }
+}
+
+// Screen recording through MediaProjection, saved to Movies.
+class ScreenRecorder {
+    private var recorder: MediaRecorder? = null
+    private var projection: MediaProjection? = null
+    private var virtualDisplay: android.hardware.display.VirtualDisplay? = null
+    private var outputFile: File? = null
+
+    val isRecording: Boolean get() = recorder != null
+
+    @Suppress("DEPRECATION")
+    fun start(context: Context, mediaProjection: MediaProjection): Boolean {
+        return runCatching {
+            stopInternal()
+            projection = mediaProjection
+            val metrics = context.resources.displayMetrics
+            val file = File(context.cacheDir, "nova_recording_${System.currentTimeMillis()}.mp4")
+            outputFile = file
+            val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            rec.setVideoSource(MediaRecorder.VideoSource.SURFACE)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setOutputFile(file.absolutePath)
+            rec.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            rec.setVideoSize(metrics.widthPixels, metrics.heightPixels)
+            rec.setVideoFrameRate(30)
+            rec.setVideoEncodingBitRate(8 * 1024 * 1024)
+            rec.prepare()
+            val display = mediaProjection.createVirtualDisplay(
+                "nova-recording", metrics.widthPixels, metrics.heightPixels,
+                metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                rec.surface, null, null
+            )
+            virtualDisplay = display
+            rec.start()
+            recorder = rec
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun stopInternal() {
+        runCatching { recorder?.stop() }
+        runCatching { recorder?.release() }
+        runCatching { virtualDisplay?.release() }
+        recorder = null; virtualDisplay = null
+        runCatching { projection?.stop() }
+        projection = null
+    }
+
+    fun stopAndSave(context: Context): File? {
+        val file = outputFile
+        stopInternal()
+        outputFile = null
+        if (file == null || !file.exists() || file.length() == 0L) return null
+        NovaMedia.saveVideoToGallery(context, file)
+        file.delete()
+        return file
+    }
+}
+
+// Gallery and wallpaper helpers shared by the Nova screens.
+object NovaMedia {
+
+    fun saveBitmapToGallery(context: Context, bitmap: Bitmap, name: String): Uri? {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Supernova")
+            }
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+        context.contentResolver.openOutputStream(uri)?.use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
+        }
+        return uri
+    }
+
+    fun saveBytesToGallery(context: Context, bytes: ByteArray, name: String): Uri? {
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        return saveBitmapToGallery(context, bitmap, name)
+    }
+
+    fun saveVideoToGallery(context: Context, file: File) {
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Supernova")
+            }
+        }
+        val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return
+        context.contentResolver.openOutputStream(uri)?.use { out ->
+            file.inputStream().use { input -> input.copyTo(out) }
+        }
+    }
+
+    fun setWallpaper(context: Context, bitmap: Bitmap, target: Int) {
+        val metrics = context.resources.displayMetrics
+        val cropped = centerCrop(bitmap, metrics.widthPixels, metrics.heightPixels)
+        val manager = android.app.WallpaperManager.getInstance(context)
+        manager.setBitmap(cropped, null, true, target)
+        if (cropped !== bitmap) cropped.recycle()
+    }
+
+    fun centerCrop(source: Bitmap, targetW: Int, targetH: Int): Bitmap {
+        if (targetW <= 0 || targetH <= 0) return source
+        val scale = maxOf(targetW.toFloat() / source.width, targetH.toFloat() / source.height)
+        val scaledW = (source.width * scale).toInt().coerceAtLeast(1)
+        val scaledH = (source.height * scale).toInt().coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(source, scaledW, scaledH, true)
+        val x = ((scaledW - targetW) / 2).coerceAtLeast(0)
+        val y = ((scaledH - targetH) / 2).coerceAtLeast(0)
+        val w = minOf(targetW, scaledW); val h = minOf(targetH, scaledH)
+        val out = Bitmap.createBitmap(scaled, x, y, w, h)
+        if (scaled !== source && scaled !== out) scaled.recycle()
+        return out
+    }
+
+    fun saveToWallpaperOptions(context: Context, bytes: ByteArray, prompt: String): File? {
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val dir = FeatureStore.wallpaperOptionsDir(context)
+        val safeName = prompt.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(40)
+        val file = File(dir, "ai_${System.currentTimeMillis()}_${safeName.ifBlank { "wallpaper" }}.jpg")
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        bitmap.recycle()
+        return file
+    }
+}

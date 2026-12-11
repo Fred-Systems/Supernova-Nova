@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ComplexCondition:AgentEngine.kt$AgentEngine$digits.length &gt;= 3 &amp;&amp; target.all { it.isDigit() || it == '+' || it == ' ' || it == '-' }</ID>
     <ID>ComplexCondition:AppCatalog.kt$AppCatalog$enabled == themedIcons &amp;&amp; background == themedIconBg &amp;&amp; foreground == themedIconFg &amp;&amp; autogen == themedIconsAutogen</ID>
     <ID>ComplexCondition:AppDrawerAdapter.kt$AppDrawerAdapter$this.iconScale == iconScale &amp;&amp; this.showLabels == showLabels &amp;&amp; !labelStyleChanged &amp;&amp; !badgeStyleChanged</ID>
     <ID>ComplexCondition:AppMatcher.kt$AppMatcher$q[i] == l[s + i + 1] &amp;&amp; q[i + 1] == l[s + i] &amp;&amp; l.regionMatches(s, q, 0, i) &amp;&amp; l.regionMatches(s + i + 2, q, i + 2, n - i - 2)</ID>
@@ -15,6 +16,7 @@
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$prefs.iconSwipeIndicator &amp;&amp; (item.swipeAction != null || item.swipeActionDown != null || item.swipeToOpen)</ID>
     <ID>ComplexCondition:PinRequestActivity.kt$PinRequestActivity$result.resultCode == RESULT_OK &amp;&amp; request != null &amp;&amp; info != null &amp;&amp; widgetId != AppWidgetManager.INVALID_APPWIDGET_ID</ID>
     <ID>ComplexCondition:SearchController.kt$SearchController$query.isEmpty() || label == null || label.length &lt;= query.length || !label.startsWith(query, ignoreCase = true)</ID>
+    <ID>ComplexCondition:SmartSearchProviders.kt$DialSearchProvider$!q.all { it.isDigit() || it == '+' || it == ' ' || it == '-' || it == '(' || it == ')' || it == '*' || it == '#' }</ID>
     <ID>ComplexCondition:WidgetResizeFrame.kt$WidgetResizeFrame$newSpanX == spanX &amp;&amp; newSpanY == spanY &amp;&amp; newCellX == cellX &amp;&amp; newCellY == cellY</ID>
     <ID>ComplexCondition:WorkspaceGeometry.kt$WorkspaceGeometry$area.left &lt; -EPSILON || area.top &lt; -EPSILON || area.right &gt; cols + EPSILON || area.bottom &gt; rows + EPSILON</ID>
     <ID>ComplexCondition:WorkspaceGeometry.kt$WorkspaceGeometry$moved.left &lt; -EPSILON || moved.top &lt; -EPSILON || moved.right &gt; cols + EPSILON || moved.bottom &gt; rows + EPSILON</ID>
@@ -22,6 +24,9 @@
     <ID>ComplexCondition:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$margins.leftMargin != padH || margins.topMargin != padV || margins.rightMargin != padH || margins.bottomMargin != padV</ID>
     <ID>CyclomaticComplexMethod:ActionIcons.kt$ActionIcons$@DrawableRes fun of(action: GestureAction): Int</ID>
     <ID>CyclomaticComplexMethod:ActionRunner.kt$ActionRunner$fun run(bound: GestureBinding, anchor: View? = null): Boolean</ID>
+    <ID>CyclomaticComplexMethod:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
+    <ID>CyclomaticComplexMethod:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean ): Result&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:AppCatalog.kt$AppCatalog$private fun drawEdited(app: LaunchableApp, user: UserHandle, override: AppOverride?): Drawable?</ID>
     <ID>CyclomaticComplexMethod:AppDrawerAdapter.kt$AppDrawerAdapter$fun setDisplay( iconScale: Float, showLabels: Boolean, prefs: com.supernova.launcher.data.LauncherPrefs? = null ): Boolean</ID>
     <ID>CyclomaticComplexMethod:AppEditSheet.kt$AppEditSheet$fun show( context: Context, scope: CoroutineScope, viewModel: LauncherViewModel, // Null only with shortcut, for one with no app behind it. app: LaunchableApp?, // Host-provided photo picker (the ActivityResult launcher must be // registered on the activity); null hides the photo options. pickPhoto: PhotoPicker? = null, // Per-item swipe editing. Non-null only when editing a placed // workspace item: `swipeLabels` reads the current up/down labels and // `onEditSwipe` opens the host picker, calling back with the chosen // label (null = cleared) so the row can refresh without racing the // async model write. swipeLabels: ((down: Boolean) -&gt; String?)? = null, onEditSwipe: ((down: Boolean, onPicked: (String?) -&gt; Unit) -&gt; Unit)? = null, shortcut: ShortcutEdit? = null, // Opened from the drawer: the sheet also lists the drawer tabs and // folders to put the app in. fromDrawer: Boolean = false, // A placed copy of `app`: the edit is that copy's own. placed: com.supernova.launcher.data.LauncherItem? = null )</ID>
@@ -66,6 +71,10 @@
     <ID>CyclomaticComplexMethod:SettingsCatalogue.kt$SettingsCatalogue$fun sections( context: Context, viewModel: LauncherViewModel, actions: Actions ): List&lt;SettingsSection&gt;</ID>
     <ID>CyclomaticComplexMethod:ShortcutSearchProvider.kt$ShortcutSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>CyclomaticComplexMethod:StylePickerSheet.kt$StylePickerSheet$fun show(context: Context, viewModel: LauncherViewModel, surfaceId: SurfaceId, onDismiss: () -&gt; Unit = {})</ID>
+    <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
+    <ID>CyclomaticComplexMethod:UsageStatsActivity.kt$UsageStatsActivity$private fun load()</ID>
+    <ID>CyclomaticComplexMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun palette(condition: GeoWeather.Condition, isDay: Boolean): Triple&lt;Int, Int, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun whenambient(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
     <ID>CyclomaticComplexMethod:WidgetPickerAdapter.kt$WidgetPickerAdapter$private fun rebuild()</ID>
     <ID>CyclomaticComplexMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>CyclomaticComplexMethod:WorkspaceDrops.kt$WorkspaceDrops$private fun previewReorder(offsets: Map&lt;String, Pair&lt;Int, Int&gt;&gt;, animate: Boolean = true)</ID>
@@ -73,16 +82,23 @@
     <ID>CyclomaticComplexMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
     <ID>ForEachOnRange:SearchResultsAdapter.kt$SearchResultsAdapter.RowHolder$root.childCount - 1 downTo 0</ID>
     <ID>ForEachOnRange:WorkspacePagerAdapter.kt$WorkspacePagerAdapter$0 until pageCount</ID>
+    <ID>LargeClass:AiActivity.kt$AiActivity : AppCompatActivity</ID>
     <ID>LargeClass:DrawerController.kt$DrawerController</ID>
     <ID>LargeClass:LauncherActivity.kt$LauncherActivity : AppCompatActivityHostHostHostHost</ID>
     <ID>LargeClass:LauncherRepository.kt$LauncherRepository</ID>
     <ID>LargeClass:LauncherViewModel.kt$LauncherViewModel : AndroidViewModel</ID>
     <ID>LargeClass:LiveDragController.kt$LiveDragController</ID>
+    <ID>LargeClass:OnboardingActivity.kt$OnboardingActivity : AppCompatActivity</ID>
+    <ID>LargeClass:SearchController.kt$SearchController</ID>
     <ID>LargeClass:SettingsActivity.kt$SettingsActivity : AppCompatActivity</ID>
     <ID>LargeClass:SettingsCatalogue.kt$SettingsCatalogue</ID>
     <ID>LargeClass:SettingsPreviewView.kt$SettingsPreviewView : FrameLayout</ID>
     <ID>LargeClass:WidgetController.kt$WidgetController</ID>
     <ID>LongMethod:ActionRunner.kt$ActionRunner$fun run(bound: GestureBinding, anchor: View? = null): Boolean</ID>
+    <ID>LongMethod:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
+    <ID>LongMethod:AiActivity.kt$AiActivity$fun fill()</ID>
+    <ID>LongMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
+    <ID>LongMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
     <ID>LongMethod:BackupRoundTripTest.kt$BackupRoundTripTest$private fun nonDefaultPrefs()</ID>
     <ID>LongMethod:BottomChrome.kt$BottomChrome$fun layout(s: Spec): Result</ID>
     <ID>LongMethod:CardViewBinder.kt$CardViewBinder$private fun bindFeatured( binding: ItemFeedCustomBinding, card: FeedCard, featuredLabel: String? ): Boolean</ID>
@@ -104,11 +120,17 @@
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun showWorkspaceItemMenu(anchor: View, item: LauncherItem): SupernovaPopupMenu</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
+    <ID>LongMethod:SafeModeActivity.kt$SafeModeActivity$private fun renderManage(root: LinearLayout)</ID>
+    <ID>LongMethod:SearchController.kt$SearchController$private fun adapterCallbacks(surface: Surface)</ID>
     <ID>LongMethod:SettingsActivity.kt$SettingsActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SettingsCatalogue.kt$SettingsCatalogue$fun sections( context: Context, viewModel: LauncherViewModel, actions: Actions ): List&lt;SettingsSection&gt;</ID>
     <ID>LongMethod:StylePickerSheet.kt$StylePickerSheet$fun show(context: Context, viewModel: LauncherViewModel, surfaceId: SurfaceId, onDismiss: () -&gt; Unit = {})</ID>
+    <ID>LongMethod:UsageStatsActivity.kt$UsageStatsActivity$private fun load()</ID>
+    <ID>LongMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun whenambient(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
     <ID>LongMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>LongMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
+    <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, chatId: String, text: String, useMemory: Boolean, saveMemory: Boolean, onDone: ((String) -&gt; Unit)? = null )</ID>
+    <ID>LongParameterList:AiProviders.kt$AiClient$( context: Context, provider: AiProvider, apiKey: String, model: String, system: String, messages: List&lt;AiMessage&gt; )</ID>
     <ID>LongParameterList:AppDrawerAdapter.kt$AppDrawerAdapter$( private val appCatalog: AppCatalog, private val decorateIcon: (Drawable?, LaunchableApp) -&gt; Drawable?, private val decorateFolderIcon: (Drawable, FolderEntry) -&gt; Drawable = { icon, _ -&gt; icon }, private val onClick: (View, LaunchableApp) -&gt; Unit, private val onLongPress: (View, LaunchableApp) -&gt; Unit, private val onWebSearch: () -&gt; Unit, // Tap on one of the "Search with" marks shown when nothing matched. private val onChip: (com.supernova.launcher.search.SearchChip, String) -&gt; Unit = { _, _ -&gt; }, private val onFolderClick: (View, FolderEntry) -&gt; Unit = { _, _ -&gt; }, // A folder long-pressed: its menu, and a drag that puts a copy on the // home screen. private val onFolderLongPress: (View, FolderEntry) -&gt; Unit = { _, _ -&gt; } )</ID>
     <ID>LongParameterList:AppEditSheet.kt$AppEditSheet$( context: Context, scope: CoroutineScope, viewModel: LauncherViewModel, // Null only with shortcut, for one with no app behind it. app: LaunchableApp?, // Host-provided photo picker (the ActivityResult launcher must be // registered on the activity); null hides the photo options. pickPhoto: PhotoPicker? = null, // Per-item swipe editing. Non-null only when editing a placed // workspace item: `swipeLabels` reads the current up/down labels and // `onEditSwipe` opens the host picker, calling back with the chosen // label (null = cleared) so the row can refresh without racing the // async model write. swipeLabels: ((down: Boolean) -&gt; String?)? = null, onEditSwipe: ((down: Boolean, onPicked: (String?) -&gt; Unit) -&gt; Unit)? = null, shortcut: ShortcutEdit? = null, // Opened from the drawer: the sheet also lists the drawer tabs and // folders to put the app in. fromDrawer: Boolean = false, // A placed copy of `app`: the edit is that copy's own. placed: com.supernova.launcher.data.LauncherItem? = null )</ID>
     <ID>LongParameterList:BottomChrome.kt$BottomChrome.Spec$( val density: Float, val landscape: Boolean, // The navigation bar's height: the chrome sits above it while the // wallpaper keeps running underneath. val navInset: Int, val dockEnabled: Boolean, // An overlay dock draws over the workspace and reserves nothing. val dockOverlay: Boolean, // The dock's background runs to the window's bottom edge, the // navigation bar folded into its own padding. val dockBehindNav: Boolean, // The dock's background rests on the navigation bar. val dockFullBleed: Boolean, // As laid out, padding included. val dockHeight: Int, // From the dock's top edge down to its icons' top. val dockIconInset: Int, // No background: the dock's padding is empty space. val dockBare: Boolean, val slot: BarSlot?, val arrowWanted: Boolean, val arrowHeight: Int, val indicatorOn: Boolean, // The page padding under the grid's bottom row. val pagePadding: Int, // A phone in landscape: the bar and the dock share one row, side by // side, so the grid loses one row's height to them instead of two. val sideBySide: Boolean = false )</ID>
@@ -154,14 +176,15 @@
     <ID>LongParameterList:SearchController.kt$SearchController$( input: android.widget.EditText, ghost: android.widget.TextView, results: androidx.recyclerview.widget.RecyclerView, cards: CardViewBinder?, afterLaunch: () -&gt; Unit, dismiss: () -&gt; Unit )</ID>
     <ID>LongParameterList:SearchController.kt$SearchController$( private val binding: ActivityLauncherBinding, private val viewModel: LauncherViewModel, private val scope: CoroutineScope, private val onLaunchApp: (View?, LaunchableApp) -&gt; Unit, private val onLaunchShortcut: (View?, SearchResult.Shortcut) -&gt; Unit, // A link and the page to try when no app takes it; false when nothing // opened, and the search stays open. private val onOpenUri: (String, String?) -&gt; Boolean, // The top hit's gear: the system App info page for the app. private val onAppInfo: (LaunchableApp) -&gt; Unit = {}, // Folder search (D3): cheap name hits, match-time icons, and the opener. private val folderHits: () -&gt; List&lt;com.supernova.launcher.search.FolderSearchProvider.Hit&gt; = { emptyList() }, private val folderIcon: (com.supernova.launcher.search.FolderSearchProvider.Hit) -&gt; android.graphics.drawable.Drawable? = { null }, private val onOpenFolder: (SearchResult.Folder) -&gt; Unit = {}, // Custom cards matched by name render as full cards; the activity builds // the binder so launches route (and hide the overlay) its way. private val cardBinder: CardViewBinder? = null, // The drawer's column count, which the app tiles share so they line up // with the drawer's grid in either orientation. private val drawerColumns: (() -&gt; Int)? = null, // The drawer's grid tile with Rows set (its row height, icon box and // fit), which the app tiles copy so their rows sit as close as the // drawer's; null keeps the tiles at their own height. private val drawerTiles: (() -&gt; AppDrawerAdapter.TileLook?)? = null, // The overlay has opened, full screen or as the inset window. private val onShown: (fullScreen: Boolean) -&gt; Unit = {}, // The overlay has closed. private val onHidden: () -&gt; Unit = {}, // Long-presses on an app, an app shortcut or a drawer folder in the // results, on either surface: the item's menu, and a drag to the home // screen. private val onAppLongPress: (View, LaunchableApp) -&gt; Unit = { _, _ -&gt; }, private val onShortcutLongPress: (View, SearchResult.Shortcut) -&gt; Unit = { _, _ -&gt; }, private val onFolderLongPress: (View, SearchResult.Folder) -&gt; Unit = { _, _ -&gt; }, // The private space's row: its name while the phone has one, and its // icon. onOpenFolder opens it. private val privateSpaceLabel: () -&gt; String? = { null }, private val privateSpaceIcon: () -&gt; android.graphics.drawable.Drawable? = { null } )</ID>
     <ID>LongParameterList:SearchController.kt$SearchController.Surface$( val input: android.widget.EditText, val ghost: android.widget.TextView, val results: androidx.recyclerview.widget.RecyclerView, val cards: CardViewBinder?, // After an app or shortcut launch. private val onLaunched: () -&gt; Unit, // After anything else that leaves search behind (a web search, a // contact, a folder, App info). private val onDismissed: () -&gt; Unit, // What an empty query shows. val onEmptyQuery: (Surface) -&gt; Unit )</ID>
-    <ID>LongParameterList:SearchResultsAdapter.kt$SearchResultsAdapter.Callbacks$( val onApp: (View, LaunchableApp) -&gt; Unit, val onShortcut: (View, SearchResult.Shortcut) -&gt; Unit, val onContact: (SearchResult.Contact) -&gt; Unit, val onContactCall: (String) -&gt; Unit, val onContactMessage: (String) -&gt; Unit, val onChip: (SearchChip, String) -&gt; Unit, val onWeb: (SearchResult.Web) -&gt; Unit, val onCopyCalculation: (String) -&gt; Unit, val onFrequentApp: (View, LaunchableApp) -&gt; Unit, val onFolder: (SearchResult.Folder) -&gt; Unit, // The top hit's gear. val onAppInfo: (LaunchableApp) -&gt; Unit, // Long-presses on an app, an app shortcut, or a drawer folder: the // item's menu, and a drag to the home screen. The view is the one to // lift the picture from and to anchor the menu on. val onAppLongPress: (View, LaunchableApp) -&gt; Unit = { _, _ -&gt; }, val onShortcutLongPress: (View, SearchResult.Shortcut) -&gt; Unit = { _, _ -&gt; }, val onFolderLongPress: (View, SearchResult.Folder) -&gt; Unit = { _, _ -&gt; }, // The empty window's Recent searches: a tap runs one again, a // long-press forgets it, the header's Clear forgets them all. val onRecent: (String) -&gt; Unit = {}, val onRemoveRecent: (String) -&gt; Unit = {}, val onClearRecents: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:SearchResultsAdapter.kt$SearchResultsAdapter.Callbacks$( val onApp: (View, LaunchableApp) -&gt; Unit, val onShortcut: (View, SearchResult.Shortcut) -&gt; Unit, val onContact: (SearchResult.Contact) -&gt; Unit, val onContactCall: (String) -&gt; Unit, val onContactMessage: (String) -&gt; Unit, val onChip: (SearchChip, String) -&gt; Unit, val onWeb: (SearchResult.Web) -&gt; Unit, val onCopyCalculation: (String) -&gt; Unit, val onFrequentApp: (View, LaunchableApp) -&gt; Unit, val onFolder: (SearchResult.Folder) -&gt; Unit, // The top hit's gear. val onAppInfo: (LaunchableApp) -&gt; Unit, // Long-presses on an app, an app shortcut, or a drawer folder: the // item's menu, and a drag to the home screen. The view is the one to // lift the picture from and to anchor the menu on. val onAppLongPress: (View, LaunchableApp) -&gt; Unit = { _, _ -&gt; }, val onShortcutLongPress: (View, SearchResult.Shortcut) -&gt; Unit = { _, _ -&gt; }, val onFolderLongPress: (View, SearchResult.Folder) -&gt; Unit = { _, _ -&gt; }, // The empty window's Recent searches: a tap runs one again, a // long-press forgets it, the header's Clear forgets them all. val onRecent: (String) -&gt; Unit = {}, val onRemoveRecent: (String) -&gt; Unit = {}, val onClearRecents: () -&gt; Unit = {}, // Nova smart search rows. val onMessage: (SearchResult.Message) -&gt; Unit = {}, val onFile: (SearchResult.FileHit) -&gt; Unit = {}, val onDial: (String) -&gt; Unit = {}, val onAskAi: (String) -&gt; Unit = {}, val onContactView: (SearchResult.Contact) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:SettingItem.kt$SettingItem.LabelGroup$( @StringRes override val title: Int, val shown: (LauncherPrefs) -&gt; Boolean, val setShown: (Boolean) -&gt; Unit, val sizeMin: Int, val sizeMax: Int, val size: (LauncherPrefs) -&gt; Int, val setSize: (Int) -&gt; Unit, val sizeDisplay: (Int) -&gt; String, val font: (LauncherPrefs) -&gt; CharSequence, val pickFont: () -&gt; Unit, val shadow: (LauncherPrefs) -&gt; Boolean, val setShadow: (Boolean) -&gt; Unit, val singleLine: (LauncherPrefs) -&gt; Boolean, val setSingleLine: (Boolean) -&gt; Unit, // As Slider.preview, for the size bar. val previewSize: ((LauncherPrefs, Int) -&gt; LauncherPrefs)? = null, override val searchTitles: List&lt;Int&gt; = emptyList(), override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true } )</ID>
     <ID>LongParameterList:SettingItem.kt$SettingItem.Slider$( @StringRes override val title: Int, val min: Int, val max: Int, val step: Int = 1, val get: (LauncherPrefs) -&gt; Int, val set: (Int) -&gt; Unit, val display: (Int) -&gt; String, // Maps an uncommitted drag value onto a prefs snapshot so the section's // Preview row can render it without a DataStore round-trip. val preview: ((LauncherPrefs, Int) -&gt; LauncherPrefs)? = null, override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, // The max while Labs' Big grid size options is on; null = max. val bigGridMax: Int? = null, // A note under the bar; null = none. val note: ((LauncherPrefs) -&gt; CharSequence?)? = null )</ID>
     <ID>LongParameterList:SettingItem.kt$SettingItem.Toggle$( @StringRes override val title: Int, val get: (LauncherPrefs) -&gt; Boolean, val set: (Boolean) -&gt; Unit, override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, // Most toggles carry an explanation under the title; 0 = none. @StringRes val subtitle: Int = 0, // A row that names something of the user's (a feed card): its own // title and subtitle text (title 0 keeps it out of search), and a // tap on the row that opens it while the switch alone toggles. val titleText: CharSequence? = null, val subtitleText: ((LauncherPrefs) -&gt; CharSequence?)? = null, val onOpen: (() -&gt; Unit)? = null )</ID>
-    <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Actions$( // Every plain single-choice setting: the catalogue builds the Choice // (its values, labels and setter) and the activity only shows it. val pickChoice: (Choice) -&gt; Unit = {}, // Any color and its opacity (ColorSheet): the setting as the sheet // opens on it, and the write. val pickColor: (ColorPick, (String) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, val pickIconPack: () -&gt; Unit = {}, val pickIconShape: () -&gt; Unit = {}, val resetCustomIcons: () -&gt; Unit = {}, val resetHiddenLabels: () -&gt; Unit = {}, val clearIconCache: () -&gt; Unit = {}, val exportIcons: () -&gt; Unit = {}, val managePermission: (LabsPermission) -&gt; Unit = {}, val pickDesktopGrid: () -&gt; Unit = {}, val editThemeSchedule: () -&gt; Unit = {}, val showLicense: () -&gt; Unit = {}, val showWhatsNew: () -&gt; Unit = {}, val editGesture: (Gesture) -&gt; Unit = {}, val editHomeButton: () -&gt; Unit = {}, val pickLockMethod: () -&gt; Unit = {}, val editHiddenApps: () -&gt; Unit = {}, val editSearchChips: () -&gt; Unit = {}, val pickDrawerGrid: () -&gt; Unit = {}, // Show keyboard turned on while the drawer field opens global // search: asks to turn that off (#482). val confirmDrawerKeyboard: () -&gt; Unit = {}, val editFolderIcon: () -&gt; Unit = {}, val editBadgedApps: () -&gt; Unit = {}, val postTestBadge: () -&gt; Unit = {}, val openPaletteDialog: () -&gt; Unit = {}, // The Custom engine's URL; select: Custom becomes the engine on Save. val editSearchUrl: (select: Boolean) -&gt; Unit = {}, val openStylePicker: (SurfaceId) -&gt; Unit = {}, val showAutoBackups: () -&gt; Unit = {}, val exportBackup: () -&gt; Unit = {}, val importBackup: () -&gt; Unit = {}, // Phase 8 backup extras: ACTION_SEND a fresh export, factory-reset // the layout and prefs, re-run the onboarding wizard, and the // exit-and-relaunch process restart. val shareBackup: () -&gt; Unit = {}, val resetToDefaults: () -&gt; Unit = {}, val quickStart: () -&gt; Unit = {}, val restartLauncher: () -&gt; Unit = {}, // About &gt; Crash log: share the crash handler's log, or clear it. val showCrashLog: () -&gt; Unit = {}, // Fired only on a genuine user enable, so the activity can route to // the notification-access screen when permission is missing. val onBadgesEnabled: () -&gt; Unit = {}, val onPopupNotificationsEnabled: () -&gt; Unit = {}, // Gestures that need the accessibility service, and the device-admin // lock method: why, then the system screen. val explainAccessibility: () -&gt; Unit = {}, val requestDeviceAdmin: () -&gt; Unit = {}, // Fired on a genuine user enable, so the activity can run the // READ_CONTACTS runtime request when it isn't granted yet. val onSearchContactsEnabled: () -&gt; Unit = {}, val editPopupRows: () -&gt; Unit = {}, // Feed page: contextual permission requests on genuine enables (the // contacts-search pattern), the custom-cards manager, and the // notification-access deep link for the media card note row. val onFeedCalendarEnabled: () -&gt; Unit = {}, val onFeedContactsEnabled: () -&gt; Unit = {}, val editCard: (com.supernova.launcher.feed.FeedCard) -&gt; Unit = {}, // Add card: the add sheet. val addCard: () -&gt; Unit = {}, val openNotificationAccess: () -&gt; Unit = {}, // Opens a section by title (a built-in card's own settings page, // the Desktop search bar page). val openSection: (Int) -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Actions$( // Every plain single-choice setting: the catalogue builds the Choice // (its values, labels and setter) and the activity only shows it. val pickChoice: (Choice) -&gt; Unit = {}, // Any color and its opacity (ColorSheet): the setting as the sheet // opens on it, and the write. val pickColor: (ColorPick, (String) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, val pickIconPack: () -&gt; Unit = {}, val pickIconShape: () -&gt; Unit = {}, val resetCustomIcons: () -&gt; Unit = {}, val resetHiddenLabels: () -&gt; Unit = {}, val clearIconCache: () -&gt; Unit = {}, val exportIcons: () -&gt; Unit = {}, val managePermission: (LabsPermission) -&gt; Unit = {}, val pickDesktopGrid: () -&gt; Unit = {}, val editThemeSchedule: () -&gt; Unit = {}, val showLicense: () -&gt; Unit = {}, val showWhatsNew: () -&gt; Unit = {}, val editGesture: (Gesture) -&gt; Unit = {}, val editHomeButton: () -&gt; Unit = {}, val pickLockMethod: () -&gt; Unit = {}, val editHiddenApps: () -&gt; Unit = {}, val editSearchChips: () -&gt; Unit = {}, val pickDrawerGrid: () -&gt; Unit = {}, // Show keyboard turned on while the drawer field opens global // search: asks to turn that off (#482). val confirmDrawerKeyboard: () -&gt; Unit = {}, val editFolderIcon: () -&gt; Unit = {}, val editBadgedApps: () -&gt; Unit = {}, val postTestBadge: () -&gt; Unit = {}, val openPaletteDialog: () -&gt; Unit = {}, // The Custom engine's URL; select: Custom becomes the engine on Save. val editSearchUrl: (select: Boolean) -&gt; Unit = {}, val openStylePicker: (SurfaceId) -&gt; Unit = {}, val showAutoBackups: () -&gt; Unit = {}, val exportBackup: () -&gt; Unit = {}, val importBackup: () -&gt; Unit = {}, // Phase 8 backup extras: ACTION_SEND a fresh export, factory-reset // the layout and prefs, re-run the onboarding wizard, and the // exit-and-relaunch process restart. val shareBackup: () -&gt; Unit = {}, val resetToDefaults: () -&gt; Unit = {}, val quickStart: () -&gt; Unit = {}, val restartLauncher: () -&gt; Unit = {}, // About &gt; Crash log: share the crash handler's log, or clear it. val showCrashLog: () -&gt; Unit = {}, // Fired only on a genuine user enable, so the activity can route to // the notification-access screen when permission is missing. val onBadgesEnabled: () -&gt; Unit = {}, val onPopupNotificationsEnabled: () -&gt; Unit = {}, // Gestures that need the accessibility service, and the device-admin // lock method: why, then the system screen. val explainAccessibility: () -&gt; Unit = {}, val requestDeviceAdmin: () -&gt; Unit = {}, // Fired on a genuine user enable, so the activity can run the // READ_CONTACTS runtime request when it isn't granted yet. val onSearchContactsEnabled: () -&gt; Unit = {}, val editPopupRows: () -&gt; Unit = {}, // Feed page: contextual permission requests on genuine enables (the // contacts-search pattern), the custom-cards manager, and the // notification-access deep link for the media card note row. val onFeedCalendarEnabled: () -&gt; Unit = {}, val onFeedContactsEnabled: () -&gt; Unit = {}, val editCard: (com.supernova.launcher.feed.FeedCard) -&gt; Unit = {}, // Add card: the add sheet. val addCard: () -&gt; Unit = {}, val openNotificationAccess: () -&gt; Unit = {}, // Opens a section by title (a built-in card's own settings page, // the Desktop search bar page). val openSection: (Int) -&gt; Unit = {}, // Supernova Nova screens and hooks. val openAi: () -&gt; Unit = {}, val openSafeMode: () -&gt; Unit = {}, val openPhoneSettings: () -&gt; Unit = {}, val openAiImages: () -&gt; Unit = {}, val openUsageStats: () -&gt; Unit = {}, val openUpdates: () -&gt; Unit = {}, val applyExportedPreset: () -&gt; Unit = {}, val onSmsSearchEnabled: () -&gt; Unit = {}, val editAiFeedTopic: () -&gt; Unit = {} )</ID>
     <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Rows$( @StringRes title: Int, values: List&lt;T&gt;, current: (LauncherPrefs) -&gt; T, label: (T) -&gt; CharSequence, subtitle: (LauncherPrefs) -&gt; CharSequence? = { label(current(it)) }, visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, onPick: (T) -&gt; Unit )</ID>
     <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Rows$( @StringRes title: Int, values: List&lt;T&gt;, current: (LauncherPrefs) -&gt; T, label: (T) -&gt; Int, subtitle: (LauncherPrefs) -&gt; CharSequence? = { context.getString(label(current(it))) }, visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, onPick: (T) -&gt; Unit )</ID>
-    <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, filterPackage: String? = null, filter: ((android.appwidget.AppWidgetProviderInfo) -&gt; Boolean)? = null, icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
+    <ID>LongParameterList:WeatherAndZmanim.kt$DynamicWallpaper$(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
+    <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, filterPackage: String? = null, filter: ((android.appwidget.AppWidgetProviderInfo) -&gt; Boolean)? = null, icons: WidgetPickerIcons = WidgetPickerIcons(), // Nova: packages of hidden apps (and, while Safe Mode is locked, of // every app not allowed inside). Locked and hidden apps never show // in the widget picker. The launcher's own package always shows, // for its built-in widgets. hiddenPackages: Set&lt;String&gt; = emptySet() )</ID>
     <ID>LongParameterList:WidgetPickerSheet.kt$WidgetPickerSheet$( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>LongParameterList:WidgetSizing.kt$WidgetSizing$( context: Context, info: AppWidgetProviderInfo, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int )</ID>
     <ID>LongParameterList:WorkspaceCanvas.kt$WorkspaceCanvas.WidgetParams$( cellX: Int, cellY: Int, spanX: Int, spanY: Int, val cols: Int, val rows: Int, // Settable, so a padding being picked can preview on the widget. var inset: Int )</ID>
@@ -184,6 +207,62 @@
     <ID>LoopWithTooManyJumpStatements:WorkspaceCanvas.kt$WorkspaceCanvas$for</ID>
     <ID>LoopWithTooManyJumpStatements:WorkspaceDrops.kt$WorkspaceDrops$for</ID>
     <ID>LoopWithTooManyJumpStatements:WorkspaceGeometry.kt$WorkspaceGeometry$for</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$0.5</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$1100</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$3</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$300</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$400</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$50</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$600</ID>
+    <ID>MagicNumber:AgentEngine.kt$AgentEngine$900</ID>
+    <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$12f</ID>
+    <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$150</ID>
+    <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$170</ID>
+    <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$260</ID>
+    <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$48</ID>
+    <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$8</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$0.82f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$1.15f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$10</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$120</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$1200</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$12f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$13f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$14</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$14f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$15f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$18</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$18f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$280</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$3</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$4</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$40</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$41</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$5</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$60</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$7</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$8</ID>
+    <ID>MagicNumber:AiActivity.kt$NovaMedia$40</ID>
+    <ID>MagicNumber:AiActivity.kt$NovaMedia$92</ID>
+    <ID>MagicNumber:AiActivity.kt$ScreenRecorder$1024</ID>
+    <ID>MagicNumber:AiActivity.kt$ScreenRecorder$30</ID>
+    <ID>MagicNumber:AiActivity.kt$ScreenRecorder$8</ID>
+    <ID>MagicNumber:AiEngine.kt$AiEngine$20</ID>
+    <ID>MagicNumber:AiEngine.kt$AiEngine$3</ID>
+    <ID>MagicNumber:AiEngine.kt$AiEngine$5</ID>
+    <ID>MagicNumber:AiEngine.kt$AiEngine$6</ID>
+    <ID>MagicNumber:AiEngine.kt$AiEngine$800</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$16f</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$24</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$360</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$120_000</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$180_000</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$200</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$20_000</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$299</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$300</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$4096</ID>
+    <ID>MagicNumber:AiProviders.kt$AiClient$999999</ID>
     <ID>MagicNumber:Animations.kt$AnimationSpeed.FAST$0.5f</ID>
     <ID>MagicNumber:AppCatalog.kt$AppCatalog$1024</ID>
     <ID>MagicNumber:AppCatalog.kt$AppCatalog$4</ID>
@@ -306,6 +385,13 @@
     <ID>MagicNumber:FastScrollerView.kt$FastScrollerView$52f</ID>
     <ID>MagicNumber:FastScrollerView.kt$FastScrollerView$6f</ID>
     <ID>MagicNumber:FastScrollerView.kt$FastScrollerView$8f</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$140</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$16</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$24</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$3</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$30</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$4</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$8</ID>
     <ID>MagicNumber:FeedAdapter.kt$FeedAdapter.CalendarHolder$14f</ID>
     <ID>MagicNumber:FeedAdapter.kt$FeedAdapter.CalendarHolder$6</ID>
     <ID>MagicNumber:FeedAdapter.kt$FeedAdapter.ContactsHolder$0x33</ID>
@@ -405,16 +491,19 @@
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$10</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$100</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$1000</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$1200</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$16</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$200</ID>
-    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$350</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$20L</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$3600</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$4</ID>
-    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$48</ID>
-    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$56</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$40</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$72</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$96</ID>
     <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$0.001f</ID>
+    <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$10</ID>
     <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$5f</ID>
+    <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$8</ID>
     <ID>MagicNumber:LiveDragController.kt$LiveDragController$12</ID>
     <ID>MagicNumber:LiveDragController.kt$LiveDragController$150L</ID>
     <ID>MagicNumber:LiveDragController.kt$LiveDragController$250</ID>
@@ -437,6 +526,40 @@
     <ID>MagicNumber:Models.kt$DrawerGroup.Companion$4</ID>
     <ID>MagicNumber:NightWindow.kt$NightWindow$15.0</ID>
     <ID>MagicNumber:NightWindow.kt$NightWindow$3600.0</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.05f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.06f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.25f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.3f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.42</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.45f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.78f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.85f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$1.18</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$1.5f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$120.0</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$190</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$24.0</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$255</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$30.0</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$360.0</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$360f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$40</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$56</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView$70</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView.&lt;no name provided&gt;$0.08f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaAvatarView.&lt;no name provided&gt;$33</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$10</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$12</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$12f</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$14</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$16</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$3</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$4</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$5</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$6</ID>
+    <ID>MagicNumber:OnboardingChoices.kt$OnboardingChoices.Density$1.8f</ID>
+    <ID>MagicNumber:OnboardingChoices.kt$OnboardingChoices.Density$3</ID>
+    <ID>MagicNumber:OnboardingChoices.kt$OnboardingChoices.Density$4</ID>
     <ID>MagicNumber:PageIndicatorMath.kt$PageIndicatorMath$0.5f</ID>
     <ID>MagicNumber:PageIndicatorView.kt$PageIndicatorView$255</ID>
     <ID>MagicNumber:PageTransformers.kt$PageTransformers$0.5f</ID>
@@ -448,6 +571,11 @@
     <ID>MagicNumber:PaletteSource.kt$PaletteFactory$24</ID>
     <ID>MagicNumber:PaletteSource.kt$PaletteFactory$31</ID>
     <ID>MagicNumber:PaletteSource.kt$PaletteFactory$6</ID>
+    <ID>MagicNumber:PhoneSettingsActivity.kt$PhoneSettingsActivity$12f</ID>
+    <ID>MagicNumber:PhoneSettingsActivity.kt$PhoneSettingsActivity$19</ID>
+    <ID>MagicNumber:Pref.kt$Pref$1200</ID>
+    <ID>MagicNumber:Pref.kt$Pref$40</ID>
+    <ID>MagicNumber:SafeModeActivity.kt$SafeModeActivity$4</ID>
     <ID>MagicNumber:SearchBarView.kt$SearchBarView$0x99</ID>
     <ID>MagicNumber:SearchBarView.kt$SearchBarView$0xFFFFFF</ID>
     <ID>MagicNumber:SearchBarView.kt$SearchBarView$10</ID>
@@ -473,11 +601,14 @@
     <ID>MagicNumber:SearchMarks.kt$SearchMarks$0x33</ID>
     <ID>MagicNumber:SearchMarks.kt$SearchMarks$0xFFFFFF</ID>
     <ID>MagicNumber:SearchMarks.kt$SearchMarks$24</ID>
+    <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$10</ID>
     <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$3</ID>
     <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$4</ID>
     <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$5</ID>
     <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$6</ID>
     <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$7</ID>
+    <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$8</ID>
+    <ID>MagicNumber:SearchOrchestrator.kt$SearchOrchestrator$9</ID>
     <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$16</ID>
     <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$4</ID>
     <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter.CardHolder$16</ID>
@@ -535,6 +666,7 @@
     <ID>MagicNumber:SettingsPreviewView.kt$SettingsPreviewView$64</ID>
     <ID>MagicNumber:SettingsPreviewView.kt$SettingsPreviewView$8</ID>
     <ID>MagicNumber:SettingsPreviewView.kt$SettingsPreviewView$9</ID>
+    <ID>MagicNumber:SmartSearchProviders.kt$T9Matcher$3</ID>
     <ID>MagicNumber:SolarTimes.kt$SolarTimes$0.000075</ID>
     <ID>MagicNumber:SolarTimes.kt$SolarTimes$0.000907</ID>
     <ID>MagicNumber:SolarTimes.kt$SolarTimes$0.00148</ID>
@@ -566,6 +698,10 @@
     <ID>MagicNumber:StylePickerSheet.kt$StylePickerSheet$6</ID>
     <ID>MagicNumber:StylePickerSheet.kt$StylePickerSheet$8</ID>
     <ID>MagicNumber:SuggestedShortcuts.kt$SuggestedShortcuts$8</ID>
+    <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$30</ID>
+    <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$400</ID>
+    <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$6</ID>
+    <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$60</ID>
     <ID>MagicNumber:SupernovaPopupMenu.kt$SupernovaPopupMenu$0x14</ID>
     <ID>MagicNumber:SupernovaPopupMenu.kt$SupernovaPopupMenu$0x33</ID>
     <ID>MagicNumber:SupernovaPopupMenu.kt$SupernovaPopupMenu$0xB3</ID>
@@ -593,6 +729,7 @@
     <ID>MagicNumber:SwipeArrowDrawable.kt$SwipeArrowDrawable$90</ID>
     <ID>MagicNumber:SwipeIndicatorDrawable.kt$SwipeIndicatorDrawable$3f</ID>
     <ID>MagicNumber:SwipeIndicatorDrawable.kt$SwipeIndicatorDrawable$90</ID>
+    <ID>MagicNumber:TaskScheduler.kt$TaskScheduler$5_000</ID>
     <ID>MagicNumber:ThemeEngine.kt$ThemeEngine$1000L</ID>
     <ID>MagicNumber:ThemeEngine.kt$ThemeEngine$1440</ID>
     <ID>MagicNumber:ThemeEngine.kt$ThemeEngine$2_000L</ID>
@@ -626,6 +763,129 @@
     <ID>MagicNumber:ToneRamp.kt$ToneRamp$90</ID>
     <ID>MagicNumber:ToneRamp.kt$ToneRamp$95</ID>
     <ID>MagicNumber:ToneRamp.kt$ToneRamp$99</ID>
+    <ID>MagicNumber:UpdatesActivity.kt$UpdatesActivity$15_000</ID>
+    <ID>MagicNumber:UpdatesActivity.kt$UpdatesActivity$20_000</ID>
+    <ID>MagicNumber:UpdatesActivity.kt$UpdatesActivity$300_000</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$10</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$100</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$1000</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$14f</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$16f</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$24</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$30</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$3600</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$365</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$366L</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$40</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$60</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$60_000</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$7</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$86_400_000L</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$90</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.07f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.08f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.15f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.16f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.18f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.22f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.2f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.3f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.40f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.42f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.44f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.53f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.55f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.5f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.62f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.64f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.6f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.72f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.7f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.80f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.86f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.88f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.94f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0x66000000</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$105</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$1080</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$10f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$120</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$130f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$135</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$14f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$150</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$150f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$17</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$18</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$180</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$19</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$1920</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$2.2f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$220</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$255</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$3</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$32f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$3f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$46f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$4f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$6</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$60f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$64f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$8</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$86_400_000</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$88</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$90f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$95f</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.020</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.06571</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.39782</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.91764</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.9856</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$1.916</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$10</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$11</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$12</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$12.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$15.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$15_000</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$16</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$17</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$18.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$180.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$19</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$20</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$20_000</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$23</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$24.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$282.634</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$3</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$3.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$3.289</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$360.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$3_600_000.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$45</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$48</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$5</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$51</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$57</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$6.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$6.5</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$6.622</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$60_000</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$61</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$67</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$71</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$77</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$80</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$82</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$85</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$86</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$90.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$95</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$99</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather.Weather$32.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather.Weather$5.0</ID>
+    <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather.Weather$9.0</ID>
     <ID>MagicNumber:WidgetPickerAdapter.kt$WidgetPickerAdapter$40</ID>
     <ID>MagicNumber:WidgetPickerAdapter.kt$WidgetPickerAdapter.HeaderViewHolder$180f</ID>
     <ID>MagicNumber:WidgetResizeFrame.kt$WidgetResizeFrame$8f</ID>
@@ -633,9 +893,49 @@
     <ID>MagicNumber:WorkspacePagerAdapter.kt$0.5f</ID>
     <ID>MagicNumber:WorkspacePagerAdapter.kt$WorkspacePagerAdapter$3</ID>
     <ID>MagicNumber:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$3</ID>
+    <ID>MaxLineLength:AgentEngine.kt$AgentEngine$StepUpdate</ID>
+    <ID>MaxLineLength:AgentEngine.kt$AgentEngine$val</ID>
+    <ID>MaxLineLength:AgentOverlay.kt$AgentOverlay$Toast.makeText(context, "Turn on Display over other apps for Supernova to use the minimized agent view.", Toast.LENGTH_LONG).show()</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$"${if (task.agent) "Agent" else "Chat"}${if (task.daily) " daily" else ""} · $whenText\n${task.prompt}"</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$"AI-written feed posts appear here, with images. While AI feed is on in Settings, posts are generated on your topics (or your interests and the day's news)."</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$"Pollinations is free and needs no sign-up. For other providers, paste a key: you can save several keys per provider and rotate between them. Keys stay on this phone."</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$"The agent will work on the phone live. Watch the screen panel, stop anytime, minimize to keep watching."</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$"This is my soul: the persona I follow. Edit it freely. (Changing it will be flagged to you here, and I will say so in chat.)"</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$.</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$FeatureStore.putChat(this, chat.copy(messages = chat.messages + FeatureStore.ChatMsg("assistant", text)))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$NovaMedia.saveBitmapToGallery(this@AiActivity, bitmap, "nova_screenshot_${System.currentTimeMillis()}.jpg")</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$append(" words. Topic: ").append(topicText.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }).append("\n")</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$append("Reply in exactly this format:\nTITLE: &lt;one line title&gt;\nBODY: &lt;the post&gt;\nIMAGE: &lt;one line describing an image that fits the post&gt;")</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "Current model: ${AiClient.defaultModel(current, FeatureStore.model(this))}. Change it above any time."))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "Provider: ${current.label}\nModel: ${AiClient.defaultModel(current, FeatureStore.model(this))}"))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "What should I be called? Pick one or write your own. You can rename me later."))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$hint = if (agentMode) "Tell the agent what to do..." else "Message ${FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }}..."</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$if (!resumed) FeatureStore.notifyAi(this@AiActivity, FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }, answer)</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$if (mem.isEmpty()) column.addView(NovaUi.body(this, "Memory is empty. Ask me to remember things, or add one below."))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$messagesColumn.addView(NovaUi.body(this, "No messages yet. Say hello, or switch to Agent mode and ask me to do something on the phone."))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$runOnUiThread { appendAssistant("The agent could not finish: ${result.exceptionOrNull()?.message ?: ""}") }</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$val agent = CheckBox(this).apply { text = "Run as agent (control the phone)"; setTextColor(NovaUi.primaryText(this@AiActivity)) }</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$val daily = CheckBox(this).apply { text = "Repeat every day"; setTextColor(NovaUi.primaryText(this@AiActivity)) }</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$val prompt = NovaUi.input(this, "What should I do? e.g. Check the weather and tell me how to dress, or the news")</ID>
+    <ID>MaxLineLength:AiEngine.kt$AiEngine$"No ${provider.label} API key saved yet. Open Providers in the AI screen, paste a key (or switch to Pollinations, which is free and needs none), then ask again."</ID>
+    <ID>MaxLineLength:AiEngine.kt$AiEngine$if</ID>
+    <ID>MaxLineLength:AiEngine.kt$AiEngine$sb.append("\nWhat you remember about the user (your long-term memory; use it naturally, correct it when the user corrects you):\n")</ID>
+    <ID>MaxLineLength:AiEngine.kt$AiEngine$val result = AiClient.chat(context, provider, key, FeatureStore.model(context), systemPrompt(context, useMemory), messages)</ID>
+    <ID>MaxLineLength:AiEngine.kt$AiEngine$val verbs = listOf("open ", "launch ", "start ", "tap ", "click ", "call ", "phone ", "text ", "message ", "send a message", "send an sms", "screenshot", "take a screenshot", "record my screen", "record the screen", "go to ", "turn on", "turn off", "search for", "look up", "find me")</ID>
+    <ID>MaxLineLength:AiImageActivity.kt$AiImageActivity$"Describe a picture and I will generate it (free, no sign-up). Then save it, set it as wallpaper, or both."</ID>
+    <ID>MaxLineLength:AiImageActivity.kt$AiImageActivity$optionsColumn.addView(NovaUi.body(this, "No saved options yet. Generate one above and tap Save to wallpaper options."))</ID>
+    <ID>MaxLineLength:AiProviders.kt$AiClient$(0 until arr.length()).mapNotNull { i -&gt; arr.optJSONObject(i)?.optString("id")?.ifBlank { null } }</ID>
+    <ID>MaxLineLength:AiProviders.kt$AiClient$payload.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))</ID>
+    <ID>MaxLineLength:AiProviders.kt$AiClient$private</ID>
+    <ID>MaxLineLength:AiProviders.kt$AiClient$val body = httpGet("${provider.base(context)}/models?pageSize=200&amp;key=${URLEncoder.encode(apiKey, "UTF-8")}")</ID>
+    <ID>MaxLineLength:AiProviders.kt$AiClient$val candidates = JSONObject(body).optJSONArray("candidates") ?: throw IllegalStateException("No reply from Gemini")</ID>
+    <ID>MaxLineLength:AiProviders.kt$AiClient$val url = "${p.baseUrl}/models/${URLEncoder.encode(model, "UTF-8")}:generateContent?key=${URLEncoder.encode(key, "UTF-8")}"</ID>
     <ID>MaxLineLength:AppDrawerAdapter.kt$AppDrawerAdapter.FolderTileHolder$labelPrefs?.let { LabelStyler.apply(binding.appLabel, it, onWallpaper = false, context = LabelContext.DRAWER) }</ID>
     <ID>MaxLineLength:AppDrawerAdapter.kt$AppDrawerAdapter.TileHolder$labelPrefs?.let { LabelStyler.apply(binding.appLabel, it, onWallpaper = false, context = LabelContext.DRAWER) }</ID>
     <ID>MaxLineLength:AppMatcher.kt$AppMatcher$private fun isSeparator(c: Char): Boolean</ID>
+    <ID>MaxLineLength:BuiltInWidgets.kt$StatusBarWidgetProvider.Companion$views.setOnClickPendingIntent(R.id.widget_statusbar_root, refreshIntent(context, StatusBarWidgetProvider::class.java))</ID>
+    <ID>MaxLineLength:BuiltInWidgets.kt$ZmanimWidgetProvider.Companion$views.setOnClickPendingIntent(R.id.widget_zmanim_root, refreshIntent(context, ZmanimWidgetProvider::class.java))</ID>
     <ID>MaxLineLength:DefaultLayoutBuilderTest.kt$DefaultLayoutBuilderTest$listOf(Seat("settings", x = 4, y = 0), Seat("email", x = 0, y = 5), Seat("gallery", x = 1, y = 5), Seat("market", x = 4, y = 5))</ID>
     <ID>MaxLineLength:DockSwapTest.kt$DockSwapTest$LauncherItem(id = "g", itemType = ItemType.FOLDER, container = ContainerType.DOCK, rank = 0, label = "G")</ID>
     <ID>MaxLineLength:DockSwapTest.kt$DockSwapTest$items = listOf(app("w", ContainerType.WORKSPACE, page = 1, x = 2, y = 3), app("d", ContainerType.DOCK, rank = 0))</ID>
@@ -644,11 +944,24 @@
     <ID>MaxLineLength:DrawerController.kt$DrawerController$(searchConfig.radius ?: DrawerSearchBarConfig.MAX_RADIUS).coerceIn(0, DrawerSearchBarConfig.MAX_RADIUS) * density</ID>
     <ID>MaxLineLength:DrawerDropTest.kt$DrawerDropTest$val result = LauncherRepository.withNewFolder(model, folder(2, 3), members("x", "y", "z"), emptyList(), cols, rows)</ID>
     <ID>MaxLineLength:FastScrollerView.kt$FastScrollerView$canvas.drawRoundRect(centre - thumbHalf, top, centre + thumbHalf, top + thumbHeight, thumbHalf, thumbHalf, thumbPaint)</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$AiPost</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$all.forEach { p -&gt; arr.put(JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt).put("ts", p.ts)) }</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$chat.messages.forEach { m -&gt; msgs.put(JSONObject().put("role", m.role).put("text", m.text).put("ts", m.ts)) }</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$fun safeAllowedApps(context: Context): Set&lt;String&gt;</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$fun setAiAvatarColor(context: Context, hex: String)</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$fun setCustomBaseUrl(context: Context, url: String)</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$fun setDynamicLastDay(context: Context, day: String)</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$fun setLockHidesAiImage(context: Context, on: Boolean)</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$fun setSafeLocked(context: Context, locked: Boolean)</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$return runCatching { val a = JSONArray(raw); (0 until a.length()).map { a.getString(it) } }.getOrDefault(emptyList())</ID>
+    <ID>MaxLineLength:FeatureStore.kt$FeatureStore$val entry = "$key|${now.get(java.util.Calendar.HOUR_OF_DAY)}|${now.get(java.util.Calendar.DAY_OF_WEEK)}|${now.timeInMillis}"</ID>
     <ID>MaxLineLength:FolderDissolveTest.kt$FolderDissolveTest$LauncherItem(id = "f", itemType = ItemType.FOLDER, container = ContainerType.DOCK, rank = 3, label = "F")</ID>
     <ID>MaxLineLength:FolderDissolveTest.kt$FolderDissolveTest$private</ID>
     <ID>MaxLineLength:HomeGestureDetector.kt$HomeGestureDetector$private</ID>
     <ID>MaxLineLength:LabsPermission.kt$LabsPermission$CALENDAR : LabsPermission</ID>
     <ID>MaxLineLength:LabsPermission.kt$LabsPermission$CONTACTS : LabsPermission</ID>
+    <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$"Reply in exactly this format:\nTITLE: &lt;one line title&gt;\nBODY: &lt;the post&gt;\nIMAGE: &lt;one line describing an image that fits the post&gt;"</ID>
+    <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$"Topic: ${prefs.aiFeedTopic.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }}. "</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$binding.workspacePager</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$if</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$private</ID>
@@ -664,10 +977,21 @@
     <ID>MaxLineLength:LauncherViewModel.kt$LauncherViewModel$viewModelScope.launch(Dispatchers.Default) { catalog.invalidatePackages(listOf(change.packageName)) }</ID>
     <ID>MaxLineLength:LiveDragController.kt$LiveDragController$?:</ID>
     <ID>MaxLineLength:LiveDragController.kt$LiveDragController$payload is DragPayload.ExistingItem &amp;&amp; itemById(payload.itemId)?.itemType == ItemType.WIDGET -&gt; anchor.screenRect()</ID>
+    <ID>MaxLineLength:NovaUi.kt$NovaUi$fun secondaryText(context: Context): Int</ID>
+    <ID>MaxLineLength:NovaUi.kt$NovaUi$layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)</ID>
+    <ID>MaxLineLength:OnboardingActivity.kt$OnboardingActivity$this@OnboardingActivity</ID>
+    <ID>MaxLineLength:PhoneSettingsActivity.kt$PhoneSettingsActivity$list.add(19, Row("Install unknown apps", "Which apps may install APKs (for updates)", "android.settings.MANAGE_UNKNOWN_APP_SOURCES"))</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$private</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (cellWidth, cellHeight) = estimatedCellSizePx(prefs.gridCols, prefs.gridRows, prefs.desktopPaddingH, prefs.desktopPaddingV)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (spanX, spanY) = WidgetSizing.defaultSpans(this, info, cellWidth, cellHeight, prefs.gridCols, prefs.gridRows)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val options = WidgetSizing.initialBindOptions(spanX, spanY, cellWidth, cellHeight, resources.displayMetrics.density)</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$confirm.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$if</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$root.addView(NovaUi.body(this, "Enter your code to leave Safe Mode.\nWhile locked, only your chosen apps show, and nothing on the home screen can change."))</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$root.addView(NovaUi.body(this, "Locked features: the AI and/or AI wallpapers are hidden behind this code."))</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$root.addView(NovaUi.body(this, "To leave, use the code screen (Safe button, top corner) or the unlock button below."))</ID>
+    <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$setOnCheckedChangeListener { _, checked -&gt; FeatureStore.setLockHidesAiImage(this@SafeModeActivity, checked) }</ID>
     <ID>MaxLineLength:SearchController.kt$SearchController$private val folderIcon: (com.supernova.launcher.search.FolderSearchProvider.Hit) -&gt; android.graphics.drawable.Drawable? = { null }</ID>
     <ID>MaxLineLength:SearchResultsAdapter.kt$SearchResultsAdapter$TYPE_PROVIDER_ICONS -&gt; ProviderIconsHolder(fullWidth(FrequentAppsRowView(parent.context)) as FrequentAppsRowView)</ID>
     <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$.</ID>
@@ -681,9 +1005,21 @@
     <ID>MaxLineLength:SettingsCatalogue.kt$SettingsCatalogue$SettingItem.StyleTarget(R.string.style_popup, SurfaceId.POPUP, { actions.openStylePicker(SurfaceId.POPUP) })</ID>
     <ID>MaxLineLength:SettingsCatalogue.kt$SettingsCatalogue.Rows$)</ID>
     <ID>MaxLineLength:SettingsPreviewView.kt$SettingsPreviewView$role(android.content.Intent.makeMainSelectorActivity(main, android.content.Intent.CATEGORY_APP_CALCULATOR), "calculator")</ID>
+    <ID>MaxLineLength:SmartSearchProviders.kt$DialSearchProvider$if</ID>
+    <ID>MaxLineLength:SmartSearchProviders.kt$SmsSearchProvider$if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null</ID>
     <ID>MaxLineLength:SolarTimesTest.kt$SolarTimesTest$assertTrue</ID>
     <ID>MaxLineLength:SupernovaPopupMenu.kt$SupernovaPopupMenu$setPadding(0, context.dp(if (style == PopupMenuStyle.ANDROID12) 10 else 8), 0, context.dp(if (style == PopupMenuStyle.ANDROID12) 10 else 8))</ID>
     <ID>MaxLineLength:SupernovaPopupMenu.kt$SupernovaPopupMenu$setPadding(context.dp(SHADOW_PAD_DP), context.dp(SHADOW_PAD_DP), context.dp(SHADOW_PAD_DP), context.dp(SHADOW_PAD_DP))</ID>
+    <ID>MaxLineLength:TaskScheduler.kt$TaskReceiver$if (update.done) FeatureStore.notifyAi(app, "Scheduled task done", update.summary.ifBlank { last })</ID>
+    <ID>MaxLineLength:TaskScheduler.kt$TaskReceiver$val answer = AiEngine.askOnce(app, task.prompt).getOrElse { it.message ?: "The scheduled task failed." }</ID>
+    <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection</ID>
+    <ID>MaxLineLength:UsageStatsActivity.kt$UsageStatsActivity$.</ID>
+    <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$if (isDay) Triple(0xFF54677D.toInt(), 0xFFA7B8C6.toInt(), "Cloudy") else Triple(0xFF141C26.toInt(), 0xFF33414F.toInt(), "Cloudy night")</ID>
+    <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$private</ID>
+    <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$Condition</ID>
+    <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$for</ID>
+    <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)</ID>
+    <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$val loc = lastLocation(context) ?: throw IllegalStateException("Location permission or a location fix is missing")</ID>
     <ID>MaxLineLength:WidgetController.kt$WidgetController$label = info.loadLabel(activity.packageManager)?.toString().orEmpty().ifBlank { activity.getString(R.string.widget) }</ID>
     <ID>MaxLineLength:WidgetController.kt$WidgetController$private</ID>
     <ID>MaxLineLength:WidgetController.kt$WidgetController$runCatching { appWidgetManager.getAppWidgetInfo(widgetId)?.loadLabel(activity.packageManager)?.toString() }.getOrNull()</ID>
@@ -691,6 +1027,8 @@
     <ID>MaxLineLength:WorkspaceGeometry.kt$WorkspaceGeometry$isAreaFree(model, item.page, cellRect(item.cellX + item.spanX + right, item.cellY, 1, item.spanY), cols, rows, exclude)</ID>
     <ID>MaxLineLength:WorkspaceGeometry.kt$WorkspaceGeometry$isAreaFree(model, item.page, cellRect(item.cellX - left - 1, item.cellY, 1, item.spanY), cols, rows, exclude)</ID>
     <ID>MaxLineLength:WorkspaceGeometry.kt$WorkspaceGeometry$isAreaFree(model, item.page, cellRect(item.cellX, item.cellY + item.spanY + bottom, item.spanX, 1), cols, rows, exclude)</ID>
+    <ID>MayBeConst:AiProviders.kt$AiProvider.Companion$val freeDefaultModel = "openai"</ID>
+    <ID>NestedBlockDepth:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
     <ID>NestedBlockDepth:AppMatcher.kt$AppMatcher$private fun oneTypo(l: String, starts: List&lt;Int&gt;, q: String): IntRange?</ID>
     <ID>NestedBlockDepth:Calculator.kt$Calculator$private fun toRpn(tokens: List&lt;Token&gt;): List&lt;Token&gt;?</ID>
     <ID>NestedBlockDepth:Calculator.kt$Calculator$private fun tokenize(text: String): List&lt;Token&gt;?</ID>
@@ -703,8 +1041,16 @@
     <ID>NestedBlockDepth:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>NestedBlockDepth:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
     <ID>NestedBlockDepth:SettingsAdapter.kt$SettingsAdapter$private fun rebuild()</ID>
+    <ID>NestedBlockDepth:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
     <ID>NestedBlockDepth:WorkspaceGeometry.kt$WorkspaceGeometry$private fun relocateBlockers( statics: List&lt;LauncherItem&gt;, blockers: List&lt;LauncherItem&gt;, rects: Map&lt;String, CellRect&gt;, target: CellRect, cols: Int, rows: Int ): List&lt;ReorderMove&gt;?</ID>
     <ID>ReturnCount:ActionShortcut.kt$ActionShortcut$fun decode(intentUri: String?): GestureBinding?</ID>
+    <ID>ReturnCount:AgentEngine.kt$AgentEngine$fun openAppByName(context: Context, name: String): Boolean</ID>
+    <ID>ReturnCount:AgentEngine.kt$AgentEngine$private fun fastPath(context: Context, text: String): String?</ID>
+    <ID>ReturnCount:AgentEngine.kt$AgentEngine$private suspend fun screenshotIfAny(): Bitmap?</ID>
+    <ID>ReturnCount:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
+    <ID>ReturnCount:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
+    <ID>ReturnCount:AiActivity.kt$AiActivity$private fun sendText(raw: String)</ID>
+    <ID>ReturnCount:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean ): Result&lt;String&gt;</ID>
     <ID>ReturnCount:AppCatalog.kt$AppCatalog$fun mainActivityFor(packageName: String, userSerial: Long, className: String? = null): LaunchableApp?</ID>
     <ID>ReturnCount:AppCatalog.kt$AppCatalog$fun userForSerial(serial: Long): UserHandle?</ID>
     <ID>ReturnCount:AppCatalog.kt$AppCatalog$private fun drawEdited(app: LaunchableApp, user: UserHandle, override: AppOverride?): Drawable?</ID>
@@ -713,6 +1059,7 @@
     <ID>ReturnCount:AppMatcher.kt$AppMatcher$fun match(label: String, query: String): Match?</ID>
     <ID>ReturnCount:AppMatcher.kt$AppMatcher$private fun oneTypo(l: String, starts: List&lt;Int&gt;, q: String): IntRange?</ID>
     <ID>ReturnCount:AppMatcher.kt$AppMatcher$private fun runsFrom(l: String, starts: List&lt;Int&gt;, from: Int, q: String, qi: Int): List&lt;IntRange&gt;?</ID>
+    <ID>ReturnCount:AppSearchProvider.kt$AppSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>ReturnCount:ApplyIconPackActivity.kt$ApplyIconPackActivity$private fun requestedPack(): String?</ID>
     <ID>ReturnCount:Calculator.kt$Calculator$fun evaluate(raw: String): Result?</ID>
     <ID>ReturnCount:Calculator.kt$Calculator$private fun convertUnits(text: String): Result?</ID>
@@ -733,6 +1080,7 @@
     <ID>ReturnCount:DrawerController.kt$DrawerController$private fun updateFrequentRow()</ID>
     <ID>ReturnCount:DrawerController.kt$DrawerController.&lt;no name provided&gt;$override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean</ID>
     <ID>ReturnCount:FastScrollerView.kt$FastScrollerView$@Suppress("ClickableViewAccessibility") override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>ReturnCount:FeatureStore.kt$FeatureStore$fun checkSafeCode(context: Context, code: String): Boolean</ID>
     <ID>ReturnCount:FeedCardRoutes.kt$FeedCardRoutes$private fun iconForCardTarget(target: String): Drawable?</ID>
     <ID>ReturnCount:FeedCardRoutes.kt$FeedCardRoutes$private fun labelForCardTarget(target: String): String?</ID>
     <ID>ReturnCount:FeedController.kt$FeedController$fun onTouch(ev: MotionEvent): TouchResult</ID>
@@ -766,6 +1114,8 @@
     <ID>ReturnCount:LauncherRepository.kt$LauncherRepository.Companion$internal fun movedToDock(current: LauncherModel, itemId: String, rank: Int): LauncherModel</ID>
     <ID>ReturnCount:LauncherRepository.kt$LauncherRepository.Companion$internal fun withSparseFolderDissolved(current: LauncherModel, folderId: String?): LauncherModel</ID>
     <ID>ReturnCount:LauncherRepository.kt$LauncherRepository.Companion$private fun resolvePlacement( current: LauncherModel, item: LauncherItem, cols: Int, rows: Int ): LauncherItem?</ID>
+    <ID>ReturnCount:LauncherViewModel.kt$LauncherViewModel$fun applyHabitDockIfEnabled()</ID>
+    <ID>ReturnCount:LauncherViewModel.kt$LauncherViewModel$fun visibleApps(): List&lt;LaunchableApp&gt;</ID>
     <ID>ReturnCount:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>ReturnCount:LiveDragController.kt$LiveDragController$private fun currentDragSource(payload: DragPayload?): View?</ID>
     <ID>ReturnCount:LiveDragController.kt$LiveDragController$private fun findDragTarget(rawX: Float, rawY: Float): DragTarget</ID>
@@ -777,9 +1127,18 @@
     <ID>ReturnCount:PaletteSource.kt$PaletteFactory$private fun parseSeed(hex: String): Int?</ID>
     <ID>ReturnCount:SearchController.kt$SearchController$private fun gridColumns(): Int</ID>
     <ID>ReturnCount:ShortcutPlacer.kt$ShortcutPlacer$@android.annotation.SuppressLint("DiscouragedApi") @Suppress("DEPRECATION") private fun extractLegacyShortcutIcon(data: Intent): String?</ID>
+    <ID>ReturnCount:SmartSearchProviders.kt$DialSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
+    <ID>ReturnCount:SmartSearchProviders.kt$SmsSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
+    <ID>ReturnCount:SmartSearchProviders.kt$SmsSearchProvider$private fun contactName(address: String): String?</ID>
+    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun search(node: AccessibilityNodeInfo, depth: Int): AccessibilityNodeInfo?</ID>
+    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
+    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun typeText(text: String): Boolean</ID>
+    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun visibleTexts(limit: Int = 60): List&lt;String&gt;</ID>
     <ID>ReturnCount:SupernovaDeviceAdmin.kt$SupernovaDeviceAdmin.Companion$fun lock(context: Context): Boolean</ID>
     <ID>ReturnCount:SupernovaPopupMenu.kt$SupernovaPopupMenu$private fun beginGroup(group: Group)</ID>
     <ID>ReturnCount:ViewGeometry.kt$internal fun ViewPager2.currentWorkspaceCanvas(): ViewGroup?</ID>
+    <ID>ReturnCount:WeatherAndZmanim.kt$DynamicWallpaper$suspend fun applyIfDailyDue(context: Context): Boolean</ID>
+    <ID>ReturnCount:WeatherAndZmanim.kt$GeoWeather$fun lastLocation(context: Context): LatLon?</ID>
     <ID>ReturnCount:WidgetController.kt$WidgetController$fun bindSearchBarWidget(prefs: LauncherPrefs): View?</ID>
     <ID>ReturnCount:WidgetController.kt$WidgetController$fun buildWidgetView(item: LauncherItem): View</ID>
     <ID>ReturnCount:WidgetController.kt$WidgetController$fun reportWidgetSize(item: LauncherItem, view: View)</ID>
@@ -794,7 +1153,13 @@
     <ID>SpreadOperator:SettingsCatalogue.kt$SettingsCatalogue$( SettingItem.Preview(PreviewKind.DOCK, visibleIf = { it.dockEnabled }), SettingItem.Toggle( R.string.dock_enabled, get = { it.dockEnabled }, set = { viewModel.set(Pref.dockEnabled, it) } ), SettingItem.Slider( R.string.dock_count, min = 3, max = com.supernova.launcher.data.GridLimits.DOCK, bigGridMax = com.supernova.launcher.data.GridLimits.DOCK_BIG, get = { it.dockCount }, set = { viewModel.set(Pref.dockCount, it) }, display = { it.toString() }, preview = { p, v -&gt; p.copy(dockCount = v) } ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Slider( R.string.dock_pages, min = 1, max = Pref.DOCK_PAGES_MAX, get = { it.dockPages }, set = { viewModel.set(Pref.dockPages, it) }, display = { it.toString() } ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Toggle( R.string.dock_bg_style, get = { it.dockBgStyle != DockBgStyle.NONE }, set = { viewModel.set(Pref.dockBgStyle, if (it) DockBgStyle.ROUNDED else DockBgStyle.NONE) } ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Slider( R.string.dock_bg_opacity, min = 0, max = 100, step = 5, get = { SurfaceOpacity.effective(it, SurfaceId.DOCK) }, set = { SurfaceOpacity.set(viewModel, SurfaceId.DOCK, it) }, display = { context.getString(R.string.opacity_percent, it) }, preview = { p, v -&gt; SurfaceOpacity.preview(p, SurfaceId.DOCK, v) } ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(), // Only where the phone blurs behind a view: One UI's blur // (SamsungBlur). An opaque dock hides it, so none is drawn. SettingItem.Slider( R.string.dock_bg_blur, min = 0, max = Pref.BG_BLUR_MAX, step = 5, get = { it.dockBgBlur }, set = { viewModel.set(Pref.dockBgBlur, it) }, display = { if (it == 0) context.getString(R.string.mode_off) else context.getString(R.string.opacity_percent, it) }, visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) } ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(), SettingItem.Slider( R.string.dock_bg_radius, min = 0, max = 24, get = { if (it.dockBgStyle == DockBgStyle.SQUARE) 0 else it.dockBgRadius }, // A square dock from before the switch becomes a rounded // one at the radius picked. set = { viewModel.setAll( listOf( com.supernova.launcher.data.PrefWrite(Pref.dockBgRadius, it), com.supernova.launcher.data.PrefWrite(Pref.dockBgStyle, DockBgStyle.ROUNDED) ) ) }, display = { context.getString(R.string.padding_dp_value, it) }, preview = { p, v -&gt; p.copy(dockBgRadius = v, dockBgStyle = DockBgStyle.ROUNDED) } ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(), SettingItem.Toggle( R.string.dock_bg_behind_nav, get = { it.dockBgBehindNav }, set = { viewModel.set(Pref.dockBgBehindNav, it) } ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(), SettingItem.Toggle( R.string.dock_bg_padding, get = { it.dockBgPadding }, set = { viewModel.set(Pref.dockBgPadding, it) }, // Behind-nav already forces the slab full-bleed, so the // inset choice only means something without it. ).hiddenWhen { dockBgHidden(it) ?: needsOff(R.string.dock_bg_behind_nav, it.dockBgBehindNav) } .waitsOn(R.string.dock_enabled, dockOff).nested(), // Size before labels, as the other pages have them (#269). SettingItem.Toggle( R.string.dock_match_desktop, get = { it.dockMatchDesktop }, set = { viewModel.set(Pref.dockMatchDesktop, it) } ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Slider( R.string.dock_icon_scale, min = 70, max = 200, step = 5, get = { (it.dockIconScale * 100f).roundToInt() }, set = { viewModel.set(Pref.dockIconScale, it / 100f) }, display = { context.getString(R.string.opacity_percent, it) }, preview = { p, v -&gt; p.copy(dockIconScale = v / 100f) } ).hiddenWhen { needsOff(R.string.dock_match_desktop, it.dockMatchDesktop) } .waitsOn(R.string.dock_enabled, dockOff).nested(), SettingItem.Toggle( R.string.dock_labels, get = { it.dockLabels }, set = { viewModel.set(Pref.dockLabels, it) }, // Not tied to the desktop's labels: the dock shows its // own whatever those are, and hiding the switch with // them left no way to turn the dock's off. ).waitsOn(R.string.dock_enabled, dockOff), *labelOverrideItems(context, viewModel, actions, LabelContext.DOCK) { needsOn(R.string.dock_labels, !it.dockLabels) }.map { it.waitsOn(R.string.dock_enabled, dockOff) }.toTypedArray(), SettingItem.Slider( R.string.dock_padding_h, min = 0, max = 48, step = 2, get = { it.dockPaddingH }, set = { viewModel.set(Pref.dockPaddingH, it) }, display = { context.getString(R.string.padding_dp_value, it) } ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Slider( R.string.dock_padding_v, min = 0, max = 48, step = 2, get = { it.dockPaddingV }, set = { viewModel.set(Pref.dockPaddingV, it) }, display = { context.getString(R.string.padding_dp_value, it) } ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Accordion(R.string.advanced), SettingItem.Toggle( R.string.dock_infinite_scroll, get = { it.dockInfiniteScroll }, set = { viewModel.set(Pref.dockInfiniteScroll, it) } ).hiddenWhen { dependsOn(R.string.dock_pages, it.dockPages &lt;= 1) } .waitsOn(R.string.dock_enabled, dockOff), SettingItem.Toggle( R.string.dock_remember_position, get = { it.dockRememberPosition }, set = { viewModel.set(Pref.dockRememberPosition, it) } ).hiddenWhen { dependsOn(R.string.dock_pages, it.dockPages &lt;= 1) } .waitsOn(R.string.dock_enabled, dockOff), SettingItem.Toggle( R.string.dock_overlay, get = { it.dockOverlay }, set = { viewModel.set(Pref.dockOverlay, it) }, subtitle = R.string.dock_overlay_summary ).waitsOn(R.string.dock_enabled, dockOff), SettingItem.Toggle( R.string.dock_auto_close, get = { it.dockAutoClose }, set = { viewModel.set(Pref.dockAutoClose, it) } ).hiddenWhen { needsOn(R.string.dock_overlay, !it.dockOverlay) } .waitsOn(R.string.dock_enabled, dockOff).nested() )</ID>
     <ID>SpreadOperator:SettingsCatalogue.kt$SettingsCatalogue$( SettingItem.Preview(PreviewKind.DRAWER), rows.choice( R.string.drawer_style, DrawerStyle.entries, { it.drawerStyle }, { EnumLabels.of(it) } ) { viewModel.set(Pref.drawerStyle, it) }, rows.choice( R.string.drawer_sort, DrawerSort.entries, { it.drawerSort }, { EnumLabels.of(it) } ) { viewModel.set(Pref.drawerSort, it) }, SettingItem.Toggle( R.string.drawer_sort_buttons, get = { it.drawerSortButtons }, set = { viewModel.set(Pref.drawerSortButtons, it) }, subtitle = R.string.drawer_sort_buttons_summary ), motionRows.choice( R.string.drawer_transition, ChoicePreview.Drawer, { it.drawerTransition }, { EnumLabels.of(it) } ) { viewModel.set(Pref.drawerTransition, it) } .blockedWhen { animationsOff(it) ?: phoneAnimationsOff(it) }, SettingItem.Row( R.string.drawer_grid, subtitle = { prefs -&gt; val auto = context.getString(R.string.drawer_columns_auto) fun grid(rows: Int, cols: Int) = context.getString( R.string.drawer_grid_value, rows.takeIf { it &gt; 0 }?.toString() ?: auto, cols.takeIf { it &gt; 0 }?.toString() ?: auto ) val portrait = grid(prefs.drawerRows, prefs.drawerColumns) // The landscape grid (#472) shows once it is set. if (prefs.drawerRowsLand &gt; 0 || prefs.drawerColumnsLand &gt; 0) { context.getString( R.string.drawer_grid_value_land, portrait, grid(prefs.drawerRowsLand, prefs.drawerColumnsLand) ) } else { portrait } }, onClick = actions.pickDrawerGrid ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.VERTICAL_LIST) }, // A field that hands its taps to global search takes no // typing, so no keyboard comes with the drawer: the switch // reads off then. Turning it on asks to make the field the // drawer's own again (#482). SettingItem.Toggle( R.string.drawer_auto_keyboard, get = { it.drawerAutoKeyboard &amp;&amp; !SearchBarPrefs.drawerBar(it).globalOnTap }, set = { on -&gt; val global = SearchBarPrefs.drawerBar(viewModel.state.value.prefs).globalOnTap if (on &amp;&amp; global) { actions.confirmDrawerKeyboard() } else { viewModel.set(Pref.drawerAutoKeyboard, on) } } ).blockedWhen { R.string.needs_drawer_search_bar.takeUnless { _ -&gt; SearchBarConfig.decode(it.searchBarConfig).drawer.enabled } }, // Open App Drawer options, live only while a swipe opens the // drawer (and, for the arrow, a dock to draw it on). SettingItem.Toggle( R.string.drawer_swipe_indicator, get = { it.drawerSwipeIndicator }, set = { viewModel.set(Pref.drawerSwipeIndicator, it) }, subtitle = R.string.drawer_swipe_indicator_summary ).blockedWhen { when { !GestureDefaults.swipeUpOpensDrawer(it.gestureBindings) -&gt; R.string.needs_swipe_up_drawer !it.dockEnabled -&gt; R.string.needs_dock else -&gt; null } }, SettingItem.Toggle( R.string.drawer_swipe_haptic, get = { it.drawerSwipeHaptic }, set = { viewModel.set(Pref.drawerSwipeHaptic, it) }, subtitle = R.string.drawer_swipe_haptic_summary ).blockedWhen { R.string.needs_swipe_up_drawer.takeUnless { _ -&gt; GestureDefaults.swipeUpOpensDrawer(it.gestureBindings) } }, SettingItem.Toggle( R.string.drawer_frequent_row, get = { it.drawerFrequentRow }, set = { viewModel.set(Pref.drawerFrequentRow, it) }, subtitle = R.string.drawer_frequent_row_summary ), // Horizontal Scroll group: paged style only. SettingItem.Toggle( R.string.drawer_infinite_scroll, get = { it.drawerInfiniteScroll }, set = { viewModel.set(Pref.drawerInfiniteScroll, it) } ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle != DrawerStyle.PAGED_GRID) }, motionRows.choice( R.string.drawer_page_effect, ChoicePreview.PageEffect, { it.drawerPageEffect }, { EnumLabels.of(it) } ) { viewModel.set(Pref.drawerPageEffect, it) }.blockedWhen(animationsOff).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle != DrawerStyle.PAGED_GRID) }, SettingItem.Header(R.string.group_layout), SettingItem.Toggle( R.string.dock_match_desktop, get = { it.drawerMatchDesktop }, set = { viewModel.set(Pref.drawerMatchDesktop, it) } ), SettingItem.Slider( R.string.drawer_icon_scale, min = 70, max = 200, step = 5, get = { (it.drawerIconScale * 100f).roundToInt() }, set = { viewModel.set(Pref.drawerIconScale, it / 100f) }, display = { context.getString(R.string.opacity_percent, it) }, preview = { p, v -&gt; p.copy(drawerIconScale = v / 100f) }, note = { fitHint.drawer(it) } ).hiddenWhen { needsOff(R.string.dock_match_desktop, it.drawerMatchDesktop) }.nested(), SettingItem.Slider( R.string.drawer_padding_h, min = 0, max = 48, step = 2, get = { it.drawerPaddingH }, set = { viewModel.set(Pref.drawerPaddingH, it) }, display = { context.getString(R.string.padding_dp_value, it) }, preview = { p, v -&gt; p.copy(drawerPaddingH = v) } ), SettingItem.Slider( R.string.drawer_padding_v, min = 0, max = 48, step = 2, get = { it.drawerPaddingV }, set = { viewModel.set(Pref.drawerPaddingV, it) }, display = { context.getString(R.string.padding_dp_value, it) } ), SettingItem.Slider( R.string.drawer_bg_opacity, min = 0, max = 100, step = 5, get = { SurfaceOpacity.effective(it, SurfaceId.DRAWER) }, set = { SurfaceOpacity.set(viewModel, SurfaceId.DRAWER, it) }, display = { context.getString(R.string.opacity_percent, it) }, preview = { p, v -&gt; SurfaceOpacity.preview(p, SurfaceId.DRAWER, v) } ), // Only where the phone blurs behind a window; an opaque // drawer would hide the blur, so it waits on the opacity. SettingItem.Slider( R.string.drawer_bg_blur, min = 0, max = Pref.BG_BLUR_MAX, step = 5, get = { it.drawerBgBlur }, set = { viewModel.set(Pref.drawerBgBlur, it) }, display = { if (it == 0) context.getString(R.string.mode_off) else context.getString(R.string.opacity_percent, it) }, preview = { p, v -&gt; p.copy(drawerBgBlur = v) }, visibleIf = { com.supernova.launcher.ui.WindowBlur.isSupported(context) } ).waitsOn(R.string.drawer_bg_opacity) { SurfaceOpacity.isOpaque(it, SurfaceId.DRAWER) }, SettingItem.Toggle( R.string.drawer_labels, get = { it.drawerLabels }, set = { viewModel.set(Pref.drawerLabels, it) } ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.VERTICAL_LIST) }, // The list style always shows its labels, and has no grid rows. *labelOverrideItems(context, viewModel, actions, LabelContext.DRAWER) { needsOn( R.string.drawer_labels, !it.drawerLabels &amp;&amp; it.drawerStyle != DrawerStyle.VERTICAL_LIST ) }.toTypedArray(), evenRowsItem(viewModel, LabelContext.DRAWER) { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.VERTICAL_LIST) ?: needsOn(R.string.drawer_labels, !it.drawerLabels) }, SettingItem.Toggle( R.string.drawer_fast_scroller, get = { it.drawerFastScroller }, set = { viewModel.set(Pref.drawerFastScroller, it) } ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID) }, rows.color( R.string.drawer_scrubber_color, { it.drawerScrubberColor }, // As the scroller's own switch, none in the paged style. ) { viewModel.set(Pref.drawerScrubberColor, it) }.hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID) ?: needsOn(R.string.drawer_fast_scroller, !it.drawerFastScroller) }.nested(), SettingItem.Toggle( R.string.drawer_pull_to_search, get = { it.drawerPullToSearch }, set = { viewModel.set(Pref.drawerPullToSearch, it) } ), barPageLink(R.string.drawer_search_bar) { drawerBarLabel(DrawerBarPlacement.fromConfig(SearchBarPrefs.drawerBar(it))) }, SettingItem.Header(R.string.group_tabs), rows.choice( R.string.drawer_tab_bar, DrawerTabBar.entries, { it.drawerTabBar }, { EnumLabels.of(it) }, // Always listed, as the bar's place can be set before any // tab exists; until one does, the row says where tabs // come from. subtitle = { prefs -&gt; val bar = prefs.drawerTabBar when { viewModel.drawerTabGroups().isEmpty() &amp;&amp; !viewModel.hasWorkApps() -&gt; context.getString( R.string.drawer_tab_bar_no_tabs, context.getString(EnumLabels.of(bar)) ) bar == DrawerTabBar.NONE -&gt; context.getString(R.string.drawer_tab_bar_hidden_note) else -&gt; context.getString(EnumLabels.of(bar)) } } ) { viewModel.set(Pref.drawerTabBar, it) }, rows.choice( R.string.drawer_tab_style, DrawerTabStyle.entries, { it.drawerTabStyle }, { EnumLabels.of(it) }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() || viewModel.hasWorkApps() } ) { viewModel.set(Pref.drawerTabStyle, it) }.waitsOn(R.string.drawer_tab_bar, tabsOff), rows.choice( R.string.drawer_tab_content, DrawerTabContent.entries, { it.drawerTabContent }, { EnumLabels.of(it) }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() || viewModel.hasWorkApps() } ) { viewModel.set(Pref.drawerTabContent, it) }.waitsOn(R.string.drawer_tab_bar, tabsOff), rows.choice( R.string.drawer_tab_align, DrawerTabAlign.entries, { it.drawerTabAlign }, { EnumLabels.of(it) }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() || viewModel.hasWorkApps() } ) { viewModel.set(Pref.drawerTabAlign, it) }.waitsOn(R.string.drawer_tab_bar, tabsOff), SettingItem.Toggle( R.string.drawer_work_tab, get = { it.drawerWorkTab }, set = { viewModel.set(Pref.drawerWorkTab, it) }, // Only the work profile decides: a pref clause here showed the switch // on phones without one, where turning it off hid it for good. visibleIf = { viewModel.hasWorkApps() } ), SettingItem.Row( R.string.drawer_default_tab, // Stored by the tab's group id; shown by its name. subtitle = { prefs -&gt; viewModel.drawerTabGroups().firstOrNull { it.id == prefs.drawerDefaultTab }?.name ?: context.getString(R.string.drawer_all) }, onClick = { // FOLDER-type groups have no tab to default to. val tabs = viewModel.drawerTabGroups() val ids = listOf("") + tabs.map { it.id } val names = tabs.associate { it.id to it.name } rows.pick( R.string.drawer_default_tab, ids, ids.indexOf(viewModel.state.value.prefs.drawerDefaultTab).coerceAtLeast(0), { names[it] ?: context.getString(R.string.drawer_all) } ) { viewModel.set(Pref.drawerDefaultTab, it) } }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() } ).waitsOn(R.string.drawer_tab_bar, tabsOff), SettingItem.Toggle( R.string.drawer_hide_all_tab, get = { it.drawerHideAllTab }, set = { viewModel.set(Pref.drawerHideAllTab, it) }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() } ).waitsOn(R.string.drawer_tab_bar, tabsOff), SettingItem.Row( R.string.hidden_apps, subtitle = { _ -&gt; val count = viewModel.state.value.apps.count(viewModel::isAppHidden) if (count == 0) { context.getString(R.string.option_none) } else { context.resources.getQuantityString(R.plurals.custom_icon_apps, count, count) } }, onClick = actions.editHiddenApps ), // A page of its own (ui/settings/groups); the row counts // what it holds. SettingItem.Row( R.string.drawer_groups, subtitle = { GroupListBuilder(context, viewModel).summary() }, onClick = { actions.openSection(R.string.drawer_groups) } ), // Isolate tabs. Whether a group's apps also stay in // All is the group's own choice now (Keep apps in main app // tab); the old switch of that name only still decides it // for tabs made before, which never chose. SettingItem.Toggle( R.string.drawer_isolate_tabs, get = { it.drawerTabsNoSwipe }, set = { viewModel.set(Pref.drawerTabsNoSwipe, it) }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() || viewModel.hasWorkApps() }, subtitle = R.string.drawer_isolate_tabs_summary // Sideways swipes turn the paged style's pages. ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID) } .waitsOn(R.string.drawer_tab_bar, tabsOff), // Swiping past the last tab lands on the first (#234). Tab // swipes are off with Isolate tabs and in the paged style. SettingItem.Toggle( R.string.drawer_tabs_loop, get = { it.drawerTabsLoop }, set = { viewModel.set(Pref.drawerTabsLoop, it) }, visibleIf = { viewModel.drawerTabGroups().isNotEmpty() || viewModel.hasWorkApps() }, subtitle = R.string.drawer_tabs_loop_summary ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID) ?: needsOff(R.string.drawer_isolate_tabs, it.drawerTabsNoSwipe) }.waitsOn(R.string.drawer_tab_bar, tabsOff), SettingItem.Toggle( R.string.smart_folders, get = { it.smartFolders }, set = { viewModel.setSmartFolders(it) }, subtitle = R.string.smart_folders_summary ), SettingItem.Toggle( R.string.drawer_folders_first, get = { it.drawerFoldersFirst }, set = { viewModel.set(Pref.drawerFoldersFirst, it) } ).hiddenWhen { needsOn(R.string.smart_folders, !it.smartFolders &amp;&amp; viewModel.drawerFolderGroups().isEmpty()) }, // Last, as on the other pages: an accordion's rows run to the // next header, and in the middle it held only these two. SettingItem.Accordion(R.string.advanced), SettingItem.Toggle( R.string.drawer_remember_position, get = { it.drawerRememberPosition }, set = { viewModel.set(Pref.drawerRememberPosition, it) } ), SettingItem.Toggle( R.string.drawer_auto_close, get = { it.drawerAutoClose }, set = { viewModel.set(Pref.drawerAutoClose, it) } ) )</ID>
     <ID>SpreadOperator:SettingsCatalogue.kt$SettingsCatalogue$( SettingItem.Preview(PreviewKind.FOLDER), SettingItem.Header(R.string.group_folder_icon), // The switch first: its own arrangement takes every style's // place, so the style goes while it is on. SettingItem.Toggle( R.string.folder_prioritize_first, get = { it.folderPrioritizeFirst }, set = { viewModel.set(Pref.folderPrioritizeFirst, it) }, subtitle = R.string.folder_prioritize_first_summary ), rows.choice( R.string.folder_preview_style, FolderPreviewStyle.entries, { it.folderPreviewStyle }, { EnumLabels.of(it) }, onPick = { viewModel.set(Pref.folderPreviewStyle, it) } ).hiddenWhen { needsOff(R.string.folder_prioritize_first, it.folderPrioritizeFirst) }, SettingItem.Row( R.string.folder_icon_appearance, onClick = actions.editFolderIcon ), SettingItem.Toggle( R.string.folder_badges, get = { it.folderBadges }, set = { viewModel.set(Pref.folderBadges, it) } ).blockedWhen { R.string.needs_badges.takeUnless { _ -&gt; it.badges } }, // The open folder. SettingItem.Header(R.string.group_folder_window), SettingItem.Slider( R.string.folder_columns, min = 0, max = com.supernova.launcher.data.GridLimits.FOLDER_COLUMNS, bigGridMax = com.supernova.launcher.data.GridLimits.FOLDER_COLUMNS_BIG, get = { it.folderColumns }, set = { viewModel.set(Pref.folderColumns, it) }, display = { if (it == 0) context.getString(R.string.folder_columns_auto) else it.toString() } ), SettingItem.Toggle( R.string.dock_match_desktop, get = { it.folderMatchDesktop }, set = { viewModel.set(Pref.folderMatchDesktop, it) } ), SettingItem.Slider( R.string.folder_icon_scale, min = 70, max = 200, step = 5, get = { (it.folderIconScale * 100f).roundToInt() }, set = { viewModel.set(Pref.folderIconScale, it / 100f) }, display = { context.getString(R.string.opacity_percent, it) }, preview = { p, v -&gt; p.copy(folderIconScale = v / 100f) } ).hiddenWhen { needsOff(R.string.dock_match_desktop, it.folderMatchDesktop) }.nested(), SettingItem.Toggle( R.string.folder_labels, get = { it.folderLabels }, set = { viewModel.set(Pref.folderLabels, it) } ), *labelOverrideItems(context, viewModel, actions, LabelContext.FOLDER) { needsOn(R.string.folder_labels, !it.folderLabels) }.toTypedArray(), evenRowsItem(viewModel, LabelContext.FOLDER) { needsOn(R.string.folder_labels, !it.folderLabels) }, SettingItem.Toggle( R.string.folder_close_on_launch, get = { it.folderCloseOnLaunch }, set = { viewModel.set(Pref.folderCloseOnLaunch, it) } ), SettingItem.Toggle( R.string.folder_show_name, get = { it.folderShowName }, set = { viewModel.set(Pref.folderShowName, it) } ), // It sits in the name's row, which goes with the name. SettingItem.Toggle( R.string.folder_show_count, get = { it.folderShowCount }, set = { viewModel.setFolderShowCount(it) } ).hiddenWhen { needsOn(R.string.folder_show_name, !it.folderShowName) }.nested(), SettingItem.Slider( R.string.folder_window_radius, min = 0, max = 32, step = 2, get = { com.supernova.launcher.ui.theme.StyleConfig.decode(it.styleConfig) .styleFor(com.supernova.launcher.ui.theme.SurfaceId.FOLDER) .cornerRadii?.firstOrNull()?.roundToInt() ?: com.supernova.launcher.ui.FolderPopup.DEFAULT_WINDOW_RADIUS_DP }, set = { v -&gt; val prefs = viewModel.state.value.prefs val config = com.supernova.launcher.ui.theme.StyleConfig.decode(prefs.styleConfig) val style = config.styleFor(com.supernova.launcher.ui.theme.SurfaceId.FOLDER) viewModel.set( Pref.styleConfig, config.with( com.supernova.launcher.ui.theme.SurfaceId.FOLDER, style.copy(cornerRadii = List(4) { v.toFloat() }) ).encode() ) }, display = { context.getString(R.string.padding_dp_value, it) }, preview = { p, v -&gt; val config = com.supernova.launcher.ui.theme.StyleConfig.decode(p.styleConfig) val folder = com.supernova.launcher.ui.theme.SurfaceId.FOLDER p.copy( styleConfig = config.with( folder, config.styleFor(folder).copy(cornerRadii = List(4) { v.toFloat() }) ).encode() ) } ) )</ID>
+    <ID>SwallowedException:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AgentEngine.kt$AgentEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooManyFunctions:ActionRunner.kt$ActionRunner$Host</ID>
+    <ID>TooManyFunctions:AiActivity.kt$AiActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:AiImageActivity.kt$AiImageActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:AiProviders.kt$AiClient</ID>
     <ID>TooManyFunctions:AppCatalog.kt$AppCatalog</ID>
     <ID>TooManyFunctions:AppDrawerAdapter.kt$AppDrawerAdapter : Adapter</ID>
     <ID>TooManyFunctions:Calculator.kt$Calculator</ID>
@@ -802,6 +1167,7 @@
     <ID>TooManyFunctions:DrawerGroupsPane.kt$DrawerGroupsPane : Listener</ID>
     <ID>TooManyFunctions:EnumLabels.kt$EnumLabels</ID>
     <ID>TooManyFunctions:FastScrollerView.kt$FastScrollerView : View</ID>
+    <ID>TooManyFunctions:FeatureStore.kt$FeatureStore</ID>
     <ID>TooManyFunctions:FeedController.kt$FeedController</ID>
     <ID>TooManyFunctions:FolderIconDrawable.kt$FolderIconDrawable : Drawable</ID>
     <ID>TooManyFunctions:HomeEditController.kt$HomeEditController$Host</ID>
@@ -816,19 +1182,29 @@
     <ID>TooManyFunctions:LauncherViewModel.kt$LauncherViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:LiveDragController.kt$LiveDragController</ID>
     <ID>TooManyFunctions:LiveDragController.kt$LiveDragController$Host</ID>
+    <ID>TooManyFunctions:NovaUi.kt$NovaUi</ID>
     <ID>TooManyFunctions:OnboardingActivity.kt$OnboardingActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:PageTransformers.kt$PageTransformers</ID>
     <ID>TooManyFunctions:SearchController.kt$SearchController</ID>
     <ID>TooManyFunctions:SearchResultsAdapter.kt$SearchResultsAdapter : Adapter</ID>
+    <ID>TooManyFunctions:SearchResultsAdapter.kt$SearchResultsAdapter$RowHolder : ViewHolder</ID>
     <ID>TooManyFunctions:SettingsActivity.kt$SettingsActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:SettingsAdapter.kt$SettingsAdapter : Adapter</ID>
     <ID>TooManyFunctions:SettingsPreviewView.kt$SettingsPreviewView : FrameLayout</ID>
+    <ID>TooManyFunctions:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$Companion</ID>
     <ID>TooManyFunctions:SupernovaNotificationListener.kt$SupernovaNotificationListener : NotificationListenerService</ID>
     <ID>TooManyFunctions:SupernovaPopupMenu.kt$SupernovaPopupMenu</ID>
+    <ID>TooManyFunctions:WeatherAndZmanim.kt$GeoWeather</ID>
     <ID>TooManyFunctions:WidgetController.kt$WidgetController</ID>
     <ID>TooManyFunctions:WorkspaceDrops.kt$WorkspaceDrops : DropTarget</ID>
     <ID>TooManyFunctions:WorkspaceGeometry.kt$WorkspaceGeometry</ID>
     <ID>TooManyFunctions:WorkspacePagerAdapter.kt$WorkspacePagerAdapter : Adapter</ID>
     <ID>UnusedPrivateProperty:LauncherActivity.kt$LauncherActivity.Companion$// The dim behind a dialog that previews on the home screen. private const val PREVIEW_DIALOG_DIM = 0.15f</ID>
+    <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address in provider settings")</ID>
+    <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("HTTP ${conn.responseCode}")</ID>
+    <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("HTTP ${conn.responseCode}: ${text.take(300)}")</ID>
+    <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("No reply from Gemini")</ID>
+    <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("No reply from provider")</ID>
+    <ID>UseCheckOrError:WeatherAndZmanim.kt$GeoWeather$throw IllegalStateException("Location permission or a location fix is missing")</ID>
   </CurrentIssues>
 </SmellBaseline>

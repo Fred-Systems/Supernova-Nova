@@ -737,6 +737,7 @@ class LauncherActivity :
         }
 
         setupWorkspace()
+        setupCornerButtons()
         setupDrawer()
         setupSearch()
         setupFeed()
@@ -1126,8 +1127,66 @@ class LauncherActivity :
         super.onStop()
     }
 
+    // Nova corner buttons (see activity_launcher.xml): Safe Mode top-start,
+    // AI top-end. Hidden by the Nova toggle for a clean screen, and each
+    // hidden while its feature is locked behind the Safe code.
+    private fun setupCornerButtons() {
+        binding.cornerSafeButton.setOnClickListener {
+            runCatching {
+                startActivity(com.supernova.launcher.features.SafeModeActivity.enterIntent(this))
+            }
+        }
+        binding.cornerAiButton.setOnClickListener {
+            runCatching {
+                startActivity(Intent(this, com.supernova.launcher.features.AiActivity::class.java))
+            }
+        }
+        refreshCornerButtons(viewModel.state.value.prefs)
+    }
+
+    private fun refreshCornerButtons(prefs: LauncherPrefs) {
+        if (!::binding.isInitialized) return
+        val safeContext = applicationContext
+        val aiHidden = com.supernova.launcher.features.FeatureStore.aiHiddenBySafe(safeContext)
+        val showAi = prefs.showCornerButtons && prefs.aiEnabled && !aiHidden
+        binding.cornerAiButton.visibility = if (showAi) View.VISIBLE else View.GONE
+        binding.cornerSafeButton.visibility = if (prefs.showCornerButtons) View.VISIBLE else View.GONE
+    }
+
     override fun onResume() {
         super.onResume()
+        if (::binding.isInitialized) refreshCornerButtons(viewModel.state.value.prefs)
+        viewModel.applyHabitDockIfEnabled()
+        // Daily weather wallpaper rotation (Nova), when turned on.
+        if (viewModel.state.value.prefs.dailyWallpaper) {
+            lifecycleScope.launch {
+                com.supernova.launcher.features.DynamicWallpaper.applyIfDailyDue(this@LauncherActivity)
+            }
+        }
+        // AI feed posts (Nova): about one a day in the background while the
+        // feature is on, written to the user's topic or interests and news.
+        if (viewModel.state.value.prefs.aiFeedEnabled) {
+            val lastPost = com.supernova.launcher.features.FeatureStore.posts(this).firstOrNull()
+            if (lastPost == null || System.currentTimeMillis() - lastPost.ts > 20L * 3600 * 1000) {
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val prefs = viewModel.state.value.prefs
+                    val interests = com.supernova.launcher.features.FeatureStore.memory(this@LauncherActivity)
+                        .joinToString("; ")
+                    val prompt = "Write one feed post of about ${prefs.aiFeedLengthWords.coerceIn(40, 1200)} words. " +
+                        "Topic: ${prefs.aiFeedTopic.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }}. " +
+                        "Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE: <one line describing an image that fits the post>"
+                    val raw = com.supernova.launcher.features.AiEngine.askOnce(this@LauncherActivity, prompt)
+                        .getOrNull() ?: return@launch
+                    val (title, body) = com.supernova.launcher.features.AiEngine.parsePost(raw, "Feed post")
+                    val imageLine = raw.lineSequence().firstOrNull { it.startsWith("IMAGE:") }
+                        ?.removePrefix("IMAGE:")?.trim().orEmpty()
+                    com.supernova.launcher.features.FeatureStore.addPost(
+                        this@LauncherActivity,
+                        com.supernova.launcher.features.FeatureStore.AiPost(title, body, imageLine.ifBlank { title })
+                    )
+                }
+            }
+        }
         // Cleared after onNewIntent, which runs first on the way back in.
         startedSinceResume = false
         // The launcher is what the user is looking at again, so a drawer still
@@ -2131,6 +2190,7 @@ class LauncherActivity :
                         }
                     )
                     applySystemChrome(state.prefs)
+                    refreshCornerButtons(state.prefs)
                     feed.onPrefs(state.prefs)
                     // Unlocked from the "locked" message, or relocked, with
                     // edit mode open: its sheet follows (#539).

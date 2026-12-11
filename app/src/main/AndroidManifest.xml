@@ -38,6 +38,29 @@
          READ_CALENDAR backs the upcoming-events card. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Supernova Nova additions. Network for AI providers, free image
+         generation, weather and updates; location for weather, Zmanim and
+         dynamic wallpapers; SMS read for message search (runtime-gated in
+         Settings, which also shows the sender's name from Contacts);
+         usage stats read for the statistics screen (special access);
+         overlay for the minimized agent panel; exact alarms for scheduled
+         AI tasks. All runtime asks stay in their screens. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -271,6 +294,130 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:theme="@style/Theme.Supernova.WallpaperCrop" />
+
+        <!-- Supernova Nova screens. The aliases below are the hideable app
+             icons (AI, Safe Mode, Phone Settings) other launchers and
+             pickers can place; in Supernova itself they can be hidden like
+             any app. -->
+        <activity
+            android:name=".features.AiActivity"
+            android:exported="false"
+            android:label="Nova AI"
+            android:launchMode="singleTop"
+            android:taskAffinity="${applicationId}.ai" />
+
+        <activity-alias
+            android:name=".features.AiLauncherAlias"
+            android:targetActivity=".features.AiActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_nova_ai"
+            android:label="Nova AI">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".features.SafeModeActivity"
+            android:exported="false"
+            android:label="Safe Mode"
+            android:launchMode="singleTop"
+            android:taskAffinity="${applicationId}.safe" />
+
+        <activity-alias
+            android:name=".features.SafeLauncherAlias"
+            android:targetActivity=".features.SafeModeActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_nova_safe"
+            android:label="Safe Mode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".features.PhoneSettingsActivity"
+            android:exported="false"
+            android:label="Phone Settings"
+            android:launchMode="singleTop"
+            android:taskAffinity="${applicationId}.phonesettings" />
+
+        <activity-alias
+            android:name=".features.PhoneSettingsAlias"
+            android:targetActivity=".features.PhoneSettingsActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_settings"
+            android:label="Phone Settings">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".features.AiImageActivity"
+            android:exported="false"
+            android:label="AI wallpapers"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".features.UsageStatsActivity"
+            android:exported="false"
+            android:label="Usage statistics"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".features.UpdatesActivity"
+            android:exported="false"
+            android:label="Updates"
+            android:launchMode="singleTop" />
+
+        <!-- Built-in widgets: the status bar as a widget, Zmanim and weather. -->
+        <receiver
+            android:name=".features.StatusBarWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_statusbar_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.supernova.launcher.features.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_statusbar_info" />
+        </receiver>
+
+        <receiver
+            android:name=".features.ZmanimWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_zmanim_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.supernova.launcher.features.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_zmanim_info" />
+        </receiver>
+
+        <receiver
+            android:name=".features.WeatherWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_weather_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.supernova.launcher.features.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_info" />
+        </receiver>
+
+        <!-- Scheduled AI tasks (timed and daily). -->
+        <receiver
+            android:name=".features.TaskReceiver"
+            android:exported="false" />
 
         <!-- Lets other apps ask to pin a shortcut or widget to the home screen;
              the system only delivers these to the default launcher. -->

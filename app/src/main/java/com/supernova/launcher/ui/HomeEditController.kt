@@ -316,7 +316,12 @@ class HomeEditController(
             val own = withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons) }
             if (isOpen && adapter.isEmpty) adapter.submit(listOf(own), expandAll = false)
             val apps = withContext(Dispatchers.Default) {
-                WidgetPickerGroups.build(activity, cellWidth, cellHeight, cols, rows, icons = icons)
+                WidgetPickerGroups.build(
+                    activity, cellWidth, cellHeight, cols, rows, icons = icons,
+                    hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
+                        viewModel.state.value.prefs.hiddenApps
+                    )
+                )
             }
             if (isOpen) adapter.submit(listOf(own) + apps, expandAll = false)
         }

@@ -335,6 +335,15 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+    // Nova: SMS search permission; denial flips the toggle back off.
+    private val requestSmsPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                viewModel.set(Pref.searchSms, false)
+                Toast.makeText(this, "Messages search needs the SMS permission.", Toast.LENGTH_LONG).show()
+            }
+        }
+
     // The group page (or null, the groups list) a drawer menu opened, while
     // the activity came from one; unset for any other way in.
     private var drawerLanding: String? = null
@@ -657,7 +666,35 @@ class SettingsActivity : AppCompatActivity() {
                     requestContacts = ::requestFeedContactsIfNeeded
                 )
             },
-            openSection = { title -> navigateTo(title, 0) }
+            openSection = { title -> navigateTo(title, 0) },
+            // Nova screens.
+            openAi = {
+                startActivity(Intent(this, com.supernova.launcher.features.AiActivity::class.java))
+            },
+            openSafeMode = {
+                startActivity(com.supernova.launcher.features.SafeModeActivity.enterIntent(this))
+            },
+            openPhoneSettings = {
+                startActivity(Intent(this, com.supernova.launcher.features.PhoneSettingsActivity::class.java))
+            },
+            openAiImages = {
+                startActivity(Intent(this, com.supernova.launcher.features.AiImageActivity::class.java))
+            },
+            openUsageStats = {
+                startActivity(Intent(this, com.supernova.launcher.features.UsageStatsActivity::class.java))
+            },
+            openUpdates = {
+                startActivity(Intent(this, com.supernova.launcher.features.UpdatesActivity::class.java))
+            },
+            applyExportedPreset = ::confirmApplyExportedPreset,
+            onSmsSearchEnabled = {
+                if (checkSelfPermission(android.Manifest.permission.READ_SMS) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    requestSmsPermission.launch(android.Manifest.permission.READ_SMS)
+                }
+            },
+            editAiFeedTopic = ::promptAiFeedTopic
         )
         sections = SettingsCatalogue.sections(context = this, viewModel = viewModel, actions = actions)
         styleSection = SettingsCatalogue.styleSection(context = this, viewModel = viewModel, actions = actions)
@@ -924,6 +961,49 @@ class SettingsActivity : AppCompatActivity() {
         ) {
             requestFeedCalendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
         }
+    }
+
+    // Nova: apply the bundled exported preset (the saved 3 by 4 layout at
+    // 180% icons, dark, squircle) through the normal backup restore, so it
+    // replaces the layout and settings exactly like a picked backup.
+    private fun confirmApplyExportedPreset() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.nova_preset_title)
+            .setMessage("This replaces your current home screen layout and settings with the exported preset (3 by 4 grid, 180% icons, dark theme, no labels). Your current setup is kept as the automatic backup.")
+            .setPositiveButton(R.string.restore) { _, _ -> applyExportedPresetNow() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun applyExportedPresetNow() {
+        lifecycleScope.launch {
+            val outcome = runCatching {
+                val raw = assets.open("supernova_preset.json").bufferedReader().use { it.readText() }
+                viewModel.importPicked(com.supernova.launcher.data.imports.PickedBackup.Own(raw))
+            }
+            outcome.onSuccess { result ->
+                Toast.makeText(this@SettingsActivity, result.summary(resources), Toast.LENGTH_LONG).show()
+                render()
+            }.onFailure {
+                Toast.makeText(this@SettingsActivity, "The preset could not be applied.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // Nova: the AI feed post topic, free text.
+    private fun promptAiFeedTopic() {
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            setText(viewModel.state.value.prefs.aiFeedTopic)
+            hint = "Interests and the day's news"
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.nova_ai_feed_topic)
+            .setView(input)
+            .setPositiveButton(R.string.save) { _, _ ->
+                viewModel.set(Pref.aiFeedTopic, input.text?.toString()?.trim().orEmpty())
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun requestFeedContactsIfNeeded() {

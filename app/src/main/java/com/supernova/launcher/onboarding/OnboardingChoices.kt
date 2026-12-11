@@ -88,13 +88,26 @@ internal object OnboardingChoices {
     enum class Density(val labelRes: Int, val step: Int, val iconScale: Float) {
         ROOMY(R.string.onboarding_density_roomy, step = -1, iconScale = 1.25f),
         BALANCED(R.string.onboarding_density_balanced, step = 0, iconScale = 1.2f),
-        PACKED(R.string.onboarding_density_packed, step = 1, iconScale = 1.15f);
+        PACKED(R.string.onboarding_density_packed, step = 1, iconScale = 1.15f),
+        // Nova: the exported preset's grid, 3 rows by 4 columns with icons
+        // at 180%. Fixed numbers, not the device profile's.
+        BIG34(R.string.nova_onboarding_dense, step = 0, iconScale = 1.8f);
 
-        fun cols(profile: DeviceProfile): Int = profile.gridCols + step
+        fun cols(profile: DeviceProfile): Int = if (this == BIG34) 4 else profile.gridCols + step
 
-        fun rows(profile: DeviceProfile): Int = profile.gridRows + step
+        fun rows(profile: DeviceProfile): Int = if (this == BIG34) 3 else profile.gridRows + step
 
         fun writes(profile: DeviceProfile): List<PrefWrite<*>> {
+            if (this == BIG34) {
+                return listOf(
+                    PrefWrite(Pref.gridCols, 4),
+                    PrefWrite(Pref.gridRows, 3),
+                    PrefWrite(Pref.dockCount, 4),
+                    PrefWrite(Pref.drawerColumns, 4),
+                    PrefWrite(Pref.iconScale, 1.8f),
+                    PrefWrite(Pref.dockIconScale, 1.8f)
+                )
+            }
             val scale = profile.iconScale * iconScale
             return listOf(
                 PrefWrite(Pref.gridCols, cols(profile)),

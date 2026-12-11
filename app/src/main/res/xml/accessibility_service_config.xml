@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Global actions only (lock, recents, quick settings): no events, no
-     window content, no gestures. -->
+<!-- Global actions (lock, recents, quick settings) always; window
+     content and gestures only do anything while the Nova agent is running
+     a task the user asked for, with the live screen shown and a stop button. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:canPerformGestures="false"
-    android:canRetrieveWindowContent="false"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:canRequestFilterKeyEvents="false"
+    android:notificationTimeout="100"
     android:isAccessibilityTool="false"
     android:description="@string/accessibility_description"
     tools:ignore="UnusedAttribute" />

@@ -1,0 +1,254 @@
+package com.supernova.launcher.features
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+// Provider definitions and the wire calls. Everything OpenAI-shaped speaks
+// /chat/completions and /models; Anthropic and Gemini have their own shapes;
+// Pollinations is the free, no-sign-up default and needs no key at all.
+enum class AiProvider(
+    val label: String,
+    val baseUrl: String,
+    val needsKey: Boolean,
+    val style: Style,
+    val keyHint: String = ""
+) {
+    POLLINATIONS("Pollinations (free, no sign-up)", "https://text.pollinations.ai", false, Style.POLLINATIONS),
+    OPENAI("OpenAI", "https://api.openai.com/v1", true, Style.OPENAI, "sk-..."),
+    ANTHROPIC("Claude (Anthropic)", "https://api.anthropic.com/v1", true, Style.ANTHROPIC, "sk-ant-..."),
+    GEMINI("Gemini (Google)", "https://generativelanguage.googleapis.com/v1beta", true, Style.GEMINI, "AIza..."),
+    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", true, Style.OPENAI, "sk-or-..."),
+    NVIDIA("NVIDIA NIM", "https://integrate.api.nvidia.com/v1", true, Style.OPENAI, "nvapi-..."),
+    GROQ("Groq", "https://api.groq.com/openai/v1", true, Style.OPENAI, "gsk_..."),
+    DEEPSEEK("DeepSeek", "https://api.deepseek.com/v1", true, Style.OPENAI),
+    MISTRAL("Mistral", "https://api.mistral.ai/v1", true, Style.OPENAI),
+    TOGETHER("Together", "https://api.together.xyz/v1", true, Style.OPENAI),
+    CUSTOM("Custom (OpenAI-compatible)", "", true, Style.OPENAI, "https://your-host/v1");
+
+    enum class Style { OPENAI, ANTHROPIC, GEMINI, POLLINATIONS }
+
+    fun base(context: Context): String =
+        if (this == CUSTOM) FeatureStore.customBaseUrl(context).trimEnd('/') else baseUrl
+
+    companion object {
+        fun of(id: String): AiProvider = entries.firstOrNull { it.name == id } ?: POLLINATIONS
+        val freeDefaultModel = "openai"
+    }
+}
+
+data class AiMessage(val role: String, val text: String)
+
+object AiClient {
+
+    // The model the UI should treat as current when none was picked yet.
+    fun defaultModel(provider: AiProvider, saved: String): String = saved.ifBlank {
+        when (provider) {
+            AiProvider.POLLINATIONS -> "openai"
+            AiProvider.ANTHROPIC -> "claude-sonnet-4-5"
+            AiProvider.GEMINI -> "gemini-2.0-flash"
+            AiProvider.OPENROUTER -> "openrouter/auto"
+            AiProvider.NVIDIA -> "meta/llama-3.3-70b-instruct"
+            AiProvider.GROQ -> "llama-3.3-70b-versatile"
+            AiProvider.DEEPSEEK -> "deepseek-chat"
+            AiProvider.MISTRAL -> "mistral-large-latest"
+            AiProvider.TOGETHER -> "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+            else -> if (provider.needsKey) "gpt-4o-mini" else "openai"
+        }
+    }
+
+    suspend fun fetchModels(context: Context, provider: AiProvider, apiKey: String): Result<List<String>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                when (provider.style) {
+                    AiProvider.Style.POLLINATIONS -> {
+                        val body = httpGet("https://text.pollinations.ai/models")
+                        val arr = JSONArray(body)
+                        (0 until arr.length()).mapNotNull { i ->
+                            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                            o.optString("name").ifBlank { null }
+                        }.ifEmpty { listOf("openai", "openai-large", "mistral") }
+                    }
+                    AiProvider.Style.ANTHROPIC -> {
+                        val body = httpGet("${provider.base(context)}/models", headers = anthropicHeaders(apiKey))
+                        val arr = JSONObject(body).optJSONArray("data") ?: JSONArray()
+                        (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString("id")?.ifBlank { null } }
+                    }
+                    AiProvider.Style.GEMINI -> {
+                        val body = httpGet("${provider.base(context)}/models?pageSize=200&key=${URLEncoder.encode(apiKey, "UTF-8")}")
+                        val arr = JSONObject(body).optJSONArray("models") ?: JSONArray()
+                        (0 until arr.length()).mapNotNull { i ->
+                            arr.optJSONObject(i)?.optString("name")?.removePrefix("models/")?.ifBlank { null }
+                        }.filter { it.startsWith("gemini") }
+                    }
+                    else -> {
+                        val body = httpGet("${provider.base(context)}/models", headers = bearer(apiKey))
+                        val arr = JSONObject(body).optJSONArray("data") ?: JSONArray()
+                        (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString("id")?.ifBlank { null } }
+                            .sorted()
+                    }
+                }
+            }
+        }
+
+    suspend fun chat(
+        context: Context,
+        provider: AiProvider,
+        apiKey: String,
+        model: String,
+        system: String,
+        messages: List<AiMessage>
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanModel = defaultModel(provider, model)
+            when (provider.style) {
+                AiProvider.Style.POLLINATIONS -> pollinationsChat(cleanModel, system, messages)
+                AiProvider.Style.ANTHROPIC -> anthropicChat(provider, apiKey, cleanModel, system, messages)
+                AiProvider.Style.GEMINI -> geminiChat(provider, apiKey, cleanModel, system, messages)
+                else -> {
+                    val base = provider.base(context)
+                    if (base.isBlank()) throw IllegalStateException("Add your server address in provider settings")
+                    openAiChat(base.trimEnd('/'), apiKey, cleanModel, system, messages)
+                }
+            }
+        }
+    }
+
+    private fun pollinationsChat(model: String, system: String, messages: List<AiMessage>): String {
+        val all = mutableListOf<AiMessage>()
+        if (system.isNotBlank()) all += AiMessage("system", system)
+        all += messages
+        val payload = JSONObject()
+            .put("model", model)
+            .put("private", true)
+            .put("messages", JSONArray(all.map { JSONObject().put("role", it.role).put("content", it.text) }))
+        val body = httpPost("https://text.pollinations.ai/", payload.toString(), emptyMap())
+        // The endpoint answers plain text; guard against a JSON wrapper.
+        return if (body.trimStart().startsWith("{")) {
+            runCatching {
+                val o = JSONObject(body)
+                o.optJSONArray("choices")?.optJSONObject(0)
+                    ?.optJSONObject("message")?.optString("content")?.ifBlank { null }
+                    ?: o.optString("response").ifBlank { body }
+            }.getOrDefault(body)
+        } else body
+    }
+
+    private fun openAiChat(base: String, key: String, model: String, system: String, messages: List<AiMessage>): String {
+        val all = mutableListOf<AiMessage>()
+        if (system.isNotBlank()) all += AiMessage("system", system)
+        all += messages
+        val payload = JSONObject()
+            .put("model", model)
+            .put("messages", JSONArray(all.map { JSONObject().put("role", it.role).put("content", it.text) }))
+        val body = httpPost("$base/chat/completions", payload.toString(), bearer(key))
+        val choices = JSONObject(body).optJSONArray("choices") ?: throw IllegalStateException("No reply from provider")
+        return choices.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+            .ifBlank { choices.optJSONObject(0)?.optJSONObject("delta")?.optString("content").orEmpty() }
+            .ifBlank { throw IllegalStateException("Empty reply from provider") }
+    }
+
+    private fun anthropicChat(p: AiProvider, key: String, model: String, system: String, messages: List<AiMessage>): String {
+        val payload = JSONObject()
+            .put("model", model)
+            .put("max_tokens", 4096)
+            .put("messages", JSONArray(messages.map {
+                JSONObject().put("role", if (it.role == "assistant") "assistant" else "user").put("content", it.text)
+            }))
+        if (system.isNotBlank()) payload.put("system", system)
+        val body = httpPost("${p.baseUrl}/messages", payload.toString(), anthropicHeaders(key))
+        val content = JSONObject(body).optJSONArray("content") ?: JSONArray()
+        return (0 until content.length()).mapNotNull { i ->
+            val o = content.optJSONObject(i)
+            if (o?.optString("type") == "text") o.optString("text") else null
+        }.joinToString("\n").ifBlank { throw IllegalStateException("Empty reply from Claude") }
+    }
+
+    private fun geminiChat(p: AiProvider, key: String, model: String, system: String, messages: List<AiMessage>): String {
+        val contents = JSONArray(messages.map { msg ->
+            JSONObject()
+                .put("role", if (msg.role == "assistant") "model" else "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", msg.text)))
+        })
+        val payload = JSONObject().put("contents", contents)
+        if (system.isNotBlank()) {
+            payload.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+        }
+        val url = "${p.baseUrl}/models/${URLEncoder.encode(model, "UTF-8")}:generateContent?key=${URLEncoder.encode(key, "UTF-8")}"
+        val body = httpPost(url, payload.toString(), emptyMap())
+        val candidates = JSONObject(body).optJSONArray("candidates") ?: throw IllegalStateException("No reply from Gemini")
+        val parts = candidates.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
+        return (0 until parts.length()).mapNotNull { i -> parts.optJSONObject(i)?.optString("text")?.ifBlank { null } }
+            .joinToString("\n").ifBlank { throw IllegalStateException("Empty reply from Gemini") }
+    }
+
+    // Free image generation: Pollinations, no key, no sign-up.
+    fun imageUrl(prompt: String, width: Int = 1080, height: Int = 1920, seed: Int = (0..999999).random()): String {
+        val encoded = URLEncoder.encode(prompt.trim(), "UTF-8").replace("+", "%20")
+        return "https://image.pollinations.ai/prompt/$encoded" +
+            "?width=$width&height=$height&seed=$seed&nologo=true&model=flux"
+    }
+
+    suspend fun fetchBytes(url: String): Result<ByteArray> = withContext(Dispatchers.IO) {
+        runCatching { httpBytes(url) }
+    }
+
+    // -- HTTP plumbing --------------------------------------------------------
+
+    private fun bearer(key: String): Map<String, String> =
+        if (key.isBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key")
+
+    private fun anthropicHeaders(key: String): Map<String, String> = mapOf(
+        "x-api-key" to key,
+        "anthropic-version" to "2023-06-01"
+    )
+
+    private fun open(url: String, method: String, headers: Map<String, String>): HttpURLConnection {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.requestMethod = method
+        conn.connectTimeout = 20_000
+        conn.readTimeout = 120_000
+        conn.setRequestProperty("Accept", "application/json, text/plain, */*")
+        conn.setRequestProperty("User-Agent", "SupernovaNova/1.0")
+        headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+        return conn
+    }
+
+    private fun readBody(conn: HttpURLConnection): String {
+        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+        val text = stream?.bufferedReader(Charsets.UTF_8)?.readText().orEmpty()
+        if (conn.responseCode !in 200..299) {
+            throw IllegalStateException("HTTP ${conn.responseCode}: ${text.take(300)}")
+        }
+        return text
+    }
+
+    private fun httpGet(url: String, headers: Map<String, String> = emptyMap()): String {
+        val conn = open(url, "GET", headers)
+        try { return readBody(conn) } finally { conn.disconnect() }
+    }
+
+    private fun httpPost(url: String, json: String, headers: Map<String, String>): String {
+        val conn = open(url, "POST", headers + mapOf("Content-Type" to "application/json"))
+        conn.doOutput = true
+        try {
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(json) }
+            return readBody(conn)
+        } finally { conn.disconnect() }
+    }
+
+    private fun httpBytes(url: String): ByteArray {
+        val conn = open(url, "GET", emptyMap())
+        try {
+            conn.readTimeout = 180_000
+            if (conn.responseCode !in 200..299) throw IllegalStateException("HTTP ${conn.responseCode}")
+            return conn.inputStream.use { it.readBytes() }
+        } finally { conn.disconnect() }
+    }
+}

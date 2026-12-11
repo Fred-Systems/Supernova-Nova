@@ -43,7 +43,8 @@ data class ActivityPick(val component: ComponentName, val label: String)
 class ActivitiesPickerSheet private constructor(
     private val activity: ComponentActivity,
     private val icons: WidgetPickerIcons,
-    private val onPick: (ActivityPick) -> Unit
+    private val onPick: (ActivityPick) -> Unit,
+    private val hiddenPackages: Set<String> = emptySet()
 ) {
 
     private val sheet = Sheets.open(activity)
@@ -77,6 +78,20 @@ class ActivitiesPickerSheet private constructor(
 
         activity.lifecycleScope.launch {
             val apps = withContext(Dispatchers.IO) { ActivityCatalog.load(pm) }
+                .let { all ->
+                    // Nova: locked-out and hidden apps stay out of this picker too.
+                    val context = activity.applicationContext
+                    val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
+                    val allowedPkgs = if (safeLocked) {
+                        com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+                            .mapNotNull { it.split('/').getOrNull(1) }.toSet() + context.packageName
+                    } else null
+                    val hiddenPkgs = hiddenPackages
+                    all.filter { app ->
+                        app.packageName == context.packageName ||
+                            (app.packageName !in hiddenPkgs && (allowedPkgs == null || app.packageName in allowedPkgs))
+                    }
+                }
             if (!sheet.isShowing) return@launch
             binding.activitiesProgress.visibility = View.GONE
             adapter.submit(apps)
@@ -297,7 +312,11 @@ class ActivitiesPickerSheet private constructor(
         }
         private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-        fun show(activity: ComponentActivity, icons: WidgetPickerIcons, onPick: (ActivityPick) -> Unit) =
-            ActivitiesPickerSheet(activity, icons, onPick).show()
+        fun show(
+            activity: ComponentActivity, icons: WidgetPickerIcons,
+            hiddenPackages: Set<String> = emptySet(),
+            onPick: (ActivityPick) -> Unit
+        ) =
+            ActivitiesPickerSheet(activity, icons, onPick, hiddenPackages).show()
     }
 }

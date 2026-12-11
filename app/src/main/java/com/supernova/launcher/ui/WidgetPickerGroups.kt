@@ -125,8 +125,21 @@ object WidgetPickerGroups {
         rows: Int,
         filterPackage: String? = null,
         filter: ((android.appwidget.AppWidgetProviderInfo) -> Boolean)? = null,
-        icons: WidgetPickerIcons = WidgetPickerIcons()
+        icons: WidgetPickerIcons = WidgetPickerIcons(),
+        // Nova: packages of hidden apps (and, while Safe Mode is locked, of
+        // every app not allowed inside). Locked and hidden apps never show
+        // in the widget picker. The launcher's own package always shows,
+        // for its built-in widgets.
+        hiddenPackages: Set<String> = emptySet()
     ): List<WidgetPickerGroup> {
+        val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
+        val allowedPkgs: Set<String>? = if (safeLocked) {
+            com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+                .mapNotNull { it.split('/').getOrNull(1) }
+                .toSet() + context.packageName
+        } else null
+        fun allowed(pkg: String): Boolean =
+            pkg == context.packageName || (pkg !in hiddenPackages && (allowedPkgs == null || pkg in allowedPkgs))
         val pm = context.packageManager
         val me = Process.myUserHandle()
         val mySerial = runCatching {
@@ -136,6 +149,7 @@ object WidgetPickerGroups {
         val providers = AppWidgetManager.getInstance(context)
             .getInstalledProvidersForProfile(me)
             .filter(WidgetFeatures::listable)
+            .filter { allowed(it.provider.packageName) }
             .filter { filterPackage == null || it.provider.packageName == filterPackage }
             .filter { filter == null || filter(it) }
 
@@ -144,6 +158,7 @@ object WidgetPickerGroups {
         val shortcutsByPackage = runCatching {
             pm.queryIntentActivities(Intent(Intent.ACTION_CREATE_SHORTCUT), 0)
         }.getOrDefault(emptyList())
+            .filter { allowed(it.activityInfo.packageName) }
             .filter { filterPackage == null || it.activityInfo.packageName == filterPackage }
             .filter { filter == null }
             .groupBy { it.activityInfo.packageName }
@@ -235,6 +250,10 @@ object WidgetPickerGroups {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && runCatching {
             launcherApps.getLauncherUserInfo(user)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE
         }.getOrDefault(false)
+
+    // Hidden-app keys ("serial/pkg/cls") as bare packages, for the picker.
+    fun hiddenPackagesOf(hiddenApps: Set<String>): Set<String> =
+        hiddenApps.mapNotNull { it.split('/').getOrNull(1) }.toSet()
 
     // The cell size and grid a widget's starting spans are worked out on.
     private class CellGrid(val cellWidthPx: Int, val cellHeightPx: Int, val cols: Int, val rows: Int)

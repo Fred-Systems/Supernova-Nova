@@ -55,6 +55,24 @@ sealed class SearchResult {
     data class Web(val query: String, val provider: WebEngine) : SearchResult()
     data class ProviderChips(val query: String) : SearchResult()
 
+    // Nova smart search: an SMS thread. senderName is the contact's name
+    // when the address resolves, else the raw number.
+    data class Message(
+        val threadId: Long,
+        val address: String,
+        val senderName: String,
+        val snippet: String
+    ) : SearchResult()
+
+    // Nova smart search: a file on the phone (MediaStore).
+    data class FileHit(val name: String, val uri: String, val mime: String) : SearchResult()
+
+    // Nova: the typed digits are a number to call, T9-style.
+    data class Dial(val number: String) : SearchResult()
+
+    // Nova: ask the built-in AI this query.
+    data class AskAi(val query: String) : SearchResult()
+
     companion object {
         // What Enter opens: the first row the results list shows that one tap
         // opens, in the list's own order. A calculation only copies, and a
@@ -64,6 +82,8 @@ sealed class SearchResult {
                 ?: results.firstOrNull { it is Folder }
                 ?: results.firstOrNull { it is Shortcut }
                 ?: results.firstOrNull { it is Contact }
+                ?: results.firstOrNull { it is Message }
+                ?: results.firstOrNull { it is Dial }
     }
 }
 

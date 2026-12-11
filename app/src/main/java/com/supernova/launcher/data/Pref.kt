@@ -372,6 +372,21 @@ object Pref {
     val labsShowComponent = bool("labs_show_component")
     val labsExportPng = bool("labs_export_png")
     val labsBigGrid = bool("labs_big_grid")
+    val showCornerButtons = bool("show_corner_buttons")
+    val aiEnabled = bool("ai_enabled")
+    val aiImageEnabled = bool("ai_image_enabled")
+    val aiFeedEnabled = bool("ai_feed_enabled")
+    val aiFeedTopic = text("ai_feed_topic")
+    val aiFeedLengthWords = int("ai_feed_length_words", 40..1200)
+    val dynamicWallpaper = bool("dynamic_wallpaper")
+    val dailyWallpaper = bool("daily_wallpaper")
+    val habitDock = bool("habit_dock")
+    val usageStatsOptIn = bool("usage_stats_opt_in")
+    val usageStatsAsked = bool("usage_stats_asked")
+    val searchSms = bool("search_sms")
+    val searchFiles = bool("search_files")
+    val searchT9 = bool("search_t9")
+    val searchAskAi = bool("search_ask_ai")
 
     private val byField: Map<String, PrefSpec<*>> = specs.associateBy { it.field }
 

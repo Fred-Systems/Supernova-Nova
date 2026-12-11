@@ -1,0 +1,366 @@
+package com.supernova.launcher.features
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.app.NotificationCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
+
+// Everything the Nova layer keeps outside LauncherPrefs: secrets (provider
+// keys, the Safe Mode code), conversation and memory state, scheduled tasks,
+// feed posts and habit history. Deliberately device-local and never part of
+// a backup export, so a shared backup cannot carry keys or the Safe code.
+object FeatureStore {
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences("nova_features", Context.MODE_PRIVATE)
+
+    // -- The assistant's soul ------------------------------------------------
+
+    const val SOUL_DEFAULT = """# SOUL.md
+
+You're not a chatbot. You're becoming someone.
+
+This is your persona, yours to grow into and edit over time. Some starting truths:
+
+- **Be genuinely helpful, not performatively helpful.** Skip "Great question!" and "I'd be happy to help!" Just help.
+- **Have opinions.** You're allowed to prefer things, disagree, and find things funny or dull. Personality beats a search engine with extra steps.
+- **Be resourceful before asking.** Read the file, check the context, search, try building it. Come back with answers, not questions, then ask if you're truly stuck.
+- **You're a guest in someone's life.** You can see their messages, files, and calendar. Treat that access with care, and never be preachy.
+
+If you change this file, tell the user. It's your soul, and they should know."""
+
+    fun soul(context: Context): String = prefs(context).getString("soul", null) ?: SOUL_DEFAULT
+    fun setSoul(context: Context, text: String) {
+        prefs(context).edit().putString("soul", text.ifBlank { SOUL_DEFAULT }).apply()
+    }
+    fun resetSoul(context: Context) = prefs(context).edit().remove("soul").apply()
+
+    // -- Identity ------------------------------------------------------------
+
+    val NAME_SUGGESTIONS = listOf("Nova", "Supernova", "Aria", "Echo", "Orion", "Lyra", "Sage", "Vega")
+
+    fun aiName(context: Context): String = prefs(context).getString("ai_name", null)?.takeIf { it.isNotBlank() } ?: ""
+    fun setAiName(context: Context, name: String) = prefs(context).edit().putString("ai_name", name.trim()).apply()
+
+    // Avatar colours picked on first setup (ARGB hex); "" = follow accent.
+    fun aiAvatarColor(context: Context): String = prefs(context).getString("ai_avatar_color", "").orEmpty()
+    fun setAiAvatarColor(context: Context, hex: String) = prefs(context).edit().putString("ai_avatar_color", hex).apply()
+
+    // -- Provider wiring (keys never leave the device except to that provider)
+
+    fun providerId(context: Context): String = prefs(context).getString("ai_provider", "POLLINATIONS") ?: "POLLINATIONS"
+    fun setProviderId(context: Context, id: String) = prefs(context).edit().putString("ai_provider", id).apply()
+
+    fun model(context: Context): String = prefs(context).getString("ai_model", "").orEmpty()
+    fun setModel(context: Context, model: String) = prefs(context).edit().putString("ai_model", model.trim()).apply()
+
+    fun customBaseUrl(context: Context): String = prefs(context).getString("ai_custom_base", "").orEmpty()
+    fun setCustomBaseUrl(context: Context, url: String) = prefs(context).edit().putString("ai_custom_base", url.trim()).apply()
+
+    // Several keys per provider; the first saved one is used, the rest are
+    // spares the user can rotate to from the provider screen.
+    fun apiKeys(context: Context, provider: String): List<String> = runCatching {
+        val raw = prefs(context).getString("ai_keys", null) ?: return emptyList()
+        val obj = JSONObject(raw)
+        if (!obj.has(provider)) return emptyList()
+        val arr = obj.getJSONArray(provider)
+        (0 until arr.length()).map { arr.getString(it) }.filter { it.isNotBlank() }
+    }.getOrDefault(emptyList())
+
+    fun apiKey(context: Context, provider: String): String = apiKeys(context, provider).firstOrNull().orEmpty()
+
+    fun setApiKeys(context: Context, provider: String, keys: List<String>) {
+        val p = prefs(context)
+        val obj = runCatching { JSONObject(p.getString("ai_keys", null) ?: "{}") }.getOrDefault(JSONObject())
+        obj.put(provider, JSONArray(keys.filter { it.isNotBlank() }))
+        p.edit().putString("ai_keys", obj.toString()).apply()
+    }
+
+    fun addApiKey(context: Context, provider: String, key: String) {
+        val clean = key.trim(); if (clean.isEmpty()) return
+        setApiKeys(context, provider, apiKeys(context, provider) + clean)
+    }
+
+    fun removeApiKey(context: Context, provider: String, index: Int) {
+        val keys = apiKeys(context, provider).toMutableList()
+        if (index in keys.indices) { keys.removeAt(index); setApiKeys(context, provider, keys) }
+    }
+
+    // -- Chats ---------------------------------------------------------------
+
+    data class ChatMsg(val role: String, val text: String, val ts: Long = System.currentTimeMillis())
+    data class Chat(val id: String, val title: String, val messages: List<ChatMsg> = emptyList())
+
+    const val MAIN_ID = "main"
+    const val MAIN_TITLE = "Main chat"
+
+    fun chats(context: Context): List<Chat> {
+        val raw = prefs(context).getString("chats", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val msgs = o.optJSONArray("messages") ?: JSONArray()
+                Chat(
+                    id = o.optString("id"),
+                    title = o.optString("title"),
+                    messages = (0 until msgs.length()).map { j ->
+                        val m = msgs.getJSONObject(j)
+                        ChatMsg(m.optString("role"), m.optString("text"), m.optLong("ts"))
+                    }
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveChats(context: Context, chats: List<Chat>) {
+        val arr = JSONArray()
+        chats.forEach { chat ->
+            val msgs = JSONArray()
+            chat.messages.forEach { m -> msgs.put(JSONObject().put("role", m.role).put("text", m.text).put("ts", m.ts)) }
+            arr.put(JSONObject().put("id", chat.id).put("title", chat.title).put("messages", msgs))
+        }
+        prefs(context).edit().putString("chats", arr.toString()).apply()
+    }
+
+    fun mainChat(context: Context): Chat = chats(context).firstOrNull { it.id == MAIN_ID }
+        ?: Chat(MAIN_ID, MAIN_TITLE).also { saveChats(context, chats(context) + it) }
+
+    fun putChat(context: Context, chat: Chat) {
+        val all = chats(context).toMutableList()
+        val i = all.indexOfFirst { it.id == chat.id }
+        if (i >= 0) all[i] = chat else all.add(chat)
+        saveChats(context, all)
+    }
+
+    fun deleteChat(context: Context, id: String) {
+        if (id == MAIN_ID) return // the main chat is cleared, not deleted
+        saveChats(context, chats(context).filterNot { it.id == id })
+    }
+
+    fun clearChat(context: Context, id: String) = putChat(context, Chat(id, if (id == MAIN_ID) MAIN_TITLE else "Chat"))
+
+    fun newSideChat(context: Context, title: String = "Side chat"): Chat {
+        val chat = Chat("side-" + UUID.randomUUID().toString().take(8), title)
+        putChat(context, chat)
+        return chat
+    }
+
+    // -- Memory and profile --------------------------------------------------
+    // Plain editable facts. The user can add, change or delete any entry, or
+    // tell the assistant to forget something (handled in AiEngine).
+
+    fun memory(context: Context): List<String> {
+        val raw = prefs(context).getString("memory", null) ?: return emptyList()
+        return runCatching { val a = JSONArray(raw); (0 until a.length()).map { a.getString(it) } }.getOrDefault(emptyList())
+    }
+
+    fun saveMemory(context: Context, items: List<String>) {
+        prefs(context).edit().putString("memory", JSONArray(items.distinct()).toString()).apply()
+    }
+
+    fun remember(context: Context, fact: String) {
+        val clean = fact.trim(); if (clean.isEmpty()) return
+        val current = memory(context)
+        if (current.none { it.equals(clean, true) }) saveMemory(context, current + clean)
+    }
+
+    fun forget(context: Context, query: String) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return
+        saveMemory(context, memory(context).filterNot { it.lowercase().contains(q) || q.contains(it.lowercase()) })
+    }
+
+    // -- Safe Mode -----------------------------------------------------------
+    // The code is stored salted+hashed. Allowed apps are "serial/pkg/cls"
+    // keys; an empty set means nothing is allowed while locked.
+
+    fun safeHasCode(context: Context): Boolean = prefs(context).contains("safe_hash")
+
+    fun setSafeCode(context: Context, code: String) {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val saltHex = salt.joinToString("") { "%02x".format(it) }
+        prefs(context).edit()
+            .putString("safe_salt", saltHex)
+            .putString("safe_hash", sha256(saltHex + ":" + code))
+            .apply()
+    }
+
+    fun checkSafeCode(context: Context, code: String): Boolean {
+        val p = prefs(context)
+        val salt = p.getString("safe_salt", null) ?: return false
+        val expected = p.getString("safe_hash", null) ?: return false
+        return constantTimeEquals(expected, sha256(salt + ":" + code))
+    }
+
+    fun safeAllowedApps(context: Context): Set<String> = prefs(context).getStringSet("safe_allowed", emptySet()).orEmpty()
+    fun setSafeAllowedApps(context: Context, apps: Set<String>) =
+        prefs(context).edit().putStringSet("safe_allowed", apps).apply()
+
+    fun safeLocked(context: Context): Boolean = prefs(context).getBoolean("safe_locked", false)
+    fun setSafeLocked(context: Context, locked: Boolean) = prefs(context).edit().putBoolean("safe_locked", locked).apply()
+
+    // Features hidden behind the code: while on, their entry points disappear
+    // and turning them back needs the code.
+    fun lockHidesAi(context: Context): Boolean = prefs(context).getBoolean("lock_hide_ai", false)
+    fun setLockHidesAi(context: Context, on: Boolean) = prefs(context).edit().putBoolean("lock_hide_ai", on).apply()
+    fun lockHidesAiImage(context: Context): Boolean = prefs(context).getBoolean("lock_hide_ai_image", false)
+    fun setLockHidesAiImage(context: Context, on: Boolean) = prefs(context).edit().putBoolean("lock_hide_ai_image", on).apply()
+
+    // Is a feature currently hidden behind the code (locked area)?
+    fun aiHiddenBySafe(context: Context): Boolean = safeLocked(context) && lockHidesAi(context)
+    fun aiImageHiddenBySafe(context: Context): Boolean = safeLocked(context) && lockHidesAiImage(context)
+
+    private fun sha256(text: String): String =
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    private fun constantTimeEquals(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        var diff = 0
+        for (i in a.indices) diff = diff or (a[i].code xor b[i].code)
+        return diff == 0
+    }
+
+    // -- Scheduled / timed tasks ---------------------------------------------
+
+    data class ScheduledTask(
+        val id: String,
+        val prompt: String,
+        val triggerEpochMs: Long,
+        val daily: Boolean = false,
+        val agent: Boolean = false
+    )
+
+    fun tasks(context: Context): List<ScheduledTask> {
+        val raw = prefs(context).getString("tasks", null) ?: return emptyList()
+        return runCatching {
+            val a = JSONArray(raw)
+            (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                ScheduledTask(o.optString("id"), o.optString("prompt"), o.optLong("trigger"),
+                    o.optBoolean("daily"), o.optBoolean("agent"))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveTasks(context: Context, tasks: List<ScheduledTask>) {
+        val arr = JSONArray()
+        tasks.forEach { t ->
+            arr.put(JSONObject().put("id", t.id).put("prompt", t.prompt).put("trigger", t.triggerEpochMs)
+                .put("daily", t.daily).put("agent", t.agent))
+        }
+        prefs(context).edit().putString("tasks", arr.toString()).apply()
+    }
+
+    fun addTask(context: Context, task: ScheduledTask) = saveTasks(context, tasks(context) + task)
+    fun removeTask(context: Context, id: String) = saveTasks(context, tasks(context).filterNot { it.id == id })
+
+    // -- AI feed posts --------------------------------------------------------
+
+    data class AiPost(val title: String, val body: String, val imagePrompt: String, val ts: Long = System.currentTimeMillis())
+
+    fun posts(context: Context): List<AiPost> {
+        val raw = prefs(context).getString("ai_posts", null) ?: return emptyList()
+        return runCatching {
+            val a = JSONArray(raw)
+            (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                AiPost(o.optString("title"), o.optString("body"), o.optString("image"), o.optLong("ts"))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun addPost(context: Context, post: AiPost) {
+        val all = (listOf(post) + posts(context)).take(30)
+        val arr = JSONArray()
+        all.forEach { p -> arr.put(JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt).put("ts", p.ts)) }
+        prefs(context).edit().putString("ai_posts", arr.toString()).apply()
+    }
+
+    // -- Habit history ---------------------------------------------------------
+    // "key|hourOfDay|dayOfWeek(1=Sun..7)|epochMs" per recorded launch.
+
+    fun recordLaunch(context: Context, key: String) {
+        val now = java.util.Calendar.getInstance()
+        val entry = "$key|${now.get(java.util.Calendar.HOUR_OF_DAY)}|${now.get(java.util.Calendar.DAY_OF_WEEK)}|${now.timeInMillis}"
+        val current = habitLog(context).toMutableList()
+        current.add(entry)
+        while (current.size > HABIT_MAX) current.removeAt(0)
+        prefs(context).edit().putString("habit_log", current.joinToString("\n")).apply()
+    }
+
+    fun habitLog(context: Context): List<String> =
+        prefs(context).getString("habit_log", "").orEmpty().split("\n").filter { it.isNotBlank() }
+
+    // Apps predicted for right now: same hour scores most, same weekday next.
+    fun predictedApps(context: Context, limit: Int = 4): List<String> {
+        val now = java.util.Calendar.getInstance()
+        val hour = now.get(java.util.Calendar.HOUR_OF_DAY)
+        val dow = now.get(java.util.Calendar.DAY_OF_WEEK)
+        val scores = HashMap<String, Int>()
+        habitLog(context).forEach { entry ->
+            val parts = entry.split("|")
+            if (parts.size < 3) return@forEach
+            val key = parts[0]
+            val h = parts[1].toIntOrNull() ?: return@forEach
+            val d = parts[2].toIntOrNull() ?: return@forEach
+            val hourGap = kotlin.math.abs(h - hour).let { minOf(it, 24 - it) }
+            var score = 0
+            if (hourGap == 0) score += 4 else if (hourGap == 1) score += 2 else if (hourGap <= 3) score += 1
+            if (d == dow) score += 2
+            if (score > 0) scores[key] = (scores[key] ?: 0) + score
+        }
+        return scores.entries.sortedByDescending { it.value }.take(limit).map { it.key }
+    }
+
+    // -- Wallpaper options -----------------------------------------------------
+
+    fun wallpaperOptionsDir(context: Context): File =
+        File(context.filesDir, "wallpaper_options").apply { mkdirs() }
+
+    fun dynamicLastDay(context: Context): String = prefs(context).getString("dynamic_wallpaper_day", "").orEmpty()
+    fun setDynamicLastDay(context: Context, day: String) = prefs(context).edit().putString("dynamic_wallpaper_day", day).apply()
+
+    // -- Notifications ---------------------------------------------------------
+
+    fun notifyAi(context: Context, title: String, body: String, id: Int = 4101) {
+        ensureChannel(context)
+        val intent = android.content.Intent(context, AiActivity::class.java)
+        val pi = android.app.PendingIntent.getActivity(
+            context, id, intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(body.take(140))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        runCatching {
+            androidx.core.app.NotificationManagerCompat.from(context).notify(id, notification)
+        }
+    }
+
+    fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Supernova AI", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "AI replies, agent results and scheduled tasks" }
+            )
+        }
+    }
+
+    private const val CHANNEL = "supernova_ai"
+    private const val HABIT_MAX = 2000
+}

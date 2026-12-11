@@ -434,7 +434,8 @@ data class LauncherPrefs(
     val folderPlateColor: String = "",
     // Badge folder icons with the summed unread count of their members.
     val folderBadges: Boolean = false,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    // Dark out of the box; the user can switch back to light or schedule.
+    val themeMode: ThemeMode = ThemeMode.DARK,
     // SCHEDULE mode's dark window, minutes since midnight; end < start wraps
     // past midnight (defaults: 19:00-07:00).
     val themeScheduleStart: Int = 1140,
@@ -618,7 +619,40 @@ data class LauncherPrefs(
     // Export PNG in a desktop item's long-press menu.
     val labsExportPng: Boolean = false,
     // The grid pickers offer GridLimits' big sizes.
-    val labsBigGrid: Boolean = false
+    val labsBigGrid: Boolean = false,
+    // Supernova Nova additions. The top-corner AI / Safe Mode buttons on the
+    // home screen; hide them for a clean screen (the features stay reachable
+    // from Settings and their own app icons).
+    val showCornerButtons: Boolean = true,
+    // The built-in AI assistant and its image generation. Either can be
+    // hidden behind the Safe Mode code (features store), which also takes
+    // its entry points away; defaults keep both visible.
+    val aiEnabled: Boolean = true,
+    val aiImageEnabled: Boolean = true,
+    // AI-written feed posts: off until a provider is connected and the user
+    // turns it on. topic is free text ("" = the user's interests and the
+    // day's news); lengthWords bounds roughly how long each post runs.
+    val aiFeedEnabled: Boolean = false,
+    val aiFeedTopic: String = "",
+    val aiFeedLengthWords: Int = 220,
+    // Weather- and time-matched wallpapers, generated on device; daily
+    // rotates to a fresh one every day.
+    val dynamicWallpaper: Boolean = false,
+    val dailyWallpaper: Boolean = false,
+    // The dock follows the apps the habit learner predicts for this hour
+    // and weekday, once the user opts in.
+    val habitDock: Boolean = false,
+    // Usage statistics (per app, per category, totals): asked once, on opt-in.
+    val usageStatsOptIn: Boolean = false,
+    val usageStatsAsked: Boolean = false,
+    // Smart search sources beyond apps: SMS threads and on-device files.
+    // Both need their runtime permissions, asked when the toggle goes on.
+    val searchSms: Boolean = false,
+    val searchFiles: Boolean = false,
+    // T9 keypad matching for number-letterpad queries ("testing" on 8388464).
+    val searchT9: Boolean = true,
+    // "Ask AI" row in search results.
+    val searchAskAi: Boolean = true
 )
 
 object BadgeLimits {

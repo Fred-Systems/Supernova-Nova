@@ -738,11 +738,38 @@ class OnboardingActivity : AppCompatActivity() {
     private fun buildDone(): View {
         setTexts(R.string.onboarding_done_title, "")
         liveText = binding.onboardingSubtitle to { prefs -> summary(prefs) }
-        return TextView(this).apply {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(TextView(this).apply {
             if (!isRerun) setText(R.string.onboarding_done_later)
             setTextColor(getColor(R.color.onboardingSummary))
             textSize = SMALL_TEXT_SP
+        })
+        // Nova: the bundled exported preset, offered on the last step (and
+        // again any time from Settings). Applying it replaces the choices
+        // above with that exact saved setup.
+        val preset = com.google.android.material.button.MaterialButton(this).apply {
+            text = getString(R.string.nova_onboarding_preset)
+            isAllCaps = false
+            setOnClickListener {
+                lifecycleScope.launch {
+                    val outcome = runCatching {
+                        val raw = assets.open("supernova_preset.json").bufferedReader().use { it.readText() }
+                        viewModel.importPicked(com.supernova.launcher.data.imports.PickedBackup.Own(raw))
+                    }
+                    outcome.onSuccess { result ->
+                        android.widget.Toast.makeText(
+                            this@OnboardingActivity, result.summary(resources), android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }.onFailure {
+                        android.widget.Toast.makeText(
+                            this@OnboardingActivity, "The preset could not be applied.", android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
         }
+        column.addView(preset)
+        return column
     }
 
     // What the steps came to: shape, finish, colour and grid.

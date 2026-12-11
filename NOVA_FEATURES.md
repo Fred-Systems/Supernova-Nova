@@ -1,0 +1,111 @@
+# Supernova Nova
+
+This fork starts from Supernova v0.3.5 (AGPL-3.0, see LICENSE) and adds a
+Nova layer on top of the same launcher. Everything below is in
+`Settings > Nova` unless noted, and all of it follows the launcher's own
+style: surfaces, shapes and type come from the existing theme engine, and
+the new screens use the same sheet, pill and card drawables.
+
+## Safe Mode
+
+- Set a code, pick the apps allowed inside (blank is allowed: Safe Mode
+  starts with no apps), then lock it.
+- While locked, only those apps appear in the drawer, search and pickers.
+  Hidden and locked-out apps never show in the widget picker or the
+  activities picker. The layout is frozen (desktop lock), so nothing can
+  be added, moved or changed.
+- Leaving needs the code again. Entry points: the top-corner SAFE button,
+  the "Safe Mode" app icon, and Settings > Nova > Safe Mode.
+- The AI and AI wallpapers can each be hidden behind the same code
+  (toggles in Safe Mode setup); unhiding needs the code.
+
+## AI assistant and agent
+
+- The AI button (top corner) or the "Nova AI" icon opens the assistant.
+  First open asks for its name (suggestions or your own) and an avatar
+  colour; the avatar is drawn live and breathes while it works.
+- Default provider is Pollinations: free, no sign-up, no key. Also
+  supported: OpenAI, Claude (Anthropic), Gemini, OpenRouter, NVIDIA NIM,
+  Groq, DeepSeek, Mistral, Together, and any OpenAI-compatible server.
+  Save several keys per provider, rotate between them, fetch the
+  provider's live model list, and switch model any time.
+- No emojis in the AI layer. The assistant's soul is a real, editable
+  SOUL.md (Settings in the AI screen: edit it, or reset it to the
+  original). Changing it is announced in chat.
+- Memory: the assistant learns durable facts in personalized chats
+  ("remember ...", "forget ...", "what do you remember") and profiles you
+  quietly from those chats. Memory is a plain editable list in the AI
+  screen: add, change or delete anything, or tell the assistant to forget.
+- Chats: one main chat (clearable), any number of side chats (deletable),
+  and a temporary chat that uses no memory, saves nothing and vanishes
+  unless you tap "Add as side chat". The temporary chat has its own
+  Personalize switch: memory in, still nothing saved or learned.
+- Agent mode: ask the assistant to do something on the phone. With
+  Supernova turned on in Accessibility settings it opens apps, taps,
+  types, swipes, calls and messages, OpenPhoneUse-style, with the live
+  screen in the chat, a Stop button, a Minimize button (floating panel,
+  needs Display over other apps) and a field to redirect it mid-task.
+  Screenshots and screen recording (saved to Movies) are built in.
+- Background thinking: replies keep coming after you leave the chat and
+  arrive as notifications. Scheduled and timed tasks (one-off or daily,
+  chat or agent) run in the background and notify with the result.
+- AI feed posts: with a provider connected, turn on AI feed posts and set
+  a topic and length. About one post a day is written in the background
+  (from your interests and the day's news, or your topic), with an image
+  prompt; read and generate more in the AI screen's Feed posts.
+- Search has an "Ask AI" row for any query.
+
+## AI wallpapers
+
+- Generate images free through Pollinations (no sign-up, no key):
+  describe, generate, preview, then save to wallpaper options, save to
+  the gallery, and/or set as home, lock or both wallpapers.
+- Personal wallpaper options live in the app's files and are listed for
+  reuse. The whole feature can be hidden behind the Safe Mode code.
+
+## Weather, Zmanim and dynamic wallpapers
+
+- Weather widget and Zmanim widget (offline solar calculation: Alos,
+  sunrise, Shema, Chatzos, Mincha Gedola, sunset, Tzeis) from your
+  location. Weather comes from Open-Meteo (free, no key).
+- A "Status bar" widget: clock, date and battery as a home-screen widget.
+- Dynamic wallpapers: generated on device to match the weather and time
+  of day (sunny, cloudy, rain, rainy night, snow, storm, fog, sunset,
+  clear night...), with an optional fresh one every day. Saved under
+  wallpaper options too.
+
+## Smart search
+
+- Searches apps and folders as before, plus contacts (with call, message
+  and view actions), SMS threads (sender shown by contact name, needs the
+  SMS permission asked in Settings), files, web, calculator, and a dial
+  row for typed numbers. T9 keypad matching: type 8388464 to find
+  Testing. On QWERTY keyboards typing goes straight into search.
+
+## Usage statistics and habits
+
+- Asked once, opt-in. With Android usage access allowed: minutes per app
+  and per category, launches, unlocks and totals over 1 day, 7 days,
+  30 days, 90 days, 1 year or all time.
+- The launcher records when you open apps (hour and weekday, on device).
+  With "Smart dock from habits" on, the dock reorders itself to the apps
+  predicted for the current hour and day.
+
+## Updates and preset
+
+- Settings > Nova > Check for updates looks at this repository's latest
+  release; a newer APK downloads and installs from one button.
+- First-run setup offers a fixed 3 by 4 grid at 180% icons next to the
+  device sizes, plus the bundled exported preset (the saved setup that
+  shipped with this fork) on the last step and in Settings. Applying it
+  goes through the normal backup restore.
+- The default theme is dark; switch it any time in Style.
+
+## Permissions the Nova layer asks for
+
+All asked contextually, never at startup: Location (weather widget,
+Zmanim, dynamic wallpapers), SMS read (message search), usage access
+(statistics), notifications (background AI replies), accessibility
+(agent screen control), overlay (minimized agent panel), microphone
+(screen recording audio). API keys, the Safe Mode code, chats and memory
+stay in a device-local store and never enter a backup export.

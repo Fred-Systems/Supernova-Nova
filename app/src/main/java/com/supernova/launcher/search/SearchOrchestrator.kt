@@ -86,7 +86,11 @@ class SearchOrchestrator(
         is SearchResult.Folder -> 3
         is SearchResult.Shortcut -> 4
         is SearchResult.Contact -> 5
-        is SearchResult.Web -> 6
-        is SearchResult.ProviderChips -> 7
+        is SearchResult.Message -> 6
+        is SearchResult.FileHit -> 7
+        is SearchResult.Dial -> 0
+        is SearchResult.AskAi -> 8
+        is SearchResult.Web -> 9
+        is SearchResult.ProviderChips -> 10
     }
 }

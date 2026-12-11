@@ -133,7 +133,17 @@ object SettingsCatalogue {
         val openNotificationAccess: () -> Unit = {},
         // Opens a section by title (a built-in card's own settings page,
         // the Desktop search bar page).
-        val openSection: (Int) -> Unit = {}
+        val openSection: (Int) -> Unit = {},
+        // Supernova Nova screens and hooks.
+        val openAi: () -> Unit = {},
+        val openSafeMode: () -> Unit = {},
+        val openPhoneSettings: () -> Unit = {},
+        val openAiImages: () -> Unit = {},
+        val openUsageStats: () -> Unit = {},
+        val openUpdates: () -> Unit = {},
+        val applyExportedPreset: () -> Unit = {},
+        val onSmsSearchEnabled: () -> Unit = {},
+        val editAiFeedTopic: () -> Unit = {}
     )
 
     // Builds the rows whose tap offers one value out of a list. The pick
@@ -2096,6 +2106,129 @@ object SettingsCatalogue {
                         }
                     },
                     onClick = actions.showCrashLog
+                )
+            )
+        ),
+        // Supernova Nova: the AI assistant and agent, Safe Mode, phone
+        // settings, AI and weather wallpapers, usage statistics, smart
+        // search sources, updates and the exported preset.
+        SettingsSection(
+            R.string.nova_section,
+            listOf(
+                SettingItem.Row(
+                    R.string.nova_ai_title,
+                    subtitle = { context.getString(R.string.nova_ai_summary) },
+                    onClick = actions.openAi
+                ),
+                SettingItem.Row(
+                    R.string.nova_safe_title,
+                    subtitle = { context.getString(R.string.nova_safe_summary) },
+                    onClick = actions.openSafeMode
+                ),
+                SettingItem.Row(
+                    R.string.nova_phone_settings_title,
+                    subtitle = { context.getString(R.string.nova_phone_settings_summary) },
+                    onClick = actions.openPhoneSettings
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_corner_buttons,
+                    get = { it.showCornerButtons },
+                    set = { viewModel.set(Pref.showCornerButtons, it) },
+                    subtitle = R.string.nova_corner_buttons_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_ai_enabled,
+                    get = { it.aiEnabled },
+                    set = { viewModel.set(Pref.aiEnabled, it) }
+                ),
+                SettingItem.Row(
+                    R.string.nova_ai_image_title,
+                    subtitle = { context.getString(R.string.nova_ai_image_summary) },
+                    onClick = actions.openAiImages
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_ai_image_enabled,
+                    get = { it.aiImageEnabled },
+                    set = { viewModel.set(Pref.aiImageEnabled, it) }
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_dynamic_wallpaper,
+                    get = { it.dynamicWallpaper },
+                    set = { viewModel.set(Pref.dynamicWallpaper, it) },
+                    subtitle = R.string.nova_dynamic_wallpaper_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_daily_wallpaper,
+                    get = { it.dailyWallpaper },
+                    set = { viewModel.set(Pref.dailyWallpaper, it) },
+                    subtitle = R.string.nova_daily_wallpaper_summary,
+                    visibleIf = { it.dynamicWallpaper }
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_habit_dock,
+                    get = { it.habitDock },
+                    set = { viewModel.set(Pref.habitDock, it) },
+                    subtitle = R.string.nova_habit_dock_summary
+                ),
+                SettingItem.Row(
+                    R.string.nova_usage_title,
+                    subtitle = { context.getString(R.string.nova_usage_summary) },
+                    onClick = actions.openUsageStats
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_search_sms,
+                    get = { it.searchSms },
+                    set = { enabled ->
+                        viewModel.set(Pref.searchSms, enabled)
+                        if (enabled) actions.onSmsSearchEnabled()
+                    },
+                    subtitle = R.string.nova_search_sms_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_search_files,
+                    get = { it.searchFiles },
+                    set = { viewModel.set(Pref.searchFiles, it) },
+                    subtitle = R.string.nova_search_files_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_search_t9,
+                    get = { it.searchT9 },
+                    set = { viewModel.set(Pref.searchT9, it) },
+                    subtitle = R.string.nova_search_t9_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_search_ask_ai,
+                    get = { it.searchAskAi },
+                    set = { viewModel.set(Pref.searchAskAi, it) },
+                    subtitle = R.string.nova_search_ask_ai_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_ai_feed,
+                    get = { it.aiFeedEnabled },
+                    set = { viewModel.set(Pref.aiFeedEnabled, it) },
+                    subtitle = R.string.nova_ai_feed_summary
+                ),
+                SettingItem.Row(
+                    R.string.nova_ai_feed_topic,
+                    subtitle = { it.aiFeedTopic.ifBlank { "Interests and the day's news" } },
+                    onClick = actions.editAiFeedTopic
+                ),
+                SettingItem.Slider(
+                    R.string.nova_ai_feed_length,
+                    min = 40, max = 1200, step = 20,
+                    get = { it.aiFeedLengthWords },
+                    set = { viewModel.set(Pref.aiFeedLengthWords, it) },
+                    display = { context.getString(R.string.opacity_percent, it).replace("%", " words") }
+                ),
+                SettingItem.Row(
+                    R.string.nova_updates_title,
+                    subtitle = { context.getString(R.string.nova_updates_summary) },
+                    onClick = actions.openUpdates
+                ),
+                SettingItem.Row(
+                    R.string.nova_preset_title,
+                    subtitle = { context.getString(R.string.nova_preset_summary) },
+                    onClick = actions.applyExportedPreset
                 )
             )
         ),

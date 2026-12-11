@@ -37,6 +37,6 @@ class DensityTest {
         val scales = OnboardingChoices.Density.entries.map {
             LauncherPreferences.applied(LauncherPrefs(), it.writes(DeviceProfile.PHONE)).iconScale
         }
-        assertEquals(listOf(1.25f, 1.2f, 1.15f), scales)
+        assertEquals(listOf(1.25f, 1.2f, 1.15f, 1.8f), scales)
     }
 }

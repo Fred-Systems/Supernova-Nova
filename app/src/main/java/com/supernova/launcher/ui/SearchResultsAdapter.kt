@@ -68,7 +68,13 @@ class SearchResultsAdapter(
         // long-press forgets it, the header's Clear forgets them all.
         val onRecent: (String) -> Unit = {},
         val onRemoveRecent: (String) -> Unit = {},
-        val onClearRecents: () -> Unit = {}
+        val onClearRecents: () -> Unit = {},
+        // Nova smart search rows.
+        val onMessage: (SearchResult.Message) -> Unit = {},
+        val onFile: (SearchResult.FileHit) -> Unit = {},
+        val onDial: (String) -> Unit = {},
+        val onAskAi: (String) -> Unit = {},
+        val onContactView: (SearchResult.Contact) -> Unit = {}
     )
 
     // The best match, shown as a card with the app's own shortcuts.
@@ -170,6 +176,10 @@ class SearchResultsAdapter(
             is SearchResult.App -> "app/${result.app.userSerial}/${result.app.packageName}/${result.app.className}"
             is SearchResult.Web -> "web"
             is SearchResult.ProviderChips -> "chips"
+            is SearchResult.Message -> "message/${result.threadId}"
+            is SearchResult.FileHit -> "file/${result.uri}"
+            is SearchResult.Dial -> "dial/${result.number}"
+            is SearchResult.AskAi -> "askai"
         }
     }
 
@@ -209,6 +219,10 @@ class SearchResultsAdapter(
             .filter { topHit == null || it.packageName != topHit.app.packageName }
             .mapTo(rows) { Row.Result(it) }
         results.filterIsInstance<SearchResult.Contact>().mapTo(rows) { Row.Result(it) }
+        results.filterIsInstance<SearchResult.Dial>().mapTo(rows) { Row.Result(it) }
+        results.filterIsInstance<SearchResult.Message>().mapTo(rows) { Row.Result(it) }
+        results.filterIsInstance<SearchResult.FileHit>().mapTo(rows) { Row.Result(it) }
+        results.filterIsInstance<SearchResult.AskAi>().mapTo(rows) { Row.Result(it) }
         // Nothing on the phone matched: said, above the ways to search on.
         if (rows.isEmpty() && showNoMatches) rows.add(Row.Header(R.string.search_no_matches))
         // Every query ends with the providers; the web engine leads them.
@@ -324,6 +338,10 @@ class SearchResultsAdapter(
                 is SearchResult.Folder -> (holder as RowHolder).bindFolder(result)
                 is SearchResult.Card -> (holder as CardHolder).bind(result)
                 is SearchResult.Web -> (holder as RowHolder).bindWeb(result)
+                is SearchResult.Message -> (holder as RowHolder).bindMessage(result)
+                is SearchResult.FileHit -> (holder as RowHolder).bindFile(result)
+                is SearchResult.Dial -> (holder as RowHolder).bindDial(result)
+                is SearchResult.AskAi -> (holder as RowHolder).bindAskAi(result)
                 is SearchResult.App, is SearchResult.ProviderChips -> Unit
             }
         }
@@ -623,7 +641,57 @@ class SearchResultsAdapter(
                 addActionButton(R.drawable.ic_action_message, R.string.contact_message) {
                     callbacks.onContactMessage(number)
                 }
+                // View the contact card itself.
+                addActionButton(R.drawable.ic_action_search, R.string.search_contact_view) {
+                    callbacks.onContactView(contact)
+                }
             }
+        }
+
+        fun bindMessage(message: SearchResult.Message) {
+            reset()
+            binding.resultIcon.setImageResource(R.drawable.ic_action_message)
+            tintIcon()
+            binding.resultLabel.text = message.senderName
+            binding.resultApp.text = message.snippet
+            binding.resultApp.setTextColor(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(textColor, APP_NAME_ALPHA)
+            )
+            binding.resultApp.visibility = View.VISIBLE
+            binding.root.contentDescription = "${message.senderName}: ${message.snippet}"
+            binding.root.setOnClickListener { callbacks.onMessage(message) }
+            addActionButton(R.drawable.ic_action_phone, R.string.contact_call) {
+                callbacks.onContactCall(message.address)
+            }
+            addActionButton(R.drawable.ic_action_message, R.string.contact_message) {
+                callbacks.onContactMessage(message.address)
+            }
+        }
+
+        fun bindFile(file: SearchResult.FileHit) {
+            reset()
+            binding.resultIcon.setImageResource(R.drawable.ic_search)
+            tintIcon()
+            binding.resultLabel.text = file.name
+            binding.resultApp.text = file.mime.substringAfter('/', file.mime)
+            binding.resultApp.visibility = View.VISIBLE
+            binding.root.setOnClickListener { callbacks.onFile(file) }
+        }
+
+        fun bindDial(dial: SearchResult.Dial) {
+            reset()
+            binding.resultIcon.setImageResource(R.drawable.ic_action_phone)
+            tintIcon()
+            binding.resultLabel.text = dial.number
+            binding.root.setOnClickListener { callbacks.onDial(dial.number) }
+        }
+
+        fun bindAskAi(ask: SearchResult.AskAi) {
+            reset()
+            binding.resultIcon.setImageResource(R.drawable.ic_action_assistant)
+            tintIcon()
+            binding.resultLabel.text = "Ask AI: ${ask.query}"
+            binding.root.setOnClickListener { callbacks.onAskAi(ask.query) }
         }
 
         // Appends a tinted, borderless action to the row's end; reset() must

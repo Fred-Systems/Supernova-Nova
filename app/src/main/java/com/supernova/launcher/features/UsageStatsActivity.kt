@@ -1,0 +1,218 @@
+package com.supernova.launcher.features
+
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.supernova.launcher.SupernovaApp
+import com.supernova.launcher.data.Pref
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+// Usage statistics over 1, 7, 30, 90 days, a year, or all time: minutes per
+// app, minutes per category, launches, and totals. Only with the user's
+// permission (asked once here, and in Settings).
+class UsageStatsActivity : AppCompatActivity() {
+
+    private var rangeDays: Int = 1
+    private lateinit var listColumn: LinearLayout
+    private lateinit var header: android.widget.TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = NovaUi.root(this)
+        root.addView(NovaUi.title(this, "Usage statistics"))
+        header = NovaUi.body(this, "Loading...")
+        root.addView(header)
+        val chips = NovaUi.row(this)
+        val scrollChips = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; addView(chips)
+        }
+        listOf(1 to "1 day", 7 to "7 days", 30 to "30 days", 90 to "90 days", 365 to "1 year", 0 to "All time")
+            .forEach { (days, label) ->
+                chips.addView(NovaUi.smallButton(this, label) {
+                    rangeDays = days; load()
+                })
+            }
+        root.addView(scrollChips)
+        listColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            addView(listColumn)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        root.addView(scroll)
+        setContentView(root)
+        maybeAskOptIn()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        load()
+    }
+
+    private fun hasAccess(): Boolean {
+        val ops = getSystemService(AppOpsManager::class.java) ?: return false
+        val mode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            ops.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName
+            )
+        }
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun maybeAskOptIn() {
+        val graph = (application as SupernovaApp).graph
+        lifecycleScope.launch(Dispatchers.IO) {
+            val prefs = graph.preferences.snapshot()
+            if (!prefs.usageStatsAsked) {
+                withContext(Dispatchers.Main) {
+                    MaterialAlertDialogBuilder(this@UsageStatsActivity)
+                        .setTitle("Share app usage statistics?")
+                        .setMessage("With your permission, Supernova can read Android's usage statistics: minutes per app, minutes per category, launches and totals, over 1 day to all time. It stays on this phone and powers the smart dock. You can say no and nothing is read.")
+                        .setPositiveButton("Allow statistics") { _, _ ->
+                            lifecycleScope.launch {
+                                graph.preferences.set(Pref.usageStatsOptIn, true)
+                                graph.preferences.set(Pref.usageStatsAsked, true)
+                            }
+                            openAccessSettings()
+                        }
+                        .setNegativeButton("No thanks") { _, _ ->
+                            lifecycleScope.launch {
+                                graph.preferences.set(Pref.usageStatsOptIn, false)
+                                graph.preferences.set(Pref.usageStatsAsked, true)
+                            }
+                            load()
+                        }
+                        .setCancelable(false)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun openAccessSettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+            .onFailure { toast("Open Settings > Apps > Special access > Usage access.") }
+    }
+
+    private fun categoryName(category: Int): String = when (category) {
+        ApplicationInfo.CATEGORY_VIDEO -> "Video"
+        ApplicationInfo.CATEGORY_AUDIO -> "Music and audio"
+        ApplicationInfo.CATEGORY_SOCIAL -> "Social"
+        ApplicationInfo.CATEGORY_NEWS -> "News"
+        ApplicationInfo.CATEGORY_IMAGE -> "Images"
+        ApplicationInfo.CATEGORY_GAME -> "Games"
+        ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
+        else -> "Other"
+    }
+
+    private fun load() {
+        if (!::listColumn.isInitialized) return
+        if (!hasAccess()) {
+            header.text = "Usage access is off. Android keeps the numbers; allow Supernova in Usage access to see them."
+            listColumn.removeAllViews()
+            listColumn.addView(NovaUi.button(this, "Allow usage access") { openAccessSettings() })
+            return
+        }
+        header.text = "Reading..."
+        lifecycleScope.launch(Dispatchers.Default) {
+            val now = System.currentTimeMillis()
+            val begin = if (rangeDays == 0) now - 366L * 24 * 3600 * 1000 * 10 else now - rangeDays * 86_400_000L
+            val manager = getSystemService(UsageStatsManager::class.java)
+            val stats = manager?.queryUsageStats(UsageStatsManager.INTERVAL_BEST, begin, now).orEmpty()
+            val perPackage = HashMap<String, Long>()
+            stats.forEach { s ->
+                if (s.totalTimeInForeground > 0) {
+                    perPackage[s.packageName] = (perPackage[s.packageName] ?: 0L) + s.totalTimeInForeground
+                }
+            }
+            // Launch counts from events (resumed activities).
+            val launches = HashMap<String, Int>()
+            val events = manager?.queryEvents(begin, now)
+            val event = UsageEvents.Event()
+            var unlocks = 0
+            while (events != null && events.hasNextEvent()) {
+                events.getNextEvent(event)
+                when (event.eventType) {
+                    UsageEvents.Event.ACTIVITY_RESUMED -> {
+                        val pkg = event.packageName ?: continue
+                        launches[pkg] = (launches[pkg] ?: 0) + 1
+                    }
+                    UsageEvents.Event.KEYGUARD_HIDDEN -> unlocks++
+                }
+            }
+            val pm = packageManager
+            data class Row(val label: String, val pkg: String, val ms: Long, val count: Int, val category: String)
+            val rows = perPackage.entries.map { (pkg, ms) ->
+                val label = runCatching {
+                    val info = pm.getApplicationInfo(pkg, 0)
+                    pm.getApplicationLabel(info).toString()
+                }.getOrDefault(pkg)
+                val category = runCatching {
+                    categoryName(pm.getApplicationInfo(pkg, 0).category)
+                }.getOrDefault("Other")
+                Row(label, pkg, ms, launches[pkg] ?: 0, category)
+            }.sortedByDescending { it.ms }
+            val totalMs = rows.sumOf { it.ms }
+            val byCategory = rows.groupBy({ it.category }, { it.ms })
+                .mapValues { (_, values) -> values.sum() }
+                .entries.sortedByDescending { it.value }
+            val topCategory = byCategory.firstOrNull()?.key ?: "Other"
+
+            withContext(Dispatchers.Main) {
+                header.text = buildString {
+                    append("Range: ").append(if (rangeDays == 0) "All time" else "$rangeDays day(s)").append("\n")
+                    append("Total screen time: ").append(formatMinutes(totalMs)).append("\n")
+                    append("Most used category: ").append(topCategory).append("\n")
+                    append("Unlocks: ").append(unlocks)
+                }
+                listColumn.removeAllViews()
+                listColumn.addView(NovaUi.title(this@UsageStatsActivity, "By app", 16f))
+                if (rows.isEmpty()) {
+                    listColumn.addView(NovaUi.body(this@UsageStatsActivity, "No usage recorded in this range yet."))
+                }
+                rows.take(40).forEach { row ->
+                    val minutes = formatMinutes(row.ms)
+                    val share = if (totalMs > 0) row.ms * 100 / totalMs else 0L
+                    listColumn.addView(NovaUi.body(this@UsageStatsActivity,
+                        "${row.label}  ·  $minutes  ·  $share%  ·  ${row.count} launches  ·  ${row.category}",
+                        14f, NovaUi.primaryText(this@UsageStatsActivity)))
+                }
+                listColumn.addView(NovaUi.title(this@UsageStatsActivity, "By category", 16f))
+                byCategory.forEach { (category, ms) ->
+                    val share = if (totalMs > 0) ms * 100 / totalMs else 0L
+                    listColumn.addView(NovaUi.body(this@UsageStatsActivity,
+                        "$category  ·  ${formatMinutes(ms)}  ·  $share%", 14f,
+                        NovaUi.primaryText(this@UsageStatsActivity)))
+                }
+            }
+        }
+    }
+
+    private fun formatMinutes(ms: Long): String {
+        val minutes = ms / 60_000
+        return if (minutes >= 60) String.format(Locale.getDefault(), "%dh %02dm", minutes / 60, minutes % 60)
+        else "$minutes min"
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+}

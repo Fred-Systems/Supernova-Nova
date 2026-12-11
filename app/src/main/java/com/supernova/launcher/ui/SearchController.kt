@@ -161,7 +161,8 @@ class SearchController(
     // agree on which apps matched.
     private val appProvider = AppSearchProvider(
         apps = { viewModel.searchableApps() },
-        launchCounts = { viewModel.launchCounts() }
+        launchCounts = { viewModel.launchCounts() },
+        t9Enabled = { viewModel.state.value.prefs.searchT9 }
     )
 
     var isOpen = false
@@ -397,6 +398,7 @@ class SearchController(
         val context = binding.root.context
         val immediate = listOf(
             MathSearchProvider(),
+            com.supernova.launcher.search.DialSearchProvider(),
             appProvider,
             com.supernova.launcher.search.FolderSearchProvider(folderHits, folderIcon),
             com.supernova.launcher.search.PrivateSpaceSearchProvider(privateSpaceLabel, privateSpaceIcon),
@@ -422,6 +424,13 @@ class SearchController(
             ),
             ContactSearchProvider(context.applicationContext) {
                 viewModel.state.value.prefs.searchContactCards
+            },
+            com.supernova.launcher.search.SmsSearchProvider(context.applicationContext),
+            com.supernova.launcher.search.FileSearchProvider(context.applicationContext),
+            com.supernova.launcher.search.AskAiSearchProvider {
+                val prefs = viewModel.state.value.prefs
+                prefs.searchAskAi && prefs.aiEnabled &&
+                    !com.supernova.launcher.features.FeatureStore.aiHiddenBySafe(context.applicationContext)
             }
         )
         return SearchOrchestrator(
@@ -440,6 +449,9 @@ class SearchController(
             com.supernova.launcher.search.FolderSearchProvider.ID -> prefs.searchFolders
             com.supernova.launcher.search.CardSearchProvider.ID -> prefs.searchCards && hasCards
             ContactSearchProvider.ID -> prefs.searchContacts
+            com.supernova.launcher.search.SmsSearchProvider.ID -> prefs.searchSms
+            com.supernova.launcher.search.FileSearchProvider.ID -> prefs.searchFiles
+            com.supernova.launcher.search.AskAiSearchProvider.ID -> prefs.searchAskAi && prefs.aiEnabled
             else -> true
         }
     }
@@ -621,7 +633,52 @@ class SearchController(
         onFolderLongPress = onFolderLongPress,
         onRecent = ::runRecentQuery,
         onRemoveRecent = ::removeRecentQuery,
-        onClearRecents = ::clearRecentQueries
+        onClearRecents = ::clearRecentQueries,
+        // Nova smart search actions.
+        onMessage = { message ->
+            runLogged("open message thread") {
+                val context = binding.root.context
+                val thread = Intent(Intent.ACTION_VIEW)
+                    .setData(android.net.Uri.parse("content://mms-sms/conversations/${message.threadId}"))
+                if (runCatching { context.startActivity(thread) }.isFailure) {
+                    context.startActivity(
+                        Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:${message.address}"))
+                    )
+                }
+            }
+            surface.dismiss()
+        },
+        onFile = { file ->
+            runLogged("open file") {
+                val context = binding.root.context
+                val intent = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(android.net.Uri.parse(file.uri), file.mime.ifBlank { "*/*" })
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                runCatching { context.startActivity(intent) }
+            }
+            surface.dismiss()
+        },
+        onDial = { number ->
+            runLogged("dial typed number") {
+                binding.root.context.startActivity(
+                    Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$number"))
+                )
+            }
+            surface.dismiss()
+        },
+        onAskAi = { query ->
+            runLogged("ask ai") {
+                binding.root.context.startActivity(
+                    Intent(binding.root.context, com.supernova.launcher.features.AiActivity::class.java)
+                        .putExtra(com.supernova.launcher.features.AiActivity.EXTRA_ASK, query)
+                )
+            }
+            surface.dismiss()
+        },
+        onContactView = { contact ->
+            openContact(contact)
+            surface.dismiss()
+        }
     )
 
     // The empty search window: recent searches, suggested shortcuts, the

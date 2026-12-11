@@ -1,0 +1,11 @@
+Supernova Nova v0.4.0
+
+- Safe Mode: pin-protected area starting with no apps; only the apps you choose show while locked, and hidden or locked-out apps stay out of the widget picker.
+- Built-in phone settings app with every Android system setting in one list.
+- AI assistant (top-corner button) with editable SOUL.md, memory, main/side/temporary chats, and an interactive avatar. Free by default via Pollinations; also OpenAI, Claude, Gemini, OpenRouter, NVIDIA, Groq, DeepSeek, Mistral, Together and custom servers, with live model lists and multiple saved keys.
+- Phone-control agent: open apps, tap, type, call and message with a live screen, stop and minimize controls, screenshots and screen recording, scheduled tasks and background replies by notification.
+- AI wallpapers: generate free images, save them to wallpaper options or the gallery, and set home/lock wallpapers.
+- Smart search: contacts with call/message/view, SMS threads by sender name, files, dial-what-you-type, T9 keypad matching, and an Ask AI row.
+- Weather and Zmanim widgets from your location, a status-bar widget, and wallpapers that match the weather and time of day (with daily rotation).
+- Usage statistics over 1 day to all time, and a habit-aware dock.
+- Top-corner AI/Safe buttons (hideable), dark theme by default, a fixed 3x4 grid at 180% icons in setup, the bundled exported preset, AI feed posts, and in-app updates from this repository's releases.

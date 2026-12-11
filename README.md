@@ -1,5 +1,13 @@
 # Supernova Launcher 📱
 
+> **Supernova Nova (this fork):** v0.4.0 adds Safe Mode, an AI assistant and
+> phone-control agent (free by default, many providers supported), AI
+> wallpapers, smart search with SMS/files/T9, usage statistics, a habit-aware
+> dock, weather/Zmanim/status-bar widgets, dynamic weather wallpapers, an
+> in-app updater and the bundled exported preset. See
+> [NOVA_FEATURES.md](NOVA_FEATURES.md). Releases:
+> https://github.com/Fred-Systems/Supernova-Nova/releases
+
 #### Infinitely Customizable Android Homescreen.
 
 All the features you love from other launchers, without the things you hate. No ads. No tracking. Free and open source.

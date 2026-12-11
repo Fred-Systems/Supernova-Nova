@@ -1185,9 +1185,23 @@ class LauncherViewModel(
     // Every list but the private space's own tab and search leaves its apps
     // out: they can't go home, into folders or onto gestures, which would
     // still show or open them once the space is locked.
+    // Safe Mode (Nova): while locked, only the apps the user allowed inside
+    // show anywhere. The memo is bypassed then, since the lock moves often.
+    private fun safeAllowedOnly(apps: List<LaunchableApp>): List<LaunchableApp> {
+        val context = getApplication<android.app.Application>()
+        if (!com.supernova.launcher.features.FeatureStore.safeLocked(context)) return apps
+        val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+        return apps.filter { hiddenKey(it) in allowed }
+    }
+
     fun visibleApps(): List<LaunchableApp> {
         val current = state.value
         val hidden = current.prefs.hiddenApps
+        val safeContext = getApplication<android.app.Application>()
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(safeContext)) {
+            val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(safeContext)
+            return sortedApps(withOverrides(current.apps.filterNot { it.privateSpace || hiddenKey(it) !in allowed }))
+        }
         // Launch counts only order the usage sorts: keyed on them always,
         // every app launch re-sorted the whole list at the next open.
         val sort = current.prefs.drawerSort
@@ -1233,9 +1247,10 @@ class LauncherViewModel(
         (if (state.value.prefs.searchHiddenApps) appsForPicking() else visibleApps()) + privateApps()
 
     // Every app, hidden ones too, under the names the user gave them: what a
-    // gesture or icon swipe can open.
+    // gesture or icon swipe can open. While Safe Mode is locked, only its
+    // allowed apps pick, so nothing outside it can be placed anywhere.
     fun appsForPicking(): List<LaunchableApp> =
-        sortedApps(withOverrides(state.value.apps.filterNot { it.privateSpace }))
+        sortedApps(withOverrides(safeAllowedOnly(state.value.apps.filterNot { it.privateSpace })))
 
     private fun withOverrides(apps: List<LaunchableApp>): List<LaunchableApp> {
         val overrides = state.value.model.appOverrides
@@ -1361,7 +1376,53 @@ class LauncherViewModel(
     // in.
     fun recentApps(limit: Int): List<LaunchableApp> = DrawerOrder.recentRow(visibleApps(), usage(), limit)
 
-    fun noteLaunch(app: LaunchableApp) = persist { preferences.recordLaunch(hiddenKey(app)) }
+    fun noteLaunch(app: LaunchableApp) {
+        // Habit history (Nova): when and on which weekday each app opens,
+        // for the predicted dock. Local only, like the launch counts.
+        com.supernova.launcher.features.FeatureStore.recordLaunch(
+            getApplication(), hiddenKey(app)
+        )
+        persist { preferences.recordLaunch(hiddenKey(app)) }
+    }
+
+    // Once an hour at most: put the dock's first page in the order the
+    // habit learner predicts for now (apps actually in the dock only).
+    private var lastHabitHour: Int = -1
+
+    fun applyHabitDockIfEnabled() {
+        if (!state.value.prefs.habitDock) return
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(getApplication())) return
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) * 10 +
+            java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+        if (hour == lastHabitHour) return
+        val predicted = com.supernova.launcher.features.FeatureStore.predictedApps(getApplication(), 8)
+        if (predicted.size < 2) return
+        lastHabitHour = hour
+        persist {
+            val model = repository.modelFlow.first()
+            val dock = model.items
+                .filter { it.container == com.supernova.launcher.data.ContainerType.DOCK && it.page == 0 }
+                .sortedBy { it.rank }
+            if (dock.size < 2) return@persist
+            fun keyOf(item: com.supernova.launcher.data.LauncherItem): String =
+                "${item.userSerial}/${item.packageName}/${item.className}"
+            val inDock = dock.map(::keyOf)
+            val desired = (predicted.filter { it in inDock } +
+                inDock.filter { it !in predicted }).distinct()
+            if (desired == inDock) return@persist
+            for (slot in desired.indices) {
+                val now = repository.modelFlow.first()
+                val current = now.items
+                    .filter { it.container == com.supernova.launcher.data.ContainerType.DOCK && it.page == 0 }
+                    .sortedBy { it.rank }
+                val wanted = current.firstOrNull { keyOf(it) == desired[slot] } ?: continue
+                val occupant = current.firstOrNull { it.rank == slot }
+                if (occupant?.id != wanted.id) {
+                    repository.moveItemToDock(wanted.id, slot)
+                }
+            }
+        }
+    }
 
     fun personalApps(): List<LaunchableApp> = visibleApps().filterNot { it.work }
 

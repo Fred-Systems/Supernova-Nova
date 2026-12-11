@@ -597,6 +597,7 @@
     <string name="search_apps_one_row_summary">App results in one row that scrolls sideways</string>
     <!-- Buttons: call or message a contact. -->
     <string name="contact_call">Call</string>
+    <string name="search_contact_view">View contact</string>
     <string name="contact_message">Message</string>
     <string name="search_contact_cards">Contact card view</string>
     <string name="about">About</string>
@@ -1280,4 +1281,48 @@
     <string name="a11y_taller">Make taller</string>
     <string name="a11y_shorter">Make shorter</string>
     <string name="a11y_no_room">No free spot there</string>
+
+    <!-- Supernova Nova additions -->
+    <string name="nova_section">Nova</string>
+    <string name="nova_ai_title">AI assistant</string>
+    <string name="nova_ai_summary">Chat, agent, memory and providers</string>
+    <string name="nova_safe_title">Safe Mode</string>
+    <string name="nova_safe_summary">A locked area with only the apps you choose</string>
+    <string name="nova_phone_settings_title">Phone settings</string>
+    <string name="nova_phone_settings_summary">Every Android system setting, in one list</string>
+    <string name="nova_ai_image_title">AI wallpapers</string>
+    <string name="nova_ai_image_summary">Generate an image, then save it or set it as wallpaper</string>
+    <string name="nova_usage_title">Usage statistics</string>
+    <string name="nova_usage_summary">Time per app and category, over any range</string>
+    <string name="nova_updates_title">Check for updates</string>
+    <string name="nova_updates_summary">Look for a newer Supernova Nova release</string>
+    <string name="nova_preset_title">Apply my exported preset</string>
+    <string name="nova_preset_summary">The saved 3 by 4 layout at 180% icons, dark theme</string>
+    <string name="nova_corner_buttons">Top corner buttons</string>
+    <string name="nova_corner_buttons_summary">Show the AI and Safe Mode buttons in the top corners</string>
+    <string name="nova_ai_enabled">Show AI</string>
+    <string name="nova_ai_image_enabled">Show AI wallpapers</string>
+    <string name="nova_dynamic_wallpaper">Weather and time wallpapers</string>
+    <string name="nova_dynamic_wallpaper_summary">Wallpapers that match the weather and hour</string>
+    <string name="nova_daily_wallpaper">Change wallpaper daily</string>
+    <string name="nova_daily_wallpaper_summary">A fresh weather wallpaper every day</string>
+    <string name="nova_habit_dock">Smart dock from habits</string>
+    <string name="nova_habit_dock_summary">The dock follows the apps you use at this hour</string>
+    <string name="nova_search_sms">Search messages</string>
+    <string name="nova_search_sms_summary">Find SMS threads by sender name or words</string>
+    <string name="nova_search_files">Search files</string>
+    <string name="nova_search_files_summary">Find photos and files on the phone</string>
+    <string name="nova_search_t9">T9 keypad search</string>
+    <string name="nova_search_t9_summary">Type 8388464 to find Testing</string>
+    <string name="nova_search_ask_ai">Ask AI in search</string>
+    <string name="nova_search_ask_ai_summary">An Ask AI row for any search</string>
+    <string name="nova_ai_feed">AI feed posts</string>
+    <string name="nova_ai_feed_summary">The assistant writes posts on your topics</string>
+    <string name="nova_ai_feed_topic">Feed post topic</string>
+    <string name="nova_ai_feed_length">Feed post length</string>
+    <string name="widget_statusbar_desc">Status bar: clock, date and battery</string>
+    <string name="widget_zmanim_desc">Zmanim for your location</string>
+    <string name="widget_weather_desc">Weather for your location</string>
+    <string name="nova_onboarding_preset">Use my exported preset</string>
+    <string name="nova_onboarding_dense">Big icons 3 by 4</string>
 </resources>

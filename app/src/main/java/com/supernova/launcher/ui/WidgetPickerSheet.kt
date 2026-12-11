@@ -98,7 +98,8 @@ object WidgetPickerSheet {
             own?.let { adapter.submit(listOf(it), expandAll = false) }
             val groups = withContext(Dispatchers.Default) {
                 listOfNotNull(own) + WidgetPickerGroups.build(
-                    activity, cellWidthPx, cellHeightPx, cols, rows, filterPackage, filter, icons
+                    activity, cellWidthPx, cellHeightPx, cols, rows, filterPackage, filter, icons,
+                    hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(prefs.hiddenApps)
                 )
             }
             if (groups.isEmpty()) {

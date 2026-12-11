@@ -1,0 +1,221 @@
+package com.supernova.launcher.features
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.supernova.launcher.LauncherActivity
+import com.supernova.launcher.SupernovaApp
+import com.supernova.launcher.data.Pref
+import kotlinx.coroutines.launch
+
+// Safe Mode: a locked area that starts with no apps at all. The user sets a
+// code, picks the few apps allowed inside, and locks. While locked, the
+// launcher shows only those apps (no widgets for the rest, no layout
+// changes), and leaving needs the code again. Entry points: the top-corner
+// Safe button, the "Safe Mode" app icon, and Settings.
+class SafeModeActivity : AppCompatActivity() {
+
+    private var mode: Mode = Mode.ENTER
+    private enum class Mode { CREATE, ENTER, MANAGE }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mode = when {
+            !FeatureStore.safeHasCode(this) -> Mode.CREATE
+            FeatureStore.safeLocked(this) -> Mode.ENTER
+            else -> Mode.MANAGE
+        }
+        // An explicit manage request still has to pass the code when locked.
+        if (intent.getStringExtra(EXTRA_ACTION) == ACTION_MANAGE && FeatureStore.safeLocked(this)) {
+            mode = Mode.ENTER
+        }
+        render()
+    }
+
+    private fun render() {
+        val root = NovaUi.root(this)
+        when (mode) {
+            Mode.CREATE -> {
+                root.addView(NovaUi.title(this, "Set your Safe Mode code"))
+                root.addView(NovaUi.body(this,
+                    "Safe Mode starts with no apps. You will choose the few apps allowed inside, then lock it. " +
+                    "Leaving Safe Mode always needs this code."))
+                val code = NovaUi.input(this, "New code (at least 4 characters)")
+                code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                val confirm = NovaUi.input(this, "Confirm code")
+                confirm.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                root.addView(code); root.addView(confirm)
+                root.addView(NovaUi.button(this, "Continue") {
+                    val value = code.text.toString()
+                    when {
+                        value.length < 4 -> toast("Use at least 4 characters.")
+                        value != confirm.text.toString() -> toast("Codes do not match.")
+                        else -> {
+                            FeatureStore.setSafeCode(this, value)
+                            FeatureStore.setSafeAllowedApps(this, emptySet())
+                            mode = Mode.MANAGE
+                            render()
+                        }
+                    }
+                })
+            }
+            Mode.ENTER -> {
+                root.addView(NovaUi.title(this, "Safe Mode is locked"))
+                root.addView(NovaUi.body(this, "Enter your code to leave Safe Mode.\nWhile locked, only your chosen apps show, and nothing on the home screen can change."))
+                val code = NovaUi.input(this, "Your code")
+                code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                root.addView(code)
+                root.addView(NovaUi.button(this, "Unlock and leave Safe Mode") {
+                    if (FeatureStore.checkSafeCode(this, code.text.toString())) {
+                        setLocked(false)
+                        mode = Mode.MANAGE
+                        render()
+                        toast("Safe Mode unlocked.")
+                    } else toast("That code is not right.")
+                })
+                // Hidden features come back here too, with the same code.
+                if (FeatureStore.lockHidesAi(this) || FeatureStore.lockHidesAiImage(this)) {
+                    root.addView(NovaUi.body(this, "Locked features: the AI and/or AI wallpapers are hidden behind this code."))
+                    root.addView(NovaUi.button(this, "Unhide locked features") {
+                        if (FeatureStore.checkSafeCode(this, code.text.toString())) {
+                            FeatureStore.setLockHidesAi(this, false)
+                            FeatureStore.setLockHidesAiImage(this, false)
+                            toast("Locked features are visible again.")
+                            render()
+                        } else toast("That code is not right.")
+                    })
+                }
+            }
+            Mode.MANAGE -> renderManage(root)
+        }
+        setContentView(root)
+    }
+
+    private fun renderManage(root: LinearLayout) {
+        val locked = FeatureStore.safeLocked(this)
+        root.addView(NovaUi.title(this, if (locked) "Safe Mode" else "Safe Mode setup"))
+        root.addView(NovaUi.body(this,
+            if (locked) "Locked. Only the ticked apps are visible, and the home screen cannot change. Leave with your code."
+            else "Pick the apps allowed inside Safe Mode. Blank means no apps at all while locked. Then lock it."))
+        // Feature hiding behind the code.
+        val hideAi = CheckBox(this).apply {
+            text = "Hide the AI behind the code"
+            isChecked = FeatureStore.lockHidesAi(this@SafeModeActivity)
+            setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+            setOnCheckedChangeListener { _, checked -> FeatureStore.setLockHidesAi(this@SafeModeActivity, checked) }
+        }
+        val hideImage = CheckBox(this).apply {
+            text = "Hide AI wallpapers behind the code"
+            isChecked = FeatureStore.lockHidesAiImage(this@SafeModeActivity)
+            setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+            setOnCheckedChangeListener { _, checked -> FeatureStore.setLockHidesAiImage(this@SafeModeActivity, checked) }
+        }
+        root.addView(hideAi); root.addView(hideImage)
+
+        val apps = loadChooserApps()
+        val allowed = FeatureStore.safeAllowedApps(this).toMutableSet()
+        root.addView(NovaUi.body(this, "${allowed.size} app(s) allowed. Scroll to choose."))
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        apps.forEach { app ->
+            val box = CheckBox(this).apply {
+                text = app.label
+                isChecked = app.key in allowed
+                setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) allowed.add(app.key) else allowed.remove(app.key)
+                }
+            }
+            list.addView(box)
+        }
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        root.addView(scroll)
+        root.addView(NovaUi.button(this, "Save allowed apps") {
+            FeatureStore.setSafeAllowedApps(this, allowed)
+            toast("Saved. ${allowed.size} app(s) allowed in Safe Mode.")
+        })
+        if (!locked) {
+            root.addView(NovaUi.button(this, "Lock Safe Mode") {
+                FeatureStore.setSafeAllowedApps(this, allowed)
+                setLocked(true)
+                goHome()
+            })
+        } else {
+            root.addView(NovaUi.body(this, "To leave, use the code screen (Safe button, top corner) or the unlock button below."))
+            root.addView(NovaUi.button(this, "Unlock Safe Mode") {
+                val code = NovaUi.input(this, "Your code")
+                code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle("Enter your code to leave Safe Mode")
+                    .setView(code)
+                    .setPositiveButton("Unlock") { _, _ ->
+                        if (FeatureStore.checkSafeCode(this, code.text.toString())) {
+                            setLocked(false); render()
+                        } else toast("That code is not right.")
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            })
+        }
+    }
+
+    private data class ChooserApp(val key: String, val label: String)
+
+    private fun loadChooserApps(): List<ChooserApp> {
+        val pm = packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(intent, 0)
+            .map { resolve ->
+                val info = resolve.activityInfo
+                ChooserApp(
+                    key = "0/${info.packageName}/${info.name}",
+                    label = resolve.loadLabel(pm).toString()
+                )
+            }
+            .distinctBy { it.key }
+            .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
+    }
+
+    private fun setLocked(locked: Boolean) {
+        FeatureStore.setSafeLocked(this, locked)
+        // Locked also freezes the layout, like the desktop lock.
+        val preferences = (application as SupernovaApp).graph.preferences
+        lifecycleScope.launch { preferences.set(Pref.desktopLocked, locked) }
+        if (!locked) {
+            // Coming out: hidden features stay as the toggles say; entry
+            // points follow the "Show AI" settings again.
+        }
+    }
+
+    private fun goHome() {
+        val intent = Intent(this, LauncherActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra("nova_safe_changed", true)
+        startActivity(intent)
+        finish()
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    companion object {
+        const val EXTRA_ACTION = "nova_safe_action"
+        const val ACTION_MANAGE = "manage"
+        const val ACTION_ENTER = "enter"
+
+        // Entry helper used by the corner button and Settings: locked goes
+        // to the code screen, unlocked goes straight to management.
+        fun enterIntent(context: android.content.Context): Intent =
+            Intent(context, SafeModeActivity::class.java)
+                .putExtra(EXTRA_ACTION, if (FeatureStore.safeLocked(context)) ACTION_ENTER else ACTION_MANAGE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+}
