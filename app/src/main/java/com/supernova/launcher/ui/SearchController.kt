@@ -475,7 +475,19 @@ class SearchController(
 
     private fun submitResults(surface: Surface, query: String) {
         val prefs = viewModel.state.value.prefs
-        surface.adapter.submitResults(surface.lastResults, query, topHit(surface, query), prefs, prefs.searchAppsOneRow)
+        // In Safe Mode, search is the allowed apps and their world only:
+        // the web "Search with" rows (and Ask AI) stay out entirely.
+        val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(
+            binding.root.context.applicationContext
+        )
+        val results = if (safeLocked) {
+            surface.lastResults.filterNot {
+                it is SearchResult.Web || it is SearchResult.ProviderChips || it is SearchResult.AskAi
+            }
+        } else {
+            surface.lastResults
+        }
+        surface.adapter.submitResults(results, query, topHit(surface, query), prefs, prefs.searchAppsOneRow)
     }
 
     // The list's colors and column count, per surface and only when the

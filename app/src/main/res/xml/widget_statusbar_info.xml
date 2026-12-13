@@ -6,6 +6,8 @@
     android:targetCellHeight="1"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_statusbar"
+    android:previewImage="@drawable/ic_widget_preview_statusbar"
+    android:previewLayout="@layout/widget_statusbar"
     android:resizeMode="horizontal"
     android:widgetCategory="home_screen"
     android:description="@string/widget_statusbar_desc" />

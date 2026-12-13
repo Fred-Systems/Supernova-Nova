@@ -73,9 +73,7 @@ class SafeModeActivity : AppCompatActivity() {
                 root.addView(NovaUi.button(this, "Unlock and leave Safe Mode") {
                     if (FeatureStore.checkSafeCode(this, code.text.toString())) {
                         setLocked(false)
-                        mode = Mode.MANAGE
-                        render()
-                        toast("Safe Mode unlocked.")
+                        goHome()
                     } else toast("That code is not right.")
                 })
                 // Hidden features come back here too, with the same code.
@@ -159,7 +157,7 @@ class SafeModeActivity : AppCompatActivity() {
                     .setView(code)
                     .setPositiveButton("Unlock") { _, _ ->
                         if (FeatureStore.checkSafeCode(this, code.text.toString())) {
-                            setLocked(false); render()
+                            setLocked(false); goHome()
                         } else toast("That code is not right.")
                     }
                     .setNegativeButton("Cancel", null)

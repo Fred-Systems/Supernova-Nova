@@ -169,7 +169,7 @@
         <item quantity="other">%d shortcuts</item>
     </plurals>
     <string name="gestures">Gestures</string>
-    <string name="accessibility_description">Lets Supernova lock the screen, open Recent apps and open Quick settings from your gestures. It does not read the screen or collect any data. Optional.</string>
+    <string name="accessibility_description">Lets Supernova lock the screen, open Recent apps and Quick settings from your gestures. It also powers the Nova AI agent: when you ask the assistant to use your phone, Supernova reads what is on screen, taps, types and swipes on your behalf, and can take screenshots — always with the live screen shown to you and a stop button, and only while a task you started is running. It also enforces app limits you set, returning to the home screen when a limited app opens. Nothing is read, collected or sent anywhere except to the AI provider you choose, and only as part of tasks you ask for. Optional.</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="drawer_groups">Drawer groups</string>
     <string name="drawer_style">Drawer style</string>
@@ -1283,7 +1283,8 @@
     <string name="a11y_no_room">No free spot there</string>
 
     <!-- Supernova Nova additions -->
-    <string name="nova_section">Nova</string>
+    <string name="nova_section">Features</string>
+    <string name="section_features_subtitle">Safe Mode, AI, limits and more</string>
     <string name="nova_ai_title">AI assistant</string>
     <string name="nova_ai_summary">Chat, agent, memory and providers</string>
     <string name="nova_safe_title">Safe Mode</string>
@@ -1323,6 +1324,28 @@
     <string name="widget_statusbar_desc">Status bar: clock, date and battery</string>
     <string name="widget_zmanim_desc">Zmanim for your location</string>
     <string name="widget_weather_desc">Weather for your location</string>
+    <string name="widget_novahome_desc">Clock, weather, next zman and next event</string>
+    <string name="locked_apps">Locked apps</string>
+    <string name="popup_row_lock_app">Lock app</string>
+    <string name="lock_app_now">Lock app</string>
+    <string name="popup_row_app_limits">App limits</string>
+    <string name="admin_code_title">Admin code</string>
+    <string name="admin_code_create">Create the admin code for locked apps</string>
+    <string name="admin_code_enter">Enter the admin code</string>
+    <string name="app_locked_by_admin">Locked by the admin</string>
+    <string name="app_has_limits">This app has limits</string>
+    <string name="nova_animated_wallpaper">Animated weather wallpaper</string>
+    <string name="nova_animated_wallpaper_summary">Live rain, snow, clouds and storms that move smoothly</string>
+    <string name="nova_app_limits">App limits</string>
+    <string name="nova_app_limits_summary">Focus schedules, daily and weekly limits, bedtime</string>
+    <string name="nova_locked_apps_summary">Apps hidden by the admin, behind the admin code</string>
+    <string name="nova_credit">Supernova Nova by Fred-Systems</string>
+    <string name="wallpaper_ai_generated">AI generated image</string>
+    <string name="wallpaper_weather_animated">Weather wallpaper (animated)</string>
+    <string name="wallpaper_weather_static">Weather and time wallpaper</string>
+    <string name="wallpaper_target_drawer">Drawer</string>
+    <string name="wallpaper_targets_title">Where should it go?</string>
     <string name="nova_onboarding_preset">Use my exported preset</string>
     <string name="nova_onboarding_dense">Big icons 3 by 4</string>
+    <string name="nova_onboarding_categories">Organize apps into categories in the drawer</string>
 </resources>

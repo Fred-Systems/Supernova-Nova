@@ -1254,6 +1254,15 @@ class DrawerController(
             behavior.state != BottomSheetBehavior.STATE_HIDDEN
 
     // forSearch: opened to type in (the home bar), keyboard setting or not.
+    // Typing on the home screen (QWERTY keyboard, or a T9 keypad phone
+    // sending digits) lands straight in the drawer search field.
+    fun typeAhead(text: String) {
+        open(forSearch = true)
+        binding.drawerSearch.append(text)
+        binding.drawerSearch.requestFocus()
+        binding.drawerSearch.setSelection(binding.drawerSearch.text.length)
+    }
+
     fun open(forSearch: Boolean = false) {
         val prefs = viewModel.state.value.prefs
         prepareContent(prefs)
@@ -2838,8 +2847,24 @@ class DrawerController(
         // Mutate the shape's color rather than replacing the background, so
         // bg_drawer's 24dp top corners survive. The resolved DRAWER surface
         // reproduces the legacy drawerBgColor/drawerBgOpacity pair when no
-        // style override exists.
+        // style override exists. A drawer wallpaper image (Nova) replaces
+        // the colour entirely while it is set.
         val resolvedDrawer = Styles.resolve(context, prefs).of(SurfaceId.DRAWER)
+        val drawerWallpaper = com.supernova.launcher.features.FeatureStore.drawerWallpaperFile(context)
+        if (drawerWallpaper.exists()) {
+            val bitmap = android.graphics.BitmapFactory.decodeFile(drawerWallpaper.absolutePath)
+            if (bitmap != null) {
+                val metrics = context.resources.displayMetrics
+                val cropped = com.supernova.launcher.features.NovaMedia.centerCrop(
+                    bitmap, metrics.widthPixels, metrics.heightPixels
+                )
+                binding.drawerSheet.background =
+                    android.graphics.drawable.BitmapDrawable(context.resources, cropped)
+                binding.drawerSheet.elevation = 0f
+            } else {
+                (binding.drawerSheet.background?.mutate() as? GradientDrawable)?.setColor(resolvedDrawer.surface)
+            }
+        }
         // Fast scrollbar: the thumb and its letter bubble follow the accent
         // (or a fixed color from the pref, "Scroll accent color"), the
         // track the drawer text at Launcher3's 30/255.

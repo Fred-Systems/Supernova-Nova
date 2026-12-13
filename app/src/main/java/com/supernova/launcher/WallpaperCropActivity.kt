@@ -99,20 +99,34 @@ class WallpaperCropActivity : AppCompatActivity() {
         }
 
     private fun askWhere(uri: Uri) {
-        val targets = listOf(
-            R.string.wallpaper_target_home to WallpaperManager.FLAG_SYSTEM,
-            R.string.wallpaper_target_lock to WallpaperManager.FLAG_LOCK,
-            R.string.wallpaper_target_both to (WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK),
-        )
+        // Home, lock and drawer, each ticked to start: untick any of them
+        // to set the others (each can be different).
+        val checked = booleanArrayOf(true, true, true)
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.wallpaper_set)
-            .setItems(targets.map { getString(it.first) }.toTypedArray()) { _, which ->
-                setWallpaper(uri, targets[which].second)
+            .setTitle(R.string.wallpaper_targets_title)
+            .setMultiChoiceItems(
+                arrayOf(
+                    getString(R.string.wallpaper_target_home),
+                    getString(R.string.wallpaper_target_lock),
+                    getString(R.string.wallpaper_target_drawer)
+                ),
+                checked
+            ) { _, _, _ -> }
+            .setPositiveButton(R.string.wallpaper_set) { _, _ ->
+                var flags = 0
+                if (checked[0]) flags = flags or WallpaperManager.FLAG_SYSTEM
+                if (checked[1]) flags = flags or WallpaperManager.FLAG_LOCK
+                if (flags == 0 && !checked[2]) {
+                    Toast.makeText(this, "Tick at least one place first.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                setWallpaper(uri, flags, checked[2])
             }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun setWallpaper(uri: Uri, which: Int) {
+    private fun setWallpaper(uri: Uri, which: Int, drawer: Boolean = false) {
         val framed = binding.cropView.crop() ?: return
         // A home screen that scrolls its wallpaper gets the image beyond the
         // framed part to scroll across; the lock screen, which doesn't
@@ -122,7 +136,7 @@ class WallpaperCropActivity : AppCompatActivity() {
         val home = if (which and WallpaperManager.FLAG_SYSTEM != 0 && !homeOffset.isNaN()) {
             WallpaperCrop.widenForScrolling(framed, homeOffset)
         } else framed
-        val pieces = if (home == framed) listOf(which to framed) else buildList {
+        val pieces = if (which == 0) emptyList() else if (home == framed) listOf(which to framed) else buildList {
             if (which and WallpaperManager.FLAG_LOCK != 0) add(WallpaperManager.FLAG_LOCK to framed)
             add(WallpaperManager.FLAG_SYSTEM to home)
         }
@@ -140,6 +154,14 @@ class WallpaperCropActivity : AppCompatActivity() {
                         val bitmap = cut(whole, crop, frameHeight)
                         manager.setBitmap(bitmap, null, true, flags)
                         if (bitmap !== whole) bitmap.recycle()
+                    }
+                    if (drawer) {
+                        // The drawer sheet's own background image.
+                        val drawerBitmap = cut(whole, framed, frameHeight)
+                        com.supernova.launcher.features.FeatureStore.setDrawerWallpaper(
+                            this@WallpaperCropActivity, drawerBitmap
+                        )
+                        if (drawerBitmap !== whole) drawerBitmap.recycle()
                     }
                     whole.recycle()
                 }.isSuccess

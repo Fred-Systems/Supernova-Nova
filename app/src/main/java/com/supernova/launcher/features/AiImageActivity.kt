@@ -1,6 +1,7 @@
 package com.supernova.launcher.features
 
 import android.app.WallpaperManager
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.widget.CheckBox
@@ -16,6 +17,7 @@ import com.supernova.launcher.SupernovaApp
 import com.supernova.launcher.data.Pref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.supernova.launcher.R
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -100,6 +102,11 @@ class AiImageActivity : AppCompatActivity() {
             }
         }
         root.addView(NovaUi.button(this, "Apply a weather/time wallpaper now") { applyDynamicNow() })
+        root.addView(NovaUi.button(this, "Use the animated weather wallpaper") { applyAnimatedNow() })
+        root.addView(NovaUi.button(this, "Clear the drawer wallpaper") {
+            FeatureStore.clearDrawerWallpaper(this)
+            toast("Drawer wallpaper cleared — back to the theme surface.")
+        })
         root.addView(NovaUi.title(this, "Saved wallpaper options", 16f))
         optionsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
@@ -120,8 +127,9 @@ class AiImageActivity : AppCompatActivity() {
         currentPrompt = prompt
         toast("Generating...")
         lifecycleScope.launch(Dispatchers.IO) {
-            val url = AiClient.imageUrl(prompt)
-            val result = AiClient.fetchBytes(url)
+            val result = AiClient.fetchImageBytes(prompt) { status ->
+                runOnUiThread { toast(status) }
+            }
             withContext(Dispatchers.Main) {
                 val bytes = result.getOrNull()
                 if (bytes == null) {
@@ -159,32 +167,72 @@ class AiImageActivity : AppCompatActivity() {
         }
     }
 
+    // Everywhere this image can go, all checked to start: tick what you
+    // want — home, lock, drawer (the app drawer's own background), or any
+    // mix, each different if you like.
     private fun chooseTarget() {
         if (currentBytes == null) { toast("Generate an image first."); return }
+        val checked = booleanArrayOf(true, true, true)
         MaterialAlertDialogBuilder(this)
-            .setTitle("Set this image as wallpaper")
-            .setItems(arrayOf("Home screen", "Lock screen", "Home and lock screens")) { _, which ->
-                val target = when (which) {
-                    0 -> WallpaperManager.FLAG_SYSTEM
-                    1 -> WallpaperManager.FLAG_LOCK
-                    else -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+            .setTitle(getString(R.string.wallpaper_targets_title))
+            .setMultiChoiceItems(
+                arrayOf(
+                    getString(R.string.wallpaper_target_home),
+                    getString(R.string.wallpaper_target_lock),
+                    getString(R.string.wallpaper_target_drawer)
+                ),
+                checked
+            ) { _, _, _ -> }
+            .setPositiveButton(R.string.wallpaper_set) { _, _ ->
+                if (!checked[0] && !checked[1] && !checked[2]) {
+                    toast("Tick at least one place first.")
+                    return@setPositiveButton
                 }
-                applyToTarget(target)
+                applyToTargets(checked[0], checked[1], checked[2])
             }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun applyToTarget(target: Int) {
+    private fun applyToTargets(home: Boolean, lock: Boolean, drawer: Boolean) {
         val bytes = currentBytes ?: return
         lifecycleScope.launch(Dispatchers.IO) {
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            val ok = bitmap != null && runCatching {
-                NovaMedia.setWallpaper(this@AiImageActivity, bitmap, target)
-            }.isSuccess
+            var ok = bitmap != null
+            if (bitmap != null) {
+                if (home || lock) {
+                    var target = 0
+                    if (home) target = target or WallpaperManager.FLAG_SYSTEM
+                    if (lock) target = target or WallpaperManager.FLAG_LOCK
+                    ok = ok && runCatching {
+                        NovaMedia.setWallpaper(this@AiImageActivity, bitmap, target)
+                    }.isSuccess
+                }
+                if (drawer) {
+                    ok = ok && FeatureStore.setDrawerWallpaper(this@AiImageActivity, bitmap)
+                }
+            }
             withContext(Dispatchers.Main) {
                 toast(if (ok) "Wallpaper set." else "Could not set the wallpaper.")
             }
         }
+    }
+
+    private fun applyAnimatedNow() {
+        val graph = (application as SupernovaApp).graph
+        lifecycleScope.launch { graph.preferences.set(Pref.animatedWallpaper, true) }
+        val ok = try {
+            startActivity(
+                Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                    android.content.ComponentName(this, WeatherLiveWallpaperService::class.java)
+                )
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+        toast(if (ok) "Animated weather wallpaper on." else "Could not start the animated wallpaper.")
     }
 
     private fun applyDynamicNow() {

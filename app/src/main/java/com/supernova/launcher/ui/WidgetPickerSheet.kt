@@ -94,7 +94,7 @@ object WidgetPickerSheet {
             // The launcher's own actions are not search widgets either. Its
             // row heads the list, so it shows at once while the apps load.
             val own = if (singleApp || filter != null) null
-            else withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons) }
+            else withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons, cellWidthPx, cellHeightPx, cols, rows) }
             own?.let { adapter.submit(listOf(it), expandAll = false) }
             val groups = withContext(Dispatchers.Default) {
                 listOfNotNull(own) + WidgetPickerGroups.build(

@@ -35,6 +35,46 @@
         android:layout_height="match_parent"
         android:layout_marginBottom="94dp" />
 
+    <!-- Nova top-corner buttons: Safe Mode (start) and the AI assistant
+         (end). Shown and hidden from the Nova settings; a feature hidden
+         behind the Safe code loses its button too. -->
+    <TextView
+        android:id="@+id/cornerSafeButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="44dp"
+        android:background="@drawable/bg_search_card"
+        android:clickable="true"
+        android:importantForAccessibility="yes"
+        android:focusable="true"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="7dp"
+        android:text="SAFE"
+        android:textColor="@android:color/white"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cornerAiButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="44dp"
+        android:background="@drawable/bg_search_card"
+        android:clickable="true"
+        android:importantForAccessibility="yes"
+        android:focusable="true"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="7dp"
+        android:text="AI"
+        android:textColor="@android:color/white"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+
     <!-- Height is wrap_content, not a constant: an icon column is an icon box
          at the dock's scale plus however many label lines it needs, and a
          fixed height clipped both. setupDock reads the laid-out height back,
@@ -695,47 +735,6 @@
         android:elevation="46dp"
         android:importantForAccessibility="no"
         android:visibility="gone" />
-
-    <!-- Nova top-corner buttons: Safe Mode (start) and the AI assistant
-         (end). Shown and hidden from the Nova settings; a feature hidden
-         behind the Safe code loses its button too. -->
-    <TextView
-        android:id="@+id/cornerSafeButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="44dp"
-        android:background="@drawable/bg_search_card"
-        android:clickable="true"
-        android:elevation="30dp"
-        android:importantForAccessibility="yes"
-        android:focusable="true"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp"
-        android:text="SAFE"
-        android:textColor="@android:color/white"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/cornerAiButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_marginEnd="12dp"
-        android:layout_marginTop="44dp"
-        android:background="@drawable/bg_search_card"
-        android:clickable="true"
-        android:elevation="30dp"
-        android:importantForAccessibility="yes"
-        android:focusable="true"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp"
-        android:text="AI"
-        android:textColor="@android:color/white"
-        android:textSize="12sp"
-        android:textStyle="bold" />
 
     <!-- Own drag layer: the picked-up item's picture rides here, above every
          sheet and bar. Touches pass through; the activity routes the drag

@@ -66,15 +66,14 @@ class UsageStatsActivity : AppCompatActivity() {
 
     private fun hasAccess(): Boolean {
         val ops = getSystemService(AppOpsManager::class.java) ?: return false
+        // Literal op name: the OPSTR_GET_USAGE_STATS constant is a hidden
+        // API field, and referencing it directly crashes on modern Android.
+        val op = "android:get_usage_stats"
         val mode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            ops.unsafeCheckOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName
-            )
+            ops.unsafeCheckOpNoThrow(op, android.os.Process.myUid(), packageName)
         } else {
             @Suppress("DEPRECATION")
-            ops.checkOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName
-            )
+            ops.checkOpNoThrow(op, android.os.Process.myUid(), packageName)
         }
         return mode == AppOpsManager.MODE_ALLOWED
     }
@@ -82,7 +81,7 @@ class UsageStatsActivity : AppCompatActivity() {
     private fun maybeAskOptIn() {
         val graph = (application as SupernovaApp).graph
         lifecycleScope.launch(Dispatchers.IO) {
-            val prefs = graph.preferences.snapshot()
+            val prefs = runCatching { graph.preferences.snapshot() }.getOrNull() ?: return@launch
             if (!prefs.usageStatsAsked) {
                 withContext(Dispatchers.Main) {
                     MaterialAlertDialogBuilder(this@UsageStatsActivity)
@@ -138,7 +137,9 @@ class UsageStatsActivity : AppCompatActivity() {
             val now = System.currentTimeMillis()
             val begin = if (rangeDays == 0) now - 366L * 24 * 3600 * 1000 * 10 else now - rangeDays * 86_400_000L
             val manager = getSystemService(UsageStatsManager::class.java)
-            val stats = manager?.queryUsageStats(UsageStatsManager.INTERVAL_BEST, begin, now).orEmpty()
+            val stats = runCatching {
+                manager?.queryUsageStats(UsageStatsManager.INTERVAL_BEST, begin, now)
+            }.getOrNull().orEmpty()
             val perPackage = HashMap<String, Long>()
             stats.forEach { s ->
                 if (s.totalTimeInForeground > 0) {
@@ -147,7 +148,7 @@ class UsageStatsActivity : AppCompatActivity() {
             }
             // Launch counts from events (resumed activities).
             val launches = HashMap<String, Int>()
-            val events = manager?.queryEvents(begin, now)
+            val events = runCatching { manager?.queryEvents(begin, now) }.getOrNull()
             val event = UsageEvents.Event()
             var unlocks = 0
             while (events != null && events.hasNextEvent()) {

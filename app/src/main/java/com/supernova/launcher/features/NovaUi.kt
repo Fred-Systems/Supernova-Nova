@@ -159,6 +159,15 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
 
     override fun draw(canvas: Canvas) {
         super.draw(canvas)
+        runCatching { drawAvatar(canvas) }.onFailure {
+            // A drawing hiccup must never take the chat down with it.
+            paint.style = Paint.Style.FILL
+            paint.color = accentColor
+            canvas.drawCircle(width / 2f, height / 2f, minOf(width, height) / 2f * 0.8f, paint)
+        }
+    }
+
+    private fun drawAvatar(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         val cx = w / 2f; val cy = h / 2f
         val base = minOf(w, h) / 2f

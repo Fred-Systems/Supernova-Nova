@@ -184,21 +184,115 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     fun safeHasCode(context: Context): Boolean = prefs(context).contains("safe_hash")
 
-    fun setSafeCode(context: Context, code: String) {
+    fun setSafeCode(context: Context, code: String) = setCode(context, "safe", code)
+
+    fun checkSafeCode(context: Context, code: String): Boolean = checkCode(context, "safe", code)
+
+    // The admin code guards per-app locks (separate from the Safe Mode code).
+    fun adminHasCode(context: Context): Boolean = prefs(context).contains("admin_hash")
+
+    fun setAdminCode(context: Context, code: String) = setCode(context, "admin", code)
+
+    fun checkAdminCode(context: Context, code: String): Boolean = checkCode(context, "admin", code)
+
+    private fun setCode(context: Context, prefix: String, code: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val saltHex = salt.joinToString("") { "%02x".format(it) }
         prefs(context).edit()
-            .putString("safe_salt", saltHex)
-            .putString("safe_hash", sha256(saltHex + ":" + code))
+            .putString("${prefix}_salt", saltHex)
+            .putString("${prefix}_hash", sha256(saltHex + ":" + code))
             .apply()
     }
 
-    fun checkSafeCode(context: Context, code: String): Boolean {
+    private fun checkCode(context: Context, prefix: String, code: String): Boolean {
         val p = prefs(context)
-        val salt = p.getString("safe_salt", null) ?: return false
-        val expected = p.getString("safe_hash", null) ?: return false
+        val salt = p.getString("${prefix}_salt", null) ?: return false
+        val expected = p.getString("${prefix}_hash", null) ?: return false
         return constantTimeEquals(expected, sha256(salt + ":" + code))
     }
+
+    // -- Admin-locked apps -----------------------------------------------------
+    // Apps the admin locked per-app: hidden from home, drawer, search,
+    // pickers and widget lists. Keys are "serial/pkg/cls".
+
+    fun lockedApps(context: Context): Set<String> = prefs(context).getStringSet("locked_apps", emptySet()).orEmpty()
+    fun setLockedApps(context: Context, apps: Set<String>) =
+        prefs(context).edit().putStringSet("locked_apps", apps).apply()
+    fun lockApp(context: Context, key: String) = setLockedApps(context, lockedApps(context) + key)
+    fun unlockApp(context: Context, key: String) = setLockedApps(context, lockedApps(context) - key)
+    fun isAppLocked(context: Context, key: String): Boolean = key in lockedApps(context)
+    fun lockedPackages(context: Context): Set<String> =
+        lockedApps(context).mapNotNull { it.split('/').getOrNull(1) }.toSet()
+
+    // -- App limits ------------------------------------------------------------
+    // Per-app time rules enforced by the launcher and the accessibility
+    // service. type: SCHEDULE (days + window), DAILY / WEEKLY (minutes),
+    // BEDTIME (night window). See AppLimits.isBlocked.
+
+    data class AppLimit(
+        val id: String,
+        val appKey: String,
+        val packageName: String,
+        val label: String,
+        val type: String,
+        val days: Set<Int> = emptySet(),
+        val startMinuteOfDay: Int = 0,
+        val endMinuteOfDay: Int = 0,
+        val minutes: Int = 0,
+        val notifyOnBlock: Boolean = false
+    )
+
+    fun appLimits(context: Context): List<AppLimit> {
+        val raw = prefs(context).getString("app_limits", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val daysArr = o.optJSONArray("days") ?: JSONArray()
+                AppLimit(
+                    id = o.optString("id"),
+                    appKey = o.optString("appKey"),
+                    packageName = o.optString("pkg"),
+                    label = o.optString("label"),
+                    type = o.optString("type"),
+                    days = (0 until daysArr.length()).map { daysArr.getInt(it) }.toSet(),
+                    startMinuteOfDay = o.optInt("startMin"),
+                    endMinuteOfDay = o.optInt("endMin"),
+                    minutes = o.optInt("minutes"),
+                    notifyOnBlock = o.optBoolean("notify")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAppLimits(context: Context, limits: List<AppLimit>) {
+        val arr = JSONArray()
+        limits.forEach { l ->
+            arr.put(JSONObject()
+                .put("id", l.id).put("appKey", l.appKey).put("pkg", l.packageName).put("label", l.label)
+                .put("type", l.type)
+                .put("days", JSONArray(l.days.toList()))
+                .put("startMin", l.startMinuteOfDay).put("endMin", l.endMinuteOfDay)
+                .put("minutes", l.minutes).put("notify", l.notifyOnBlock))
+        }
+        prefs(context).edit().putString("app_limits", arr.toString()).apply()
+    }
+
+    fun addAppLimit(context: Context, limit: AppLimit) = saveAppLimits(context, appLimits(context) + limit)
+    fun removeAppLimit(context: Context, id: String) = saveAppLimits(context, appLimits(context).filterNot { it.id == id })
+
+    // -- Drawer wallpaper --------------------------------------------------------
+    // The drawer sheet's own wallpaper image (set alongside home/lock).
+
+    fun drawerWallpaperFile(context: Context): File = File(context.filesDir, "drawer_wallpaper.jpg")
+
+    fun setDrawerWallpaper(context: Context, bitmap: android.graphics.Bitmap): Boolean = runCatching {
+        val file = drawerWallpaperFile(context)
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        true
+    }.getOrDefault(false)
+
+    fun clearDrawerWallpaper(context: Context) { drawerWallpaperFile(context).delete() }
 
     fun safeAllowedApps(context: Context): Set<String> = prefs(context).getStringSet("safe_allowed", emptySet()).orEmpty()
     fun setSafeAllowedApps(context: Context, apps: Set<String>) =

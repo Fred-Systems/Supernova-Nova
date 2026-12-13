@@ -94,7 +94,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_tab_settings"
+                android:src="@drawable/ic_padlock"
                 app:tint="@android:color/white" />
 
             <TextView
@@ -103,7 +103,7 @@
                 android:layout_marginTop="@dimen/space_sm"
                 android:shadowColor="#80000000"
                 android:shadowRadius="6"
-                android:text="@string/home_action_settings"
+                android:text="@string/locked_apps"
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/text_body" />
         </LinearLayout>

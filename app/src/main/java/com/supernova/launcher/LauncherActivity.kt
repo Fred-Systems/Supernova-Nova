@@ -1153,6 +1153,47 @@ class LauncherActivity :
         binding.cornerSafeButton.visibility = if (prefs.showCornerButtons) View.VISIBLE else View.GONE
     }
 
+    // Hardware keyboards and T9 keypads: typing on the home screen goes
+    // straight into search (digits dial/search on keypad phones, letters
+    // on QWERTY). D-pad first press focuses the first home icon, then the
+    // framework moves focus tile to tile.
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        val dpad = keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP ||
+            keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN ||
+            keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT ||
+            keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ||
+            keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+        if (dpad) focusFirstHomeIconIfNone()
+        val ch = event?.unicodeChar ?: 0
+        if (ch > ' '.code && event?.action != android.view.KeyEvent.ACTION_UP) {
+            val focus = currentFocus
+            val overlaysOpen = (::drawer.isInitialized && drawer.isExpanded) ||
+                (::search.isInitialized && search.isOpen) ||
+                (::feed.isInitialized && feed.isOpen) ||
+                (::editMode.isInitialized && editMode.isOpen)
+            if (!overlaysOpen && focus !is android.widget.EditText) {
+                drawer.typeAhead(ch.toChar().toString())
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    private fun focusFirstHomeIconIfNone() {
+        if (!::binding.isInitialized) return
+        val current = currentFocus
+        if (current != null && current !== binding.root) return
+        fun find(view: View): View? {
+            if (view is com.supernova.launcher.ui.IconTileLayout && view.isShown) return view
+            if (view is ViewGroup) {
+                for (child in view.children) find(child)?.let { return it }
+            }
+            return null
+        }
+        find(binding.workspacePager)?.requestFocus()
+            ?: find(binding.dockBar)?.requestFocus()
+    }
+
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized) refreshCornerButtons(viewModel.state.value.prefs)
@@ -3275,6 +3316,23 @@ class LauncherActivity :
     }
 
     private fun launchApp(app: LaunchableApp, anchor: View? = null) {
+        // Nova guards: admin-locked apps never open, and neither do apps
+        // past their limits (focus schedule, daily/weekly allowance, bedtime).
+        val appKey = viewModel.hiddenKey(app)
+        if (com.supernova.launcher.features.FeatureStore.isAppLocked(this, appKey)) {
+            Toast.makeText(this, R.string.app_locked_by_admin, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val limit = com.supernova.launcher.features.AppLimits.blockingNow(this, appKey, app.packageName)
+        if (limit != null) {
+            Toast.makeText(
+                this,
+                getString(R.string.app_has_limits) + ": " +
+                    com.supernova.launcher.features.AppLimits.describe(limit),
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
         launchWithAnimation(anchor) { bounds, options ->
             runLogged("launch app") {
                 viewModel.appCatalog().launchFollowing(app, bounds, options)
@@ -3767,6 +3825,7 @@ class LauncherActivity :
         menu.addRow(getString(R.string.app_info), R.drawable.ic_menu_info, MenuPlace.APP_INFO) {
             viewModel.appCatalog().openAppInfo(app.packageName, app.className, app.userSerial)
         }
+        addNovaAppLockRows(menu, app)
         if (PopupExtraRow.UNINSTALL in extras) {
             val catalog = viewModel.appCatalog()
             val system = SystemApps.isSystem(this, app.packageName, catalog.userForSerial(app.userSerial)) == true
@@ -4052,6 +4111,9 @@ class LauncherActivity :
                     menu.addRow(getString(R.string.app_info), R.drawable.ic_menu_info, MenuPlace.APP_INFO) {
                         viewModel.appCatalog().openAppInfo(pkg, item.className, item.userSerial)
                     }
+                }
+                if (item.itemType == ItemType.APP && !locked) {
+                    item.toLaunchableApp()?.let { app -> addNovaAppLockRows(menu, app) }
                 }
                 menu.addRow(getString(R.string.edit), R.drawable.ic_menu_edit) {
                     showItemEditSheet(item, allowSwipe = !locked)
@@ -5493,20 +5555,158 @@ class LauncherActivity :
         return prefs.searchWindowMode == com.supernova.launcher.data.SearchWindowMode.WINDOW || !drawerTypable
     }
 
-    // Wallpapers: the installed wallpaper apps, or an image from any folder.
+    // Nova popup rows for an app: admin Lock (asks for the admin code the
+    // first time) and App limits (the limits screen for this app).
+    private fun addNovaAppLockRows(menu: SupernovaPopupMenu, app: LaunchableApp) {
+        if (!com.supernova.launcher.features.FeatureStore.isAppLocked(
+                this, viewModel.hiddenKey(app)
+            )
+        ) {
+            menu.addRow(getString(R.string.popup_row_lock_app), R.drawable.ic_padlock) {
+                promptLockApp(app)
+            }
+        }
+        menu.addRow(getString(R.string.popup_row_app_limits), R.drawable.ic_menu_limits) {
+            startActivity(
+                Intent(this, com.supernova.launcher.features.AppLimitsActivity::class.java)
+                    .putExtra(com.supernova.launcher.features.AppLimitsActivity.EXTRA_APP_KEY, viewModel.hiddenKey(app))
+                    .putExtra(com.supernova.launcher.features.AppLimitsActivity.EXTRA_PACKAGE, app.packageName)
+                    .putExtra(com.supernova.launcher.features.AppLimitsActivity.EXTRA_LABEL, app.label)
+            )
+        }
+    }
+
+    // Locking an app hides it from everything. The first lock asks the
+    // admin to create and confirm the admin code; later locks just ask
+    // for it. The code opens the Locked apps area (edit-mode chip).
+    private fun promptLockApp(app: LaunchableApp) {
+        val key = viewModel.hiddenKey(app)
+        fun doLock() {
+            com.supernova.launcher.features.FeatureStore.lockApp(this, key)
+            viewModel.refreshNovaFilters()
+            Toast.makeText(this, "${app.label} — ${getString(R.string.app_locked_by_admin)}", Toast.LENGTH_LONG).show()
+        }
+        fun codeField(hint: String) = com.supernova.launcher.features.NovaUi.input(this, hint).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        if (!com.supernova.launcher.features.FeatureStore.adminHasCode(this)) {
+            val column = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+            }
+            val first = codeField(getString(R.string.admin_code_create))
+            val confirm = codeField(getString(R.string.admin_code_enter) + " again")
+            column.addView(first); column.addView(confirm)
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.admin_code_title)
+                .setView(column)
+                .setPositiveButton(R.string.lock_app_now) { _, _ ->
+                    val a = first.text?.toString().orEmpty()
+                    val b = confirm.text?.toString().orEmpty()
+                    when {
+                        a.length < 4 -> Toast.makeText(
+                            this, "Use at least 4 characters.", Toast.LENGTH_LONG
+                        ).show()
+                        a != b -> Toast.makeText(this, "Codes do not match.", Toast.LENGTH_LONG).show()
+                        else -> {
+                            com.supernova.launcher.features.FeatureStore.setAdminCode(this, a)
+                            doLock()
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .showTracked()
+        } else {
+            val field = codeField(getString(R.string.admin_code_enter))
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.admin_code_title)
+                .setView(field)
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    if (com.supernova.launcher.features.FeatureStore.checkAdminCode(
+                            this, field.text?.toString().orEmpty()
+                        )
+                    ) {
+                        doLock()
+                    } else {
+                        Toast.makeText(this, "That code is not right.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .showTracked()
+        }
+    }
+
+    // Wallpapers: the installed wallpaper apps, an image from any folder,
+    // an AI generated image, or a weather-matched wallpaper (still or
+    // animated). Not offered while Safe Mode is locked.
     private fun showWallpaperSources() {
-        val sources = arrayOf(getString(R.string.wallpaper_apps), getString(R.string.wallpaper_from_files))
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) {
+            Toast.makeText(this, "Wallpaper is not available in Safe Mode.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val sources = arrayOf(
+            getString(R.string.wallpaper_apps),
+            getString(R.string.wallpaper_from_files),
+            getString(R.string.wallpaper_ai_generated),
+            getString(R.string.wallpaper_weather_static),
+            getString(R.string.wallpaper_weather_animated)
+        )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.home_action_wallpaper)
             .setItems(sources) { _, which ->
-                if (which == 0) {
-                    runLogged("open wallpaper picker") { startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
-                } else {
-                    runLogged("open wallpaper file picker") { pickWallpaperFileLauncher.launch(arrayOf("image/*")) }
-                        .onFailure { Toast.makeText(this, R.string.launch_failed, Toast.LENGTH_SHORT).show() }
+                when (which) {
+                    0 -> runLogged("open wallpaper picker") {
+                        startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+                    }
+                    1 -> runLogged("open wallpaper file picker") {
+                        pickWallpaperFileLauncher.launch(arrayOf("image/*"))
+                    }.onFailure { Toast.makeText(this, R.string.launch_failed, Toast.LENGTH_SHORT).show() }
+                    2 -> startActivity(
+                        Intent(this, com.supernova.launcher.features.AiImageActivity::class.java)
+                    )
+                    3 -> lifecycleScope.launch {
+                        val result = com.supernova.launcher.features.DynamicWallpaper
+                            .applyForNow(this@LauncherActivity)
+                        Toast.makeText(
+                            this@LauncherActivity,
+                            result.getOrElse { "Could not apply: ${it.message ?: ""}" },
+                            Toast.LENGTH_LONG
+                        ).show()
+                        if (result.isSuccess) {
+                            com.supernova.launcher.features.FeatureStore.setDynamicLastDay(
+                                this@LauncherActivity,
+                                com.supernova.launcher.features.GeoWeather.todayKey()
+                            )
+                        }
+                    }
+                    else -> applyAnimatedWeatherWallpaper()
                 }
             }
             .showTracked()
+    }
+
+    private fun applyAnimatedWeatherWallpaper() {
+        viewModel.set(
+            com.supernova.launcher.data.Pref.animatedWallpaper, true
+        )
+        val ok = try {
+            startActivity(
+                Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                    android.content.ComponentName(
+                        this, com.supernova.launcher.features.WeatherLiveWallpaperService::class.java
+                    )
+                )
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+        Toast.makeText(
+            this,
+            if (ok) "Animated weather wallpaper on." else "Could not start the animated wallpaper.",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     // The picked image opens in Supernova's own crop screen, which asks
@@ -5825,6 +6025,9 @@ class LauncherActivity :
                 override fun openWallpapers() = showWallpaperSources()
                 override fun openSettings() {
                     startActivity(Intent(this@LauncherActivity, SettingsActivity::class.java))
+                }
+                override fun openLockedApps() {
+                    startActivity(Intent(this@LauncherActivity, com.supernova.launcher.features.LockedAppsActivity::class.java))
                 }
                 override fun pickWidget(info: AppWidgetProviderInfo) = widgets.onWidgetPicked(info)
                 override fun dragWidget(info: AppWidgetProviderInfo, preview: View): Boolean =

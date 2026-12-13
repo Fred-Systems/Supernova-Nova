@@ -1,5 +1,12 @@
 # Supernova Nova
 
+> v0.4.1 adds: per-app admin lock (Locked apps, kashris message), app limits
+> (focus schedules, daily/weekly, bedtime), an animated live weather wallpaper,
+> builtin widgets first in the picker with previews, a default clock/weather/
+> zmanim/event home widget, category tabs auto-sorted by default, an agent that
+> can customize the launcher itself, T9 + home typing + D-pad navigation,
+> Safe Mode filtering the home screen, and swipe-down opening the feed.
+
 This fork starts from Supernova v0.3.5 (AGPL-3.0, see LICENSE) and adds a
 Nova layer on top of the same launcher. Everything below is in
 `Settings > Nova` unless noted, and all of it follows the launcher's own

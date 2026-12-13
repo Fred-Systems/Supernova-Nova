@@ -1,0 +1,154 @@
+package com.supernova.launcher.features
+
+import android.content.Intent
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.supernova.launcher.SupernovaApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// The Apps list inside Phone Settings: only apps that are not hidden, not
+// admin-locked, and (in Safe Mode) allowed inside. Long-press an app for
+// its App settings page — the full system Apps screen is never opened,
+// so hidden apps cannot be discovered through it.
+class PhoneAppsActivity : AppCompatActivity() {
+
+    private data class Row(val label: String, val pkg: String, val cls: String, val key: String, val icon: Drawable?)
+
+    private lateinit var listColumn: LinearLayout
+    private var allRows: List<Row> = emptyList()
+    private val filter = android.widget.EditText(this)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = NovaUi.root(this)
+        root.addView(NovaUi.title(this, "Apps"))
+        root.addView(NovaUi.body(this, "Visible apps only. Long-press an app for its settings."))
+        filter.hint = "Search apps..."
+        filter.setSingleLine(true)
+        filter.setTextColor(NovaUi.primaryText(this))
+        filter.setBackgroundResource(com.supernova.launcher.R.drawable.bg_search_card)
+        filter.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 10), NovaUi.dp(this, 14), NovaUi.dp(this, 10))
+        filter.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = fillList(s?.toString().orEmpty())
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        root.addView(filter)
+        listColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            addView(listColumn)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        root.addView(scroll)
+        setContentView(root)
+        load()
+    }
+
+    private fun load() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val prefs = runCatching { (application as SupernovaApp).graph.preferences.snapshot() }.getOrNull()
+            val hidden = prefs?.hiddenApps.orEmpty()
+            val locked = FeatureStore.lockedApps(this@PhoneAppsActivity)
+            val safeLocked = FeatureStore.safeLocked(this@PhoneAppsActivity)
+            val allowed = if (safeLocked) FeatureStore.safeAllowedApps(this@PhoneAppsActivity) else emptySet()
+            val pm = packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val rows = pm.queryIntentActivities(intent, 0)
+                .mapNotNull { resolve ->
+                    val info = resolve.activityInfo
+                    val key = "0/${info.packageName}/${info.name}"
+                    if (key in hidden || key in locked) return@mapNotNull null
+                    if (safeLocked && key !in allowed) return@mapNotNull null
+                    Row(
+                        label = resolve.loadLabel(pm).toString(),
+                        pkg = info.packageName,
+                        cls = info.name,
+                        key = key,
+                        icon = runCatching { resolve.loadIcon(pm) }.getOrNull()
+                    )
+                }
+                .distinctBy { it.key }
+                .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
+            withContext(Dispatchers.Main) {
+                allRows = rows
+                fillList(filter.text.toString())
+            }
+        }
+    }
+
+    private fun fillList(query: String) {
+        if (!::listColumn.isInitialized) return
+        listColumn.removeAllViews()
+        val q = query.trim().lowercase()
+        val shown = if (q.isEmpty()) allRows else allRows.filter { it.label.lowercase().contains(q) }
+        if (shown.isEmpty()) {
+            listColumn.addView(NovaUi.body(this, "No apps match."))
+            return
+        }
+        shown.forEach { row ->
+            val line = NovaUi.row(this)
+            val iconView = ImageView(this).apply {
+                setImageDrawable(row.icon)
+                layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this@PhoneAppsActivity, 36), NovaUi.dp(this@PhoneAppsActivity, 36))
+            }
+            line.addView(iconView)
+            line.addView(NovaUi.body(this, row.label, 15f, NovaUi.primaryText(this)),
+                LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = NovaUi.dp(this@PhoneAppsActivity, 10)
+                })
+            line.setPadding(0, NovaUi.dp(this, 6), 0, NovaUi.dp(this, 6))
+            line.setOnClickListener { openApp(row) }
+            line.setOnLongClickListener {
+                showAppMenu(row)
+                true
+            }
+            listColumn.addView(line)
+        }
+    }
+
+    private fun showAppMenu(row: Row) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(row.label)
+            .setItems(arrayOf("App settings", "Open app", "App limits")) { _, which ->
+                when (which) {
+                    0 -> openAppSettings(row.pkg)
+                    1 -> openApp(row)
+                    else -> startActivity(
+                        Intent(this, AppLimitsActivity::class.java)
+                            .putExtra(AppLimitsActivity.EXTRA_APP_KEY, row.key)
+                            .putExtra(AppLimitsActivity.EXTRA_PACKAGE, row.pkg)
+                            .putExtra(AppLimitsActivity.EXTRA_LABEL, row.label)
+                    )
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun openAppSettings(pkg: String) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.parse("package:$pkg"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(intent) }
+    }
+
+    private fun openApp(row: Row) {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setComponent(android.content.ComponentName(row.pkg, row.cls))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(intent) }
+    }
+}

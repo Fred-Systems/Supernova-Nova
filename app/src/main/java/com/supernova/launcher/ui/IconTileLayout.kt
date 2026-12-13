@@ -26,6 +26,24 @@ class IconTileLayout @JvmOverloads constructor(
     // scroll takes the touch. It gets the card's views ready (FolderParts).
     var onTouched: ((down: Boolean) -> Unit)? = null
 
+    init {
+        // D-pad / keyboard navigation: tiles take focus (never from touch)
+        // and grow a little when focused, so a keypad or remote user can
+        // move across the home screen and folders.
+        isFocusable = true
+        isFocusableInTouchMode = false
+    }
+
+    override fun onFocusChanged(
+        gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?
+    ) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        animate().scaleX(if (gainFocus) 1.12f else 1f)
+            .scaleY(if (gainFocus) 1.12f else 1f)
+            .setDuration(120)
+            .start()
+    }
+
     // The click stays View's own.
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {

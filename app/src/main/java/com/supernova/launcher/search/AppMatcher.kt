@@ -34,7 +34,14 @@ object AppMatcher {
             labels(item).mapNotNull { match(it, query)?.tier }.minOrNull()?.let { item to it }
         }
         val exact = found.filter { it.second < TIER_TYPO }
-        return (exact.ifEmpty { found }).map { it.first }
+        val normal = (exact.ifEmpty { found }).map { it.first }
+        if (normal.isNotEmpty()) return normal
+        // T9 keypad phones: a digit-only query matches the letters those
+        // keys carry (8388464-style), behind every real matcher above.
+        if (T9Matcher.isT9Query(query)) {
+            return items.filter { item -> labels(item).any { T9Matcher.matches(it, query) } }
+        }
+        return normal
     }
 
     fun match(label: String, query: String): Match? {

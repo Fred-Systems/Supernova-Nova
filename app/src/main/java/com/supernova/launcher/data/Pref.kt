@@ -385,6 +385,7 @@ object Pref {
     val usageStatsAsked = bool("usage_stats_asked")
     val searchSms = bool("search_sms")
     val searchFiles = bool("search_files")
+    val animatedWallpaper = bool("animated_wallpaper")
     val searchT9 = bool("search_t9")
     val searchAskAi = bool("search_ask_ai")
 

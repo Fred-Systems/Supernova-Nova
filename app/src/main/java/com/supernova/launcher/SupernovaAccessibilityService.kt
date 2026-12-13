@@ -42,7 +42,39 @@ class SupernovaAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    // App limits (Nova): when a limited app comes to the front outside its
+    // allowance, return home right away. Checked on package changes only,
+    // with notifications rate-limited per package.
+    private var limitLastPackage: String? = null
+    private var limitLastNotifyAt = 0L
+    private val limitNotifiedAt = HashMap<String, Long>()
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null) return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        ) return
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName || pkg == "com.android.systemui") return
+        if (pkg == limitLastPackage) return
+        limitLastPackage = pkg
+        val now = System.currentTimeMillis()
+        if (now - limitLastNotifyAt < 800) return
+        limitLastNotifyAt = now
+        val limit = runCatching {
+            com.supernova.launcher.features.AppLimits.blockingNow(this, "", pkg)
+        }.getOrNull() ?: return
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        if (limit.notifyOnBlock) {
+            val last = limitNotifiedAt[pkg] ?: 0L
+            if (now - last > 10 * 60_000L) {
+                limitNotifiedAt[pkg] = now
+                com.supernova.launcher.features.FeatureStore.notifyAi(
+                    this, limit.label, "This app has limits right now."
+                )
+            }
+        }
+    }
 
     override fun onInterrupt() = Unit
 

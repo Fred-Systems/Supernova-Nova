@@ -149,6 +149,8 @@ object WidgetPickerGroups {
         val providers = AppWidgetManager.getInstance(context)
             .getInstalledProvidersForProfile(me)
             .filter(WidgetFeatures::listable)
+            // Our own widgets ride in the launcher group at the top.
+            .filter { it.provider.packageName != context.packageName }
             .filter { allowed(it.provider.packageName) }
             .filter { filterPackage == null || it.provider.packageName == filterPackage }
             .filter { filter == null || filter(it) }
@@ -276,8 +278,34 @@ object WidgetPickerGroups {
         )
     }.sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
 
-    // The launcher's own row, listed first: every launcher action plus the Activities picker, as shortcuts.
-    fun launcherGroup(context: Context, icons: WidgetPickerIcons): WidgetPickerGroup {
+    // The launcher's own row, listed first: Supernova Nova's built-in
+    // widgets (with previews) ahead of everything else, then every
+    // launcher action plus the Activities picker, as shortcuts.
+    fun launcherGroup(
+        context: Context,
+        icons: WidgetPickerIcons,
+        cellWidthPx: Int = 320,
+        cellHeightPx: Int = 320,
+        cols: Int = 4,
+        rows: Int = 6
+    ): WidgetPickerGroup {
+        val ownInfos = runCatching {
+            AppWidgetManager.getInstance(context)
+                .getInstalledProvidersForProfile(Process.myUserHandle())
+                .filter { it.provider.packageName == context.packageName }
+                .filter(WidgetFeatures::listable)
+        }.getOrDefault(emptyList())
+        // The Nova home clock leads, then the rest by label.
+        val orderedInfos = ownInfos.sortedWith(
+            compareBy<AppWidgetProviderInfo> {
+                when (it.provider.className.substringAfterLast('.')) {
+                    "NovaHomeWidgetProvider" -> 0
+                    else -> 1
+                }
+            }.then(com.supernova.launcher.data.LabelOrder.by {
+                runCatching { it.loadLabel(context.packageManager).toString() }.getOrDefault("")
+            })
+        )
         val renderTile = icons.render
         val launcherApps = context.getSystemService(LauncherApps::class.java)
         val hasPrivateSpace = launcherApps != null && runCatching {
@@ -293,7 +321,7 @@ object WidgetPickerGroups {
             key = context.packageName,
             label = context.getString(R.string.app_name),
             icon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile),
-            widgetCount = 0,
+            widgetCount = orderedInfos.size,
             shortcutCount = offered.size + 1,
         ) {
             val actions = offered.map { action ->
@@ -310,7 +338,13 @@ object WidgetPickerGroups {
                 icon = context.getDrawable(R.drawable.ic_action_drawer)?.let(renderTile),
                 target = ShortcutTarget.Activities
             )
-            WidgetPickerContents(emptyList(), actions + activities)
+            val grid = CellGrid(cellWidthPx, cellHeightPx, cols, rows)
+            val appLabel = context.getString(R.string.app_name)
+            val appIcon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile)
+            WidgetPickerContents(
+                widgetEntries(context, orderedInfos, appLabel, appIcon, grid),
+                actions + activities
+            )
         }
     }
 }

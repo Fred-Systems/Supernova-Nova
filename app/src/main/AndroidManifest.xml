@@ -310,7 +310,7 @@
             android:name=".features.AiLauncherAlias"
             android:targetActivity=".features.AiActivity"
             android:exported="true"
-            android:icon="@drawable/ic_nova_ai"
+            android:icon="@mipmap/ic_nova_ai"
             android:label="Nova AI">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -329,7 +329,7 @@
             android:name=".features.SafeLauncherAlias"
             android:targetActivity=".features.SafeModeActivity"
             android:exported="true"
-            android:icon="@drawable/ic_nova_safe"
+            android:icon="@mipmap/ic_nova_safe"
             android:label="Safe Mode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -374,6 +374,38 @@
             android:label="Updates"
             android:launchMode="singleTop" />
 
+        <activity
+            android:name=".features.LockedAppsActivity"
+            android:exported="false"
+            android:label="Locked apps"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".features.AppLimitsActivity"
+            android:exported="false"
+            android:label="App limits"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".features.PhoneAppsActivity"
+            android:exported="false"
+            android:label="Apps"
+            android:launchMode="singleTop" />
+
+        <!-- Animated weather wallpaper (live service). -->
+        <service
+            android:name=".features.WeatherLiveWallpaperService"
+            android:exported="true"
+            android:label="@string/nova_animated_wallpaper"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WALLPAPER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper_weather" />
+        </service>
+
         <!-- Built-in widgets: the status bar as a widget, Zmanim and weather. -->
         <receiver
             android:name=".features.StatusBarWidgetProvider"
@@ -412,6 +444,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_weather_info" />
+        </receiver>
+
+        <receiver
+            android:name=".features.NovaHomeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_novahome_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.supernova.launcher.features.NOVAHOME_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_novahome_info" />
         </receiver>
 
         <!-- Scheduled AI tasks (timed and daily). -->

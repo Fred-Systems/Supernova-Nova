@@ -1,0 +1,112 @@
+package com.supernova.launcher.features
+
+import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.CalendarContract
+import android.widget.RemoteViews
+import com.supernova.launcher.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// The default first-page widget: analog + digital clock, the weather,
+// the next zman, and the next calendar event. Tap refreshes.
+class NovaHomeWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val weather = GeoWeather.weather(context).getOrNull()
+                val loc = GeoWeather.lastLocation(context)
+                val now = Date()
+                val nextZman = loc?.let {
+                    val z = GeoWeather.zmanim(it.lat, it.lon)
+                    listOf(
+                        "Sunrise" to z.sunrise, "Shema" to z.shemaLatest,
+                        "Chatzos" to z.chatzos, "Mincha Gedola" to z.minchaGedola,
+                        "Sunset" to z.sunset, "Tzeis" to z.tzeis
+                    ).firstOrNull { (_, t) -> t.after(now) }
+                }
+                val nextEvent = nextCalendarEvent(context)
+                ids.forEach { id ->
+                    val views = RemoteViews(context.packageName, R.layout.widget_novahome)
+                    views.setTextViewText(
+                        R.id.widget_novahome_weather,
+                        weather?.let {
+                            "${it.label} · ${"%.0f".format(it.tempC)}°C (${"%.0f".format(it.tempF)}°F)"
+                        } ?: "Weather needs Location"
+                    )
+                    views.setTextViewText(
+                        R.id.widget_novahome_zman,
+                        nextZman?.let { (name, time) ->
+                            "$name ${GeoWeather.formatTime(time)}"
+                        } ?: "Zmanim need Location"
+                    )
+                    views.setTextViewText(
+                        R.id.widget_novahome_event,
+                        nextEvent ?: "Next event: allow Calendar to show it"
+                    )
+                    views.setOnClickPendingIntent(
+                        R.id.widget_novahome_root,
+                        refreshIntent(context)
+                    )
+                    manager.updateAppWidget(id, views)
+                }
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == REFRESH) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, NovaHomeWidgetProvider::class.java))
+            if (ids.isNotEmpty()) onUpdate(context, manager, ids)
+        }
+    }
+
+    private fun refreshIntent(context: Context): android.app.PendingIntent {
+        val intent = Intent(context, NovaHomeWidgetProvider::class.java).setAction(REFRESH)
+        return android.app.PendingIntent.getBroadcast(
+            context, javaClass.name.hashCode(), intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun nextCalendarEvent(context: Context): String? {
+        if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return null
+        val now = System.currentTimeMillis()
+        return runCatching {
+            context.contentResolver.query(
+                CalendarContract.Events.CONTENT_URI,
+                arrayOf(CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART),
+                "${CalendarContract.Events.DTSTART} >= ?",
+                arrayOf(now.toString()),
+                "${CalendarContract.Events.DTSTART} ASC"
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val title = cursor.getString(0).orEmpty()
+                    val begin = cursor.getLong(1)
+                    val whenText = SimpleDateFormat("EEE h:mm a", Locale.getDefault()).format(Date(begin))
+                    "$title · $whenText"
+                } else null
+            }
+        }.getOrNull()
+    }
+
+    companion object {
+        const val REFRESH = "com.supernova.launcher.features.NOVAHOME_REFRESH"
+    }
+}

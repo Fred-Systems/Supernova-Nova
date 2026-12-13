@@ -31,6 +31,7 @@ import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.supernova.launcher.R
 import com.supernova.launcher.SupernovaAccessibilityService
 import com.supernova.launcher.SupernovaApp
@@ -68,21 +69,24 @@ class AiActivity : AppCompatActivity() {
     private lateinit var agentToggle: TextView
 
     private val recorder = ScreenRecorder()
-    private val projectionLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val manager = getSystemService(MediaProjectionManager::class.java)
-            val projection = manager.getMediaProjection(result.resultCode, result.data!!)
-            val ok = projection != null && recorder.start(this, projection)
-            toast(if (ok) "Recording screen. Tap Record again to stop and save." else "Recording could not start.")
-        } else {
-            toast("Screen recording cancelled.")
-        }
-    }
+    // Registered in onCreate (not a field initializer) so the registry is
+    // always ready before any callback can fire.
+    private lateinit var projectionLauncher: androidx.activity.result.ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        projectionLauncher = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+                val manager = getSystemService(MediaProjectionManager::class.java)
+                val projection = manager.getMediaProjection(result.resultCode, result.data!!)
+                val ok = projection != null && recorder.start(this, projection)
+                toast(if (ok) "Recording screen. Tap Record again to stop and save." else "Recording could not start.")
+            } else {
+                toast("Screen recording cancelled.")
+            }
+        }
         chatId = intent.getStringExtra(EXTRA_CHAT_ID) ?: FeatureStore.MAIN_ID
         // Background replies arrive as notifications; ask once.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -94,11 +98,18 @@ class AiActivity : AppCompatActivity() {
         buildUi()
         FeatureStore.ensureChannel(this)
         lifecycleScope.launch {
-            AiEngine.busy.collect { avatar.working = it }
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                AiEngine.busy.collect { if (::avatar.isInitialized) avatar.working = it }
+            }
         }
         val ask = intent.getStringExtra(EXTRA_ASK)?.trim().orEmpty()
         if (FeatureStore.aiName(this).isBlank()) {
-            showNameSetup()
+            // Never let the first-run naming dialog take the screen down:
+            // fall back to the default name and carry on.
+            runCatching { showNameSetup() }.onFailure {
+                FeatureStore.setAiName(this, "Nova")
+                refreshHeader()
+            }
             if (ask.isNotBlank()) input.setText(ask)
         } else if (ask.isNotBlank()) {
             input.setText(ask)

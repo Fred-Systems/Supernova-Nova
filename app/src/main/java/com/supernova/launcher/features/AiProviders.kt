@@ -189,15 +189,56 @@ object AiClient {
     }
 
     // Free image generation: Pollinations, no key, no sign-up.
-    fun imageUrl(prompt: String, width: Int = 1080, height: Int = 1920, seed: Int = (0..999999).random()): String {
+    fun imageUrl(
+        prompt: String, width: Int = 1080, height: Int = 1920,
+        seed: Int = (0..999999).random(), model: String = "flux"
+    ): String {
         val encoded = URLEncoder.encode(prompt.trim(), "UTF-8").replace("+", "%20")
         return "https://image.pollinations.ai/prompt/$encoded" +
-            "?width=$width&height=$height&seed=$seed&nologo=true&model=flux"
+            "?width=$width&height=$height&seed=$seed&nologo=true&model=$model"
+    }
+
+    private fun genImageUrl(prompt: String, seed: Int): String {
+        val encoded = URLEncoder.encode(prompt.trim(), "UTF-8").replace("+", "%20")
+        return "https://gen.pollinations.ai/image/$encoded" +
+            "?width=1080&height=1920&seed=$seed&model=flux&nologo=true"
     }
 
     suspend fun fetchBytes(url: String): Result<ByteArray> = withContext(Dispatchers.IO) {
         runCatching { httpBytes(url) }
     }
+
+    // The free image service answers 503 (busy) and 402 (allowance) in
+    // turns, so generation walks a small chain — fresh seeds, the turbo
+    // model, then the gen endpoint — with pauses between attempts.
+    suspend fun fetchImageBytes(prompt: String, onStatus: (String) -> Unit = {}): Result<ByteArray> {
+        val attempts = listOf(
+            "the standard model" to imageUrl(prompt),
+            "a fresh seed" to imageUrl(prompt),
+            "the turbo model" to imageUrl(prompt, model = "turbo"),
+            "the alternate endpoint" to genImageUrl(prompt, (0..999999).random()),
+            "the standard model again" to imageUrl(prompt)
+        )
+        var lastError: Throwable? = null
+        attempts.forEachIndexed { index, (label, url) ->
+            if (index > 0) {
+                onStatus("The free image service is busy — trying $label...")
+                kotlinx.coroutines.delay(3000)
+            }
+            val result = fetchBytes(url)
+            if (result.isSuccess) return result
+            lastError = result.exceptionOrNull()
+        }
+        return Result.failure(
+            IllegalStateException(
+                "The free image service stayed busy (HTTP ${httpCodeOf(lastError)}). " +
+                    "Wait a minute and generate again — it usually clears."
+            )
+        )
+    }
+
+    private fun httpCodeOf(error: Throwable?): String =
+        error?.message?.substringAfter("HTTP ", "")?.substringBefore(" ", "")?.take(3).orEmpty()
 
     // -- HTTP plumbing --------------------------------------------------------
 

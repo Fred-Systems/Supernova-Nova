@@ -6,6 +6,8 @@
     android:targetCellHeight="3"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_zmanim"
+    android:previewImage="@drawable/ic_widget_preview_zmanim"
+    android:previewLayout="@layout/widget_zmanim"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_zmanim_desc" />

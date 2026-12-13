@@ -82,6 +82,13 @@ object AgentEngine {
                 lastSay = say
                 onStep(StepUpdate("Step $step: $say", screenshotIfAny()))
                 when (action) {
+                    "launcher_create_category", "launcher_add_to_category",
+                    "launcher_remove_from_category", "launcher_delete_category",
+                    "launcher_auto_categorize", "launcher_create_folder",
+                    "launcher_add_home", "launcher_add_dock", "launcher_remove_home",
+                    "launcher_hide_app", "launcher_show_app", "launcher_set_setting" -> {
+                        lastSay = LauncherAgent.execute(app, action, arg, plan)
+                    }
                     "done" -> {
                         val summary = plan.optString("summary").ifBlank { say }
                         onStep(StepUpdate(summary, screenshotIfAny(), done = true, summary = summary))
@@ -141,8 +148,8 @@ object AgentEngine {
         val appName = FeatureStore.aiName(context).ifBlank { "Nova" }
         val system = """
             You are $appName running a phone-control agent. Reply with ONE JSON object only, no prose, no markdown:
-            {"action":"open_app|tap_text|tap_xy|type|swipe|back|home|call|message|wait|done","arg":"text for the action","x":0.5,"y":0.5,"text":"message body for message action","say":"short status for the user","summary":"final summary if done"}
-            Rules: open_app arg is the app name. tap_text arg is visible label text to tap. type arg is the text to type into the focused field. swipe arg is up/down/left/right. call arg is a phone number or contact name. message arg is a phone number or contact name and text is the message. done when the goal is fully achieved. Never use emojis.
+            {"action":"open_app|tap_text|tap_xy|type|swipe|back|home|call|message|wait|launcher_create_category|launcher_add_to_category|launcher_remove_from_category|launcher_delete_category|launcher_auto_categorize|launcher_create_folder|launcher_add_home|launcher_add_dock|launcher_remove_home|launcher_hide_app|launcher_show_app|launcher_set_setting|done","arg":"text for the action","x":0.5,"y":0.5,"text":"message body for message action","say":"short status for the user","summary":"final summary if done"}
+            Rules: open_app arg is the app name. tap_text arg is visible label text to tap. type arg is the text to type into the focused field. swipe arg is up/down/left/right. call arg is a phone number or contact name. message arg is a phone number or contact name and text is the message. Launcher customization: launcher_create_category arg is the category name. launcher_add_to_category / launcher_remove_from_category arg is "Category|App1,App2". launcher_delete_category arg is the category name. launcher_auto_categorize sorts every app into categories by what it is. launcher_create_folder arg is "FolderName|App1,App2" and puts that folder on the home screen. launcher_add_home arg is an app name. launcher_add_dock arg is "AppName" or "AppName|slot". launcher_remove_home arg is an app name. launcher_hide_app / launcher_show_app arg is an app name. launcher_set_setting arg is "key=value" with keys theme (dark/light/system), grid_cols, grid_rows, icon_scale, dock_count, drawer_columns, show_labels (true/false), accent_color, drawer_tab_content (label/icon/label_and_icon), icon_shape. done when the goal is fully achieved. Never use emojis.
         """.trimIndent()
         val prompt = buildString {
             append("Goal: ").append(goal).append("\n")

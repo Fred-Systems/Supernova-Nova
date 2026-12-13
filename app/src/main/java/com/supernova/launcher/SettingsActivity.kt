@@ -336,6 +336,15 @@ class SettingsActivity : AppCompatActivity() {
         }
 
     // Nova: SMS search permission; denial flips the toggle back off.
+    // Nova: media permissions for file search; denial flips the toggle off.
+    private val requestFilesPermission =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            if (results.values.none { it }) {
+                viewModel.set(Pref.searchFiles, false)
+                Toast.makeText(this, "File search needs media access.", Toast.LENGTH_LONG).show()
+            }
+        }
+
     private val requestSmsPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) {
@@ -694,7 +703,30 @@ class SettingsActivity : AppCompatActivity() {
                     requestSmsPermission.launch(android.Manifest.permission.READ_SMS)
                 }
             },
-            editAiFeedTopic = ::promptAiFeedTopic
+            editAiFeedTopic = ::promptAiFeedTopic,
+            onFilesSearchEnabled = {
+                val wanted = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    arrayOf(
+                        android.Manifest.permission.READ_MEDIA_IMAGES,
+                        android.Manifest.permission.READ_MEDIA_VIDEO,
+                        android.Manifest.permission.READ_MEDIA_AUDIO
+                    )
+                } else {
+                    arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                }
+                if (wanted.any {
+                        checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    }
+                ) {
+                    requestFilesPermission.launch(wanted)
+                }
+            },
+            openLockedApps = {
+                startActivity(Intent(this, com.supernova.launcher.features.LockedAppsActivity::class.java))
+            },
+            openAppLimits = {
+                startActivity(Intent(this, com.supernova.launcher.features.AppLimitsActivity::class.java))
+            }
         )
         sections = SettingsCatalogue.sections(context = this, viewModel = viewModel, actions = actions)
         styleSection = SettingsCatalogue.styleSection(context = this, viewModel = viewModel, actions = actions)
@@ -2794,7 +2826,8 @@ class SettingsActivity : AppCompatActivity() {
             R.string.settings_section_backup to (R.drawable.ic_settings_backup to R.string.section_backup_subtitle),
             R.string.about to (R.drawable.ic_settings_about to R.string.section_about_subtitle),
             R.string.labs to (R.drawable.ic_settings_labs to R.string.section_labs_subtitle),
-            R.string.permissions to (R.drawable.ic_settings_permissions to R.string.section_permissions_subtitle)
+            R.string.permissions to (R.drawable.ic_settings_permissions to R.string.section_permissions_subtitle),
+            R.string.nova_section to (R.drawable.ic_settings_features to R.string.section_features_subtitle)
         )
 
         private const val STATE_TAB = "settings_tab"

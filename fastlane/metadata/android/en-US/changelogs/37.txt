@@ -1,0 +1,16 @@
+Supernova Nova v0.4.1
+
+- Fixes: the AI screen and Usage statistics no longer crash on open.
+- Settings > Nova is now "Features", with icons on every row and by Fred-Systems credit.
+- Phone Settings no longer opens the full system Settings or Apps screens: Apps inside it lists only visible apps, and long-press opens that app's own settings page.
+- Per-app admin Lock from any app's long-press menu (first lock sets the admin code). Locked apps vanish from home, drawer, search and widgets. Reach them from the home screen's long-press Locked apps chip or Features.
+- Safe Mode now filters the home screen itself, and unlocking returns straight home. Search in Safe Mode shows only allowed apps (no web search rows).
+- Corner AI/Safe buttons now sit under the drawer, feed and search overlays instead of over them.
+- Image generation retries through busy/free endpoints instead of failing on 503/402.
+- Animated live weather wallpaper: smooth moving rain, snow, clouds and storms. The long-press Wallpaper chooser now also offers AI generated images and weather wallpapers, and setting a wallpaper asks with Home/Lock/Drawer checkboxes (all ticked to start).
+- Built-in widgets are offered first in the widget picker, with previews. The first home page starts with a clock (analog + digital), weather, next zman and next event widget, plus Nova AI and Safe Mode icons.
+- The drawer auto-sorts apps into category tabs (icon + name) by default, asked at setup; categories can be created, renamed, removed and rearranged any time.
+- The AI agent can now customize the launcher itself: create categories and folders, place apps on home/dock, hide apps, and change settings like the grid, icon size and theme.
+- Typing on the home screen (QWERTY or T9 keypad) opens search and types; T9 matching works in the drawer too. Full D-pad navigation across home icons, drawer and search results.
+- App limits: focus schedules, daily/weekly allowances and bedtime per app, enforced in the launcher and while apps are open, with optional per-limit notifications.
+- Swipe down now opens the feed by default (rebind in Gestures for notifications). Middle-of-the-road accessibility description now explains the agent.

@@ -116,7 +116,9 @@ data class GestureBinding(
 object GestureDefaults {
     val bindings: Map<Gesture, GestureBinding> = mapOf(
         Gesture.SWIPE_UP to GestureBinding(GestureAction.OPEN_DRAWER),
-        Gesture.SWIPE_DOWN to GestureBinding(GestureAction.EXPAND_NOTIFICATIONS),
+        // Swipe down opens the feed by default; rebind it to Expand
+        // notifications in Settings > Gestures if you prefer the shade.
+        Gesture.SWIPE_DOWN to GestureBinding(GestureAction.OPEN_FEED),
         Gesture.DOUBLE_TAP to GestureBinding(GestureAction.NONE),
         Gesture.PINCH_IN to GestureBinding(GestureAction.NONE),
         Gesture.PINCH_OUT to GestureBinding(GestureAction.NONE),

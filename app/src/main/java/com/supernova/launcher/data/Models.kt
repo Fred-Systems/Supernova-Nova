@@ -265,8 +265,9 @@ data class LauncherPrefs(
     // behind it); DrawerTabStyle names.
     val drawerTabStyle: DrawerTabStyle = DrawerTabStyle.CLASSIC,
     // What each tab shows (DrawerTabContent names), and where the tabs sit
-    // in their row (DrawerTabAlign names).
-    val drawerTabContent: DrawerTabContent = DrawerTabContent.LABEL,
+    // in their row (DrawerTabAlign names). Icon and name together by
+    // default, so categories read like the settings rows.
+    val drawerTabContent: DrawerTabContent = DrawerTabContent.LABEL_AND_ICON,
     val drawerTabAlign: DrawerTabAlign = DrawerTabAlign.START,
     // Isolate tabs: a sideways swipe on the list stays on the tab.
     val drawerTabsNoSwipe: Boolean = false,
@@ -645,10 +646,14 @@ data class LauncherPrefs(
     // Usage statistics (per app, per category, totals): asked once, on opt-in.
     val usageStatsOptIn: Boolean = false,
     val usageStatsAsked: Boolean = false,
-    // Smart search sources beyond apps: SMS threads and on-device files.
-    // Both need their runtime permissions, asked when the toggle goes on.
-    val searchSms: Boolean = false,
-    val searchFiles: Boolean = false,
+    // Smart search sources beyond apps: SMS threads and on-device files,
+    // searched by default. SMS still needs its runtime permission (the
+    // provider returns nothing until it is granted, asked from Settings).
+    val searchSms: Boolean = true,
+    val searchFiles: Boolean = true,
+    // The animated live weather wallpaper (smooth rain/snow/clouds),
+    // instead of a still weather image.
+    val animatedWallpaper: Boolean = false,
     // T9 keypad matching for number-letterpad queries ("testing" on 8388464).
     val searchT9: Boolean = true,
     // "Ask AI" row in search results.

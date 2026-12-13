@@ -38,6 +38,10 @@ class HomeEditController(
         fun setDefaultPage(page: Int)
         fun openWallpapers()
         fun openSettings()
+
+        // The Locked apps chip in edit mode (where Settings used to be):
+        // the admin-locked area behind its code.
+        fun openLockedApps() {}
         fun pickWidget(info: AppWidgetProviderInfo)
         // A widget long-pressed in the sheet; true picks it up for a drag.
         fun dragWidget(info: AppWidgetProviderInfo, preview: View): Boolean
@@ -226,7 +230,7 @@ class HomeEditController(
             }
             inflated.editChipSettings.onTapWhen(::isOpen) {
                 exit()
-                host.openSettings()
+                host.openLockedApps()
             }
         }
         applyOverlayInsets(ov)
@@ -313,7 +317,7 @@ class HomeEditController(
             // apps follow. Later the last list stays until the new one is
             // ready: cut to one row, the sheet lost its place and came back
             // at the top every time.
-            val own = withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons) }
+            val own = withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons, cellWidth, cellHeight, cols, rows) }
             if (isOpen && adapter.isEmpty) adapter.submit(listOf(own), expandAll = false)
             val apps = withContext(Dispatchers.Default) {
                 WidgetPickerGroups.build(

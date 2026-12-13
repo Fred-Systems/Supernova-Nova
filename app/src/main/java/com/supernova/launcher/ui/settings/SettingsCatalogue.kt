@@ -143,7 +143,10 @@ object SettingsCatalogue {
         val openUpdates: () -> Unit = {},
         val applyExportedPreset: () -> Unit = {},
         val onSmsSearchEnabled: () -> Unit = {},
-        val editAiFeedTopic: () -> Unit = {}
+        val editAiFeedTopic: () -> Unit = {},
+        val openLockedApps: () -> Unit = {},
+        val onFilesSearchEnabled: () -> Unit = {},
+        val openAppLimits: () -> Unit = {}
     )
 
     // Builds the rows whose tap offers one value out of a list. The pick
@@ -2118,17 +2121,32 @@ object SettingsCatalogue {
                 SettingItem.Row(
                     R.string.nova_ai_title,
                     subtitle = { context.getString(R.string.nova_ai_summary) },
-                    onClick = actions.openAi
+                    onClick = actions.openAi,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_ai)
                 ),
                 SettingItem.Row(
                     R.string.nova_safe_title,
                     subtitle = { context.getString(R.string.nova_safe_summary) },
-                    onClick = actions.openSafeMode
+                    onClick = actions.openSafeMode,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_safe)
                 ),
                 SettingItem.Row(
                     R.string.nova_phone_settings_title,
                     subtitle = { context.getString(R.string.nova_phone_settings_summary) },
-                    onClick = actions.openPhoneSettings
+                    onClick = actions.openPhoneSettings,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_phone)
+                ),
+                SettingItem.Row(
+                    R.string.locked_apps,
+                    subtitle = { context.getString(R.string.nova_locked_apps_summary) },
+                    onClick = actions.openLockedApps,
+                    look = SettingItem.RowLook(R.drawable.ic_padlock)
+                ),
+                SettingItem.Row(
+                    R.string.nova_app_limits,
+                    subtitle = { context.getString(R.string.nova_app_limits_summary) },
+                    onClick = actions.openAppLimits,
+                    look = SettingItem.RowLook(R.drawable.ic_menu_limits)
                 ),
                 SettingItem.Toggle(
                     R.string.nova_corner_buttons,
@@ -2144,7 +2162,8 @@ object SettingsCatalogue {
                 SettingItem.Row(
                     R.string.nova_ai_image_title,
                     subtitle = { context.getString(R.string.nova_ai_image_summary) },
-                    onClick = actions.openAiImages
+                    onClick = actions.openAiImages,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_image)
                 ),
                 SettingItem.Toggle(
                     R.string.nova_ai_image_enabled,
@@ -2165,6 +2184,12 @@ object SettingsCatalogue {
                     visibleIf = { it.dynamicWallpaper }
                 ),
                 SettingItem.Toggle(
+                    R.string.nova_animated_wallpaper,
+                    get = { it.animatedWallpaper },
+                    set = { viewModel.set(Pref.animatedWallpaper, it) },
+                    subtitle = R.string.nova_animated_wallpaper_summary
+                ),
+                SettingItem.Toggle(
                     R.string.nova_habit_dock,
                     get = { it.habitDock },
                     set = { viewModel.set(Pref.habitDock, it) },
@@ -2173,7 +2198,8 @@ object SettingsCatalogue {
                 SettingItem.Row(
                     R.string.nova_usage_title,
                     subtitle = { context.getString(R.string.nova_usage_summary) },
-                    onClick = actions.openUsageStats
+                    onClick = actions.openUsageStats,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_stats)
                 ),
                 SettingItem.Toggle(
                     R.string.nova_search_sms,
@@ -2187,7 +2213,10 @@ object SettingsCatalogue {
                 SettingItem.Toggle(
                     R.string.nova_search_files,
                     get = { it.searchFiles },
-                    set = { viewModel.set(Pref.searchFiles, it) },
+                    set = { enabled ->
+                        viewModel.set(Pref.searchFiles, enabled)
+                        if (enabled) actions.onFilesSearchEnabled()
+                    },
                     subtitle = R.string.nova_search_files_summary
                 ),
                 SettingItem.Toggle(
@@ -2211,7 +2240,8 @@ object SettingsCatalogue {
                 SettingItem.Row(
                     R.string.nova_ai_feed_topic,
                     subtitle = { it.aiFeedTopic.ifBlank { "Interests and the day's news" } },
-                    onClick = actions.editAiFeedTopic
+                    onClick = actions.editAiFeedTopic,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_ai)
                 ),
                 SettingItem.Slider(
                     R.string.nova_ai_feed_length,
@@ -2223,12 +2253,20 @@ object SettingsCatalogue {
                 SettingItem.Row(
                     R.string.nova_updates_title,
                     subtitle = { context.getString(R.string.nova_updates_summary) },
-                    onClick = actions.openUpdates
+                    onClick = actions.openUpdates,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_updates)
                 ),
                 SettingItem.Row(
                     R.string.nova_preset_title,
                     subtitle = { context.getString(R.string.nova_preset_summary) },
-                    onClick = actions.applyExportedPreset
+                    onClick = actions.applyExportedPreset,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_preset)
+                ),
+                SettingItem.Row(
+                    R.string.nova_credit,
+                    subtitle = { "Supernova Nova v0.4.1" },
+                    onClick = {},
+                    look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )
             )
         ),

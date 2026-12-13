@@ -1,7 +1,6 @@
 package com.supernova.launcher.features
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.ScrollView
@@ -48,9 +47,9 @@ class PhoneSettingsActivity : AppCompatActivity() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val ok = runCatching { startActivity(intent) }.isSuccess
         if (!ok) {
-            // Fall back to the main settings screen.
-            runCatching { startActivity(Intent("android.settings.SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            toast("Opening Settings instead.")
+            // Never fall back to the full Settings app: it would expose
+            // every app, hidden ones included.
+            toast("That screen is not available on this phone.")
         }
     }
 
@@ -68,7 +67,12 @@ class PhoneSettingsActivity : AppCompatActivity() {
                 Intent(this, UsageStatsActivity::class.java)),
             Row("Updates", "Newer Supernova Nova releases", null,
                 Intent(this, UpdatesActivity::class.java)),
-            Row("All settings", "Android settings home", "android.settings.SETTINGS"),
+            Row("Apps", "Visible apps only — long-press for app settings", null,
+                Intent(this, PhoneAppsActivity::class.java)),
+            Row("Locked apps", "Apps hidden by the admin", null,
+                Intent(this, LockedAppsActivity::class.java)),
+            Row("App limits", "Focus, daily, weekly and bedtime limits", null,
+                Intent(this, AppLimitsActivity::class.java)),
             Row("Wi-Fi", "Networks and connections", "android.settings.WIFI_SETTINGS"),
             Row("Bluetooth", "Paired devices", "android.settings.BLUETOOTH_SETTINGS"),
             Row("Airplane mode", "All radios off or on", "android.settings.AIRPLANE_MODE_SETTINGS"),
@@ -78,7 +82,6 @@ class PhoneSettingsActivity : AppCompatActivity() {
             Row("Wallpaper", "Choose a wallpaper", Intent.ACTION_SET_WALLPAPER),
             Row("Sound and vibration", "Volume, ringtones, do not disturb", "android.settings.SOUND_SETTINGS"),
             Row("Notifications", "App notifications and channels", "android.settings.APP_NOTIFICATION_SETTINGS"),
-            Row("Apps", "Installed apps and permissions", "android.settings.APPLICATION_SETTINGS"),
             Row("Default apps", "Dialer, browser, home app", "android.settings.MANAGE_DEFAULT_APPS_SETTINGS"),
             Row("Battery", "Battery saver and usage", "android.settings.BATTERY_SAVER_SETTINGS"),
             Row("Storage", "Space by category", "android.settings.INTERNAL_STORAGE_SETTINGS"),
@@ -89,15 +92,8 @@ class PhoneSettingsActivity : AppCompatActivity() {
             Row("Language and input", "Keyboard and languages", "android.settings.INPUT_METHOD_SETTINGS"),
             Row("Date and time", "Automatic date and time zone", "android.settings.DATE_SETTINGS"),
             Row("Accounts", "Sync and signed-in accounts", "android.settings.SYNC_SETTINGS"),
-            Row("Users", "Multiple users and profiles", "android.settings.USERS_SETTINGS"),
-            Row("Cast", "Media devices", "android.settings.CAST_SETTINGS"),
-            Row("Connected devices", "Bluetooth, NFC and more", "android.settings.CONNECTED_DEVICE_SETTINGS"),
-            Row("System navigation", "Gestures and buttons", "android.settings.HOME_SETTINGS"),
             Row("About phone", "Device info, legal and updates", "android.settings.DEVICE_INFO_SETTINGS"),
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            list.add(19, Row("Install unknown apps", "Which apps may install APKs (for updates)", "android.settings.MANAGE_UNKNOWN_APP_SOURCES"))
-        }
         return list
     }
 

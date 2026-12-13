@@ -133,7 +133,7 @@ class LauncherViewModel(
         iconGeneration
     ) { model, prefs, (apps, privateSpace, pausedApps), page, generation ->
         LauncherUiState(
-            model = model,
+            model = novaFilteredModel(model),
             prefs = prefs,
             apps = apps,
             privateSpace = privateSpace,
@@ -341,7 +341,12 @@ class LauncherViewModel(
         // this first pass only covers a store that has none yet.
         viewModelScope.launch {
             val ready = state.first { it.loaded && it.apps.isNotEmpty() }
-            if (ready.prefs.smartFolders && drawerGroups().none { it.smart }) regenerateSmartFolders()
+            // Also convert pre-Nova smart folders (FOLDER type) to the
+            // tab categories once.
+            val groups = drawerGroups()
+            if (ready.prefs.smartFolders &&
+                (groups.none { it.smart } || groups.any { it.smart && it.type == DrawerGroupType.FOLDER })
+            ) regenerateSmartFolders()
             translateSmartFolders()
         }
         viewModelScope.launch(Dispatchers.Default) {
@@ -1189,18 +1194,68 @@ class LauncherViewModel(
     // show anywhere. The memo is bypassed then, since the lock moves often.
     private fun safeAllowedOnly(apps: List<LaunchableApp>): List<LaunchableApp> {
         val context = getApplication<android.app.Application>()
-        if (!com.supernova.launcher.features.FeatureStore.safeLocked(context)) return apps
+        val locked = com.supernova.launcher.features.FeatureStore.lockedApps(context)
+        val filtered = if (locked.isEmpty()) apps else apps.filterNot { hiddenKey(it) in locked }
+        if (!com.supernova.launcher.features.FeatureStore.safeLocked(context)) return filtered
         val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
-        return apps.filter { hiddenKey(it) in allowed }
+        return filtered.filter { hiddenKey(it) in allowed }
+    }
+
+    // The home model as shown: while Safe Mode is locked, only its allowed
+    // apps' items stay (the home screen itself must obey the lock, not
+    // just the drawer); admin-locked apps never show, placed or not.
+    // Unchanged instance when nothing is filtered, so identity checks hold.
+    // Backups read the repository's own model, so nothing is lost.
+    private fun novaFilteredModel(
+        model: com.supernova.launcher.data.LauncherModel
+    ): com.supernova.launcher.data.LauncherModel {
+        val context = getApplication<android.app.Application>()
+        val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
+        val locked = com.supernova.launcher.features.FeatureStore.lockedApps(context)
+        if (!safeLocked && locked.isEmpty()) return model
+        val allowed = if (safeLocked) {
+            com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+        } else emptySet()
+        val allowedPkgs = allowed.mapNotNullTo(HashSet()) { it.split('/').getOrNull(1) }
+        val lockedPkgs = locked.mapNotNullTo(HashSet()) { it.split('/').getOrNull(1) }
+        fun keyOf(item: LauncherItem): String =
+            "${item.userSerial}/${item.packageName}/${item.className}"
+        val items = model.items.filter { item ->
+            when (item.itemType) {
+                ItemType.APP -> {
+                    val key = keyOf(item)
+                    key !in locked && (allowed.isEmpty() && !safeLocked || key in allowed)
+                }
+                ItemType.SHORTCUT -> {
+                    val pkg = item.packageName
+                    pkg != null && pkg !in lockedPkgs &&
+                        (!safeLocked || keyOf(item) in allowed || pkg in allowedPkgs)
+                }
+                ItemType.WIDGET -> {
+                    val pkg = item.widgetProvider?.substringBefore('/')
+                    pkg == null || pkg !in lockedPkgs
+                }
+                ItemType.FOLDER -> true
+            }
+        }
+        return if (items.size == model.items.size) model else model.copy(items = items)
     }
 
     fun visibleApps(): List<LaunchableApp> {
         val current = state.value
         val hidden = current.prefs.hiddenApps
         val safeContext = getApplication<android.app.Application>()
+        val lockedKeys = com.supernova.launcher.features.FeatureStore.lockedApps(safeContext)
         if (com.supernova.launcher.features.FeatureStore.safeLocked(safeContext)) {
             val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(safeContext)
-            return sortedApps(withOverrides(current.apps.filterNot { it.privateSpace || hiddenKey(it) !in allowed }))
+            return sortedApps(withOverrides(current.apps.filterNot {
+                it.privateSpace || hiddenKey(it) !in allowed || hiddenKey(it) in lockedKeys
+            }))
+        }
+        if (lockedKeys.isNotEmpty()) {
+            return sortedApps(withOverrides(current.apps.filterNot {
+                it.privateSpace || hiddenKey(it) in hidden || hiddenKey(it) in lockedKeys
+            }))
         }
         // Launch counts only order the usage sorts: keyed on them always,
         // every app launch re-sorted the whole list at the next open.
@@ -1375,6 +1430,12 @@ class LauncherViewModel(
     // top row). Until there is any recency to go on, the most-launched stand
     // in.
     fun recentApps(limit: Int): List<LaunchableApp> = DrawerOrder.recentRow(visibleApps(), usage(), limit)
+
+    // Nova lock/safe changes live outside the prefs; re-writing a setting
+    // re-emits state so the shown model and lists re-read them at once.
+    fun refreshNovaFilters() = persist {
+        preferences.set(Pref.hiddenApps, state.value.prefs.hiddenApps)
+    }
 
     fun noteLaunch(app: LaunchableApp) {
         // Habit history (Nova): when and on which weekday each app opens,
@@ -1711,9 +1772,11 @@ class LauncherViewModel(
                 // With the Work tab on, work apps live there and stay out of
                 // the folders on the personal list.
                 .filter { !state.value.prefs.drawerWorkTab || !it.work }
-            // Apps the user already placed in a folder group stay theirs.
+            // Apps the user already placed in their own group stay theirs:
+            // their folder groups, and tabs that take apps out of the main
+            // list.
             val claimed = drawerGroups()
-                .filter { it.type == DrawerGroupType.FOLDER && !it.smart }
+                .filter { !it.smart && (it.type == DrawerGroupType.FOLDER || it.keepInMain == false) }
                 .flatMap { it.members }
                 .toSet()
             val byCategory = linkedMapOf<com.supernova.launcher.data.SmartCategory, MutableSet<String>>()
@@ -1725,21 +1788,24 @@ class LauncherViewModel(
                 ) ?: return@forEach
                 byCategory.getOrPut(category) { mutableSetOf() }.add(key)
             }
+            // Categories are drawer tabs (icon + name on top, like the
+            // settings rows), and their apps stay in the main list too:
+            // everything is auto-sorted, and the user can move anything
+            // between categories at any time. Fresh installs keep every
+            // category the phone has apps for (freshInstall no longer
+            // dismisses the big ones).
             byCategory.filterValues { it.size >= SMART_FOLDER_MIN_APPS }.map { (category, members) ->
                 DrawerGroup(
                     name = smartFolderName(category),
                     members = members,
-                    type = DrawerGroupType.FOLDER,
+                    type = DrawerGroupType.TAB,
                     smart = true,
+                    keepInMain = true,
                     id = category.key
                 )
             }
         }
-        val (kept, tooBig) = generated.partition {
-            !freshInstall || it.members.size <= SMART_FOLDER_FRESH_INSTALL_MAX_APPS
-        }
-        // The store drops the dismissed ones itself, in the same edit.
-        preferences.replaceSmartGroups(kept, dismiss = tooBig.mapTo(mutableSetOf()) { it.id })
+        preferences.replaceSmartGroups(generated)
     }
 
     private fun smartFolderName(category: com.supernova.launcher.data.SmartCategory): String =
@@ -2003,7 +2069,7 @@ class LauncherViewModel(
         // itself, before drawing with whatever the catalog has.
         const val STARTUP_VALVE_GIVE_UP_MS = 3500L
         // Categories with fewer apps than this don't earn a smart folder.
-        const val SMART_FOLDER_MIN_APPS = 3
+        const val SMART_FOLDER_MIN_APPS = 2
         // ...and on a fresh install, nor do ones with more than this.
         const val SMART_FOLDER_FRESH_INSTALL_MAX_APPS = 4
     }

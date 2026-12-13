@@ -137,7 +137,7 @@ object DefaultLayoutBuilder {
             Place(slot.cell, slot.sources.asSequence().map(::resolve))
         }
         var rank = 0
-        return arrange(places, cols, rows, dockCount).mapNotNull { seat ->
+        val placed = arrange(places, cols, rows, dockCount).mapNotNull { seat ->
             val app = apps[seat.packageName] ?: return@mapNotNull null
             LauncherItem(
                 id = UUID.randomUUID().toString(),
@@ -152,6 +152,54 @@ object DefaultLayoutBuilder {
                 userSerial = app.userSerial
             )
         }
+        // Nova first page: the home clock widget across the top two rows,
+        // with the Nova AI and Safe Mode icons just under it. Anything the
+        // recipe put in those rows (the Settings corner icon) gives way.
+        val widgetRows = minOf(2, rows)
+        if (widgetRows <= 0 || cols <= 0) return placed
+        val kept = placed.filter { item ->
+            item.container == ContainerType.DOCK || item.cellY >= widgetRows
+        }
+        val taken = kept.filter { it.container == ContainerType.WORKSPACE }
+            .mapTo(HashSet()) { it.cellX to it.cellY }
+        fun freeCell(): Pair<Int, Int>? {
+            for (y in widgetRows until rows) for (x in 0 until cols) {
+                if ((x to y) !in taken) return x to y
+            }
+            return null
+        }
+        val extras = mutableListOf<LauncherItem>()
+        extras += LauncherItem(
+            id = UUID.randomUUID().toString(),
+            itemType = ItemType.WIDGET,
+            container = ContainerType.WORKSPACE,
+            page = 0, cellX = 0, cellY = 0, spanX = cols, spanY = widgetRows,
+            label = "",
+            packageName = context.packageName,
+            widgetProvider = android.content.ComponentName(
+                context, com.supernova.launcher.features.NovaHomeWidgetProvider::class.java
+            ).flattenToString()
+        )
+        for (alias in listOf(
+            "com.supernova.launcher.features.AiLauncherAlias",
+            "com.supernova.launcher.features.SafeLauncherAlias"
+        )) {
+            val app = catalog.mainActivityFor(context.packageName, userSerial = own, className = alias)
+                ?: continue
+            val (x, y) = freeCell() ?: continue
+            taken += x to y
+            extras += LauncherItem(
+                id = UUID.randomUUID().toString(),
+                itemType = ItemType.APP,
+                container = ContainerType.WORKSPACE,
+                page = 0, cellX = x, cellY = y,
+                label = app.label,
+                packageName = app.packageName,
+                className = app.className,
+                userSerial = app.userSerial
+            )
+        }
+        return kept + extras
     }
 
     // Who sits where, apart from the resolving: each place takes the first

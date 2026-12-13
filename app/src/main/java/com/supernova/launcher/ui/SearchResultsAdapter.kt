@@ -581,6 +581,13 @@ class SearchResultsAdapter(
         private val binding: ItemSearchRowBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        init {
+            // D-pad: rows take focus so a remote/keypad user can walk the
+            // results and press the focused one.
+            binding.root.isFocusable = true
+            binding.root.isFocusableInTouchMode = false
+        }
+
         private fun reset(isFolder: Boolean = false) {
             // Hidden while it was dragged.
             binding.root.alpha = 1f
@@ -688,8 +695,9 @@ class SearchResultsAdapter(
 
         fun bindAskAi(ask: SearchResult.AskAi) {
             reset()
-            binding.resultIcon.setImageResource(R.drawable.ic_action_assistant)
-            tintIcon()
+            // The Nova tile in its own colours (untinted, like a folder's
+            // own icon) so it reads in light and dark modes alike.
+            binding.resultIcon.setImageResource(R.drawable.ic_nova_ai_tile)
             binding.resultLabel.text = "Ask AI: ${ask.query}"
             binding.root.setOnClickListener { callbacks.onAskAi(ask.query) }
         }

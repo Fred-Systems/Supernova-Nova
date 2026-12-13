@@ -701,7 +701,22 @@ class OnboardingActivity : AppCompatActivity() {
                 choose(density.writes(profile))
             }
         }
-        return tiles.grid(views.size, views)
+        // Nova: ask once whether the drawer sorts apps into categories by
+        // default. On (the default): every app lands in its category tab
+        // automatically, and anything can be moved later. Off: no
+        // categories until Smart folders is turned on in Settings.
+        val column = tiles.vertical()
+        column.addView(tiles.grid(views.size, views), tiles.matchWrap())
+        val categories = android.widget.CheckBox(this).apply {
+            text = getString(R.string.nova_onboarding_categories)
+            isChecked = prefs.smartFolders
+            setTextColor(getColor(R.color.onboardingText))
+            setOnCheckedChangeListener { _, checked ->
+                choose(listOf(com.supernova.launcher.data.PrefWrite(com.supernova.launcher.data.Pref.smartFolders, checked)))
+            }
+        }
+        column.addView(categories, tiles.matchWrap().apply { topMargin = dp(OnboardingTiles.GAP_DP) })
+        return column
     }
 
     // Names --------------------------------------------------------------
