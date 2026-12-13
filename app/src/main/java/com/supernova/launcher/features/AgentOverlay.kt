@@ -29,6 +29,8 @@ object AgentOverlay {
     private var root: LinearLayout? = null
     private var imageView: ImageView? = null
     private var statusView: TextView? = null
+    private var confirmRowView: LinearLayout? = null
+    private var confirmLabel: TextView? = null
 
    fun canDraw(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
@@ -69,6 +71,26 @@ object AgentOverlay {
             adjustViewBounds = true
             setBackgroundColor(Color.BLACK)
         }
+        val confirmRow = LinearLayout(app).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        val confirmText = TextView(app).apply {
+            text = "Allow this action?"
+            setTextColor(Color.WHITE)
+            textSize = 12f
+        }
+        val allow = Button(app).apply { text = "Allow" }
+        val deny = Button(app).apply { text = "Don't" }
+        allow.setOnClickListener { AgentControl.pendingConfirm?.complete(true) }
+        deny.setOnClickListener { AgentControl.pendingConfirm?.complete(false) }
+        confirmRow.addView(confirmText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        confirmRow.addView(allow)
+        confirmRow.addView(deny)
+        confirmRowView = confirmRow
+        confirmLabel = confirmText
+        panel.addView(confirmRow)
         val row = LinearLayout(app).apply { orientation = LinearLayout.HORIZONTAL }
         val stop = Button(app).apply { text = "Stop" }
         val expand = Button(app).apply { text = "Open chat" }
@@ -100,10 +122,12 @@ object AgentOverlay {
         return runCatching { wm.addView(panel, params); true }.getOrDefault(false)
     }
 
-    fun update(status: String, bitmap: Bitmap?) {
+    fun update(status: String, bitmap: Bitmap?, confirmAction: String? = null) {
         Handler(Looper.getMainLooper()).post {
             statusView?.text = status
             if (bitmap != null) imageView?.setImageBitmap(bitmap)
+            confirmRowView?.visibility = if (confirmAction != null) View.VISIBLE else View.GONE
+            if (confirmAction != null) confirmLabel?.text = "Allow: $confirmAction?"
         }
     }
 
@@ -113,5 +137,6 @@ object AgentOverlay {
         val view = root ?: return
         runCatching { windowManager?.removeView(view) }
         root = null; imageView = null; statusView = null; windowManager = null
+        confirmRowView = null; confirmLabel = null
     }
 }

@@ -74,7 +74,8 @@ class SearchResultsAdapter(
         val onFile: (SearchResult.FileHit) -> Unit = {},
         val onDial: (String) -> Unit = {},
         val onAskAi: (String) -> Unit = {},
-        val onContactView: (SearchResult.Contact) -> Unit = {}
+        val onContactView: (SearchResult.Contact) -> Unit = {},
+        val onSearchWithLongPress: () -> Unit = {}
     )
 
     // The best match, shown as a card with the app's own shortcuts.
@@ -202,7 +203,8 @@ class SearchResultsAdapter(
         query: String,
         topHit: TopHit?,
         prefs: LauncherPrefs,
-        oneRowApps: Boolean = false
+        oneRowApps: Boolean = false,
+        hiddenProviders: Set<String> = emptySet()
     ) {
         this.prefs = prefs
         rows.clear()
@@ -229,7 +231,8 @@ class SearchResultsAdapter(
         // With every provider off it's the web engine alone, as a plain row.
         // Only Google has a mark among them, so another engine keeps its row.
         val webRows = results.filterIsInstance<SearchResult.Web>().map { Row.Result(it) }
-        if (SearchMarks.hasProviders(prefs)) {
+        val anyProviderVisible = SearchMarks.chipsFor(prefs).any { it.name !in hiddenProviders }
+        if (SearchMarks.hasProviders(prefs) && anyProviderVisible) {
             val engine = prefs.searchWebProvider
             if (engine != com.supernova.launcher.search.WebProvider.GOOGLE) rows.addAll(webRows)
             rows.add(Row.Header(R.string.search_with))
@@ -824,6 +827,15 @@ class SearchResultsAdapter(
         fun bind(@StringRes title: Int) {
             binding.headerLabel.setText(title)
             binding.headerLabel.setTextColor(textColor)
+            // Long-press "Search with" to hide/show provider icons.
+            if (title == R.string.search_with) {
+                binding.root.setOnLongClickListener {
+                    callbacks.onSearchWithLongPress()
+                    true
+                }
+            } else {
+                binding.root.setOnLongClickListener(null)
+            }
         }
     }
 

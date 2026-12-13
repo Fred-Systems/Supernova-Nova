@@ -101,7 +101,7 @@ class UpdatesActivity : AppCompatActivity() {
                 conn.connectTimeout = 20_000; conn.readTimeout = 300_000
                 conn.setRequestProperty("User-Agent", "SupernovaNova-Updater")
                 try {
-                    val file = File(cacheDir, "nova_update.apk")
+                    val file = File(cacheDir, "share/nova_update.apk").apply { parentFile?.mkdirs() }
                     conn.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
                     file
                 } finally { conn.disconnect() }
@@ -118,7 +118,7 @@ class UpdatesActivity : AppCompatActivity() {
     }
 
     private fun installDownloaded() {
-        val file = File(cacheDir, "nova_update.apk")
+        val file = File(cacheDir, "share/nova_update.apk").apply { parentFile?.mkdirs() }
         if (!file.exists() || file.length() == 0L) {
             toast("No downloaded update yet. Check for updates first.")
             return
@@ -127,7 +127,11 @@ class UpdatesActivity : AppCompatActivity() {
     }
 
     private fun installFile(file: File) {
-        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val uri = runCatching { FileProvider.getUriForFile(this, "$packageName.fileprovider", file) }
+            .getOrElse {
+                toast("Could not open the installer for this file.")
+                return
+            }
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)

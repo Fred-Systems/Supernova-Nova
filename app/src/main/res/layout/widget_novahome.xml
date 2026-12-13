@@ -3,7 +3,7 @@
     android:id="@+id/widget_novahome_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#D9181C22"
+    android:background="@drawable/bg_nova_widget_card"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="10dp">

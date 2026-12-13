@@ -3,8 +3,8 @@
     android:id="@+id/widget_statusbar_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#D9181C22"
-    android:gravity="center_vertical"
+    android:background="@drawable/bg_nova_widget_card"
+    android:gravity="center"
     android:orientation="horizontal"
     android:padding="8dp">
 
@@ -14,25 +14,61 @@
         android:layout_height="wrap_content"
         android:text="--:--"
         android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:textSize="24sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/widget_statusbar_date"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="12dp"
         android:layout_weight="1"
-        android:maxLines="1"
-        android:textColor="#BFFFFFFF"
-        android:textSize="12sp" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/widget_statusbar_battery"
+        <TextView
+            android:id="@+id/widget_statusbar_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/widget_statusbar_alarm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="#BFFFFFFF"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/widget_statusbar_carrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="#99FFFFFF"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="--%"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_statusbar_battery"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--%"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_statusbar_state"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#BFFFFFFF"
+            android:textSize="11sp" />
+    </LinearLayout>
 </LinearLayout>

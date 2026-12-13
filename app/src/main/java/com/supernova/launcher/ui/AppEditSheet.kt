@@ -248,7 +248,23 @@ object AppEditSheet {
                 }
             }
             IconPickerSheet.show(
-                context, scope, viewModel, onPickPhoto = onPhoto, forApp = app
+                context, scope, viewModel, onPickPhoto = onPhoto, forApp = app,
+                onAiIcon = { bytes ->
+                    scope.launch {
+                        val encoded = withContext(Dispatchers.IO) {
+                            val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            bmp?.let { GalleryIconCodec.encode(it) }
+                        }
+                        if (encoded == null) {
+                            Toast.makeText(context, R.string.photo_load_failed, Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
+                        draft.photo = encoded
+                        draft.pack = null
+                        draft.icon = null
+                        draft.refresh()
+                    }
+                }
             ) { pack, name ->
                 draft.pack = pack
                 draft.icon = name
@@ -281,6 +297,8 @@ object IconPickerSheet {
         // A folder's apps (#255): their own icons lead the App icons grid,
         // and their pack icons lead each pack's grid.
         folderApps: List<LaunchableApp> = emptyList(),
+        // AI-generated icon bytes (not offered in Safe Mode).
+        onAiIcon: ((ByteArray) -> Unit)? = null,
         onPick: (pack: String?, name: String?) -> Unit
     ) {
         val leaders = forApp?.let(::listOf) ?: folderApps
@@ -297,6 +315,13 @@ object IconPickerSheet {
                     add(context.getString(R.string.photo_from_gallery) to { onPickPhoto(false) })
                     add(context.getString(R.string.photo_from_files) to { onPickPhoto(true) })
                 }
+                if (onAiIcon != null &&
+                    !com.supernova.launcher.features.FeatureStore.safeLocked(context.applicationContext)
+                ) {
+                    add(context.getString(R.string.icon_generate_ai) to {
+                        promptAiIcon(context, scope, forApp, onAiIcon)
+                    })
+                }
                 packs.forEach { pack ->
                     add(pack.label to { scope.showGrid(context, viewModel, pack.packageName, leaders, onPick) })
                 }
@@ -307,6 +332,41 @@ object IconPickerSheet {
                 .setNegativeButton(R.string.cancel, null)
                 .showTracked()
         }
+    }
+
+    // Ask for a prompt, generate the icon with the free image service
+    // (or the chosen provider's image model), hand the bytes back.
+    private fun promptAiIcon(
+        context: Context,
+        scope: CoroutineScope,
+        forApp: LaunchableApp?,
+        onAiIcon: (ByteArray) -> Unit
+    ) {
+        val field = com.supernova.launcher.features.NovaUi.input(
+            context,
+            "${forApp?.label ?: "App"} icon, flat, centered, simple"
+        )
+        if (forApp != null) field.setText("${forApp.label} app icon, flat, minimal, centered")
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.icon_generate_ai)
+            .setView(field)
+            .setPositiveButton(R.string.generate) { _, _ ->
+                val prompt = field.text?.toString()?.trim().orEmpty()
+                    .ifBlank { "App icon, flat and minimal" }
+                Toast.makeText(context, "Generating icon…", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    val bytes = withContext(Dispatchers.IO) {
+                        com.supernova.launcher.features.AiClient.generateImageBytes(context, prompt).getOrNull()
+                    }
+                    if (bytes == null) {
+                        Toast.makeText(context, "Image generation is busy — try again in a moment.", Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    onAiIcon(bytes)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .showTracked()
     }
 
     private fun CoroutineScope.showGrid(

@@ -81,6 +81,42 @@ object GeoWeather {
         }
     }
 
+    data class HourPoint(val label: String, val tempF: Double, val condition: Condition)
+
+    // The next hours from Open-Meteo (free, no key): label HH:00 local.
+    suspend fun hourly(context: Context): Result<List<HourPoint>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val loc = lastLocation(context) ?: throw IllegalStateException("No location")
+            val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}" +
+                "&hourly=temperature_2m,weather_code&forecast_days=2&timezone=auto"
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 15_000; conn.readTimeout = 20_000
+            try {
+                val text = conn.inputStream.bufferedReader().use { it.readText() }
+                val hourly = JSONObject(text).getJSONObject("hourly")
+                val times = hourly.getJSONArray("time")
+                val temps = hourly.getJSONArray("temperature_2m")
+                val codes = hourly.optJSONArray("weather_code")
+                val now = System.currentTimeMillis()
+                val out = mutableListOf<HourPoint>()
+                for (i in 0 until times.length()) {
+                    val raw = times.optString(i)
+                    val parsed = runCatching {
+                        SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).parse(raw)?.time
+                    }.getOrNull() ?: continue
+                    if (parsed < now - 900_000) continue
+                    val label = raw.substringAfterLast('T').take(5)
+                    val tempC = temps.optDouble(i)
+                    val code = codes?.optInt(i) ?: 0
+                    val (condition, _) = describe(code, true)
+                    out += HourPoint(label, tempC * 9.0 / 5.0 + 32.0, condition)
+                    if (out.size >= 8) break
+                }
+                out
+            } finally { conn.disconnect() }
+        }
+    }
+
     fun describe(code: Int, isDay: Boolean): Pair<Condition, String> = when {
         code == 0 -> if (isDay) Condition.SUNNY to "Clear" else Condition.CLEAR_NIGHT to "Clear night"
         code in 1..2 -> if (isDay) Condition.SUNNY to "Partly cloudy" else Condition.CLEAR_NIGHT to "Partly cloudy"
@@ -107,25 +143,49 @@ object GeoWeather {
     // Offline solar calculation (NOAA approximation): sunrise/sunset for a
     // solar depression angle, then the halachic times derived from them.
     data class Zmanim(
-        val alos: Date, val sunrise: Date, val shemaLatest: Date, val chatzos: Date,
-        val minchaGedola: Date, val sunset: Date, val tzeis: Date
-    )
+        val alos: Date, val misheyakir: Date, val sunrise: Date, val shemaLatest: Date,
+        val tefillahLatest: Date, val chatzos: Date, val minchaGedola: Date,
+        val minchaKetana: Date, val plagHamincha: Date, val sunset: Date, val tzeis: Date
+    ) {
+        // Every zman in day order, keyed by its storage key.
+        fun all(): List<Pair<String, Pair<String, Date>>> = listOf(
+            "alos" to ("Alos Hashachar" to alos),
+            "misheyakir" to ("Misheyakir" to misheyakir),
+            "sunrise" to ("Sunrise" to sunrise),
+            "shema" to ("Sof Zman Shema" to shemaLatest),
+            "tefillah" to ("Sof Zman Tefillah" to tefillahLatest),
+            "chatzos" to ("Chatzos" to chatzos),
+            "mincha_gedola" to ("Mincha Gedola" to minchaGedola),
+            "mincha_ketana" to ("Mincha Ketana" to minchaKetana),
+            "plag" to ("Plag HaMincha" to plagHamincha),
+            "sunset" to ("Sunset" to sunset),
+            "tzeis" to ("Tzeis" to tzeis)
+        )
+
+        fun timeOf(key: String): Date? = all().firstOrNull { it.first == key }?.second?.second
+        fun labelOf(key: String): String = all().firstOrNull { it.first == key }?.second?.first ?: key
+    }
 
     fun zmanim(lat: Double, lon: Double, date: Date = Date()): Zmanim {
         val cal = Calendar.getInstance().apply { time = date }
         val sunrise = sunTime(lat, lon, cal, depression = -0.833, rising = true)
         val sunset = sunTime(lat, lon, cal, depression = -0.833, rising = false)
         val alos = sunTime(lat, lon, cal, depression = -16.1, rising = true) ?: sunrise
+        val misheyakir = sunTime(lat, lon, cal, depression = -11.5, rising = true) ?: sunrise
         val tzeis = sunTime(lat, lon, cal, depression = -8.5, rising = false) ?: sunset
         val dayMs = (sunset.time - sunrise.time).coerceAtLeast(60_000)
         val seasonalHour = dayMs / 12.0
         fun plus(base: Date, seasonalHours: Double) = Date(base.time + (seasonalHour * seasonalHours).toLong())
         return Zmanim(
             alos = alos,
+            misheyakir = misheyakir,
             sunrise = sunrise,
             shemaLatest = plus(sunrise, 3.0),
+            tefillahLatest = plus(sunrise, 4.0),
             chatzos = plus(sunrise, 6.0),
             minchaGedola = plus(sunrise, 6.5),
+            minchaKetana = plus(sunrise, 9.5),
+            plagHamincha = plus(sunrise, 10.75),
             sunset = sunset,
             tzeis = tzeis
         )

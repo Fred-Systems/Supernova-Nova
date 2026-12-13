@@ -822,6 +822,28 @@ class WidgetController(
         )
     }
 
+    // Nova built-in widgets ask whether to blend into the wallpaper.
+    private var pendingBlend: Boolean = false
+
+    private fun askBlendThen(info: AppWidgetProviderInfo, then: () -> Unit) {
+        if (info.provider.packageName != activity.packageName) {
+            then()
+            return
+        }
+        MaterialAlertDialogBuilder(activity)
+            .setTitle("Supernova widget")
+            .setMessage("Blend this widget into the home screen background, with no card behind it?")
+            .setPositiveButton("Blend in") { _, _ ->
+                pendingBlend = true
+                then()
+            }
+            .setNegativeButton("Keep card") { _, _ ->
+                pendingBlend = false
+                then()
+            }
+            .show()
+    }
+
     // A widget picked for the current page: bound at its first free area.
     fun onWidgetPicked(info: AppWidgetProviderInfo) {
         val prefs = viewModel.state.value.prefs
@@ -832,14 +854,16 @@ class WidgetController(
         // Widgets need a free area of their real span, found before any id is
         // allocated so cancelling costs nothing: this page, else the next
         // with room, else a new one.
-        TappedPlacement.place(viewModel, page, spans.first, spans.second) { spot ->
-            bind(info, Target.Workspace(spot.page, spot.cellX, spot.cellY))
+        askBlendThen(info) {
+            TappedPlacement.place(viewModel, page, spans.first, spans.second) { spot ->
+                bind(info, Target.Workspace(spot.page, spot.cellX, spot.cellY))
+            }
         }
     }
 
     // Widget-featured custom card: bind into the card instead of a cell.
     fun bindToCard(info: AppWidgetProviderInfo, cardId: String) {
-        bind(info, Target.Card(cardId))
+        askBlendThen(info) { bind(info, Target.Card(cardId)) }
     }
 
     fun bind(info: AppWidgetProviderInfo, target: Target) {
@@ -847,6 +871,10 @@ class WidgetController(
         val (cellWidth, cellHeight) = host.currentCellSizePx()
         val spans = WidgetSizing.defaultSpans(activity, info, cellWidth, cellHeight, prefs.gridCols, prefs.gridRows)
         val widgetId = appWidgetHost.allocateAppWidgetId()
+        if (pendingBlend) {
+            com.supernova.launcher.features.FeatureStore.setWidgetBlend(activity, widgetId, true)
+            pendingBlend = false
+        }
         pendingWidget = PendingWidget(widgetId, info.provider, target)
         WidgetAddTrail.start(widgetId, info.provider.flattenToShortString())
 

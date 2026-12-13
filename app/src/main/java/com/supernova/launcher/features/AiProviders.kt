@@ -204,6 +204,38 @@ object AiClient {
             "?width=1080&height=1920&seed=$seed&model=flux&nologo=true"
     }
 
+    // Generate with the chosen provider when it has a key (OpenAI-shaped
+    // image endpoints), otherwise the free Pollinations chain.
+    suspend fun generateImageBytes(
+        context: Context, prompt: String, onStatus: (String) -> Unit = {}
+    ): Result<ByteArray> {
+        val provider = AiProvider.of(FeatureStore.providerId(context))
+        val key = FeatureStore.apiKey(context, provider.name)
+        if (provider.needsKey && key.isNotBlank() && provider.style == AiProvider.Style.OPENAI) {
+            val model = FeatureStore.imageModel(context, provider.name)
+                .ifBlank { if (provider == AiProvider.OPENROUTER) "openai/dall-e-3" else "dall-e-3" }
+            val viaProvider = runCatching {
+                val base = provider.base(context)
+                if (base.isBlank()) throw IllegalStateException("Add your server address first")
+                val payload = JSONObject()
+                    .put("model", model)
+                    .put("prompt", prompt)
+                    .put("n", 1)
+                    .put("size", "1024x1792")
+                    .put("response_format", "b64_json")
+                val body = httpPost("$base/images/generations", payload.toString(), bearer(key))
+                val data = JSONObject(body).optJSONArray("data") ?: JSONArray()
+                val first = data.optJSONObject(0) ?: throw IllegalStateException("No image returned")
+                val b64 = first.optString("b64_json")
+                if (b64.isNotBlank()) android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                else fetchBytes(first.optString("url")).getOrThrow()
+            }
+            if (viaProvider.isSuccess) return viaProvider
+            onStatus("That provider could not generate the image — trying the free service…")
+        }
+        return fetchImageBytes(prompt, onStatus)
+    }
+
     suspend fun fetchBytes(url: String): Result<ByteArray> = withContext(Dispatchers.IO) {
         runCatching { httpBytes(url) }
     }

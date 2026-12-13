@@ -81,6 +81,34 @@ object NovaUi {
             ).apply { setMargins(dp(context, 3), dp(context, 3), dp(context, 3), dp(context, 3)) }
         }
 
+    // A chip with a leading glyph, for the modern action rows.
+    fun chip(context: Context, text: String, iconRes: Int = 0, onClick: () -> Unit): Button =
+        AppCompatButton(context).apply {
+            this.text = text
+            isAllCaps = false
+            textSize = 12f
+            if (iconRes != 0) {
+                setCompoundDrawablesRelativeWithIntrinsicBounds(iconRes, 0, 0, 0)
+                compoundDrawablePadding = dp(context, 6)
+            }
+            setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
+            background = context.getDrawable(R.drawable.bg_nova_chip) ?: background
+            setOnClickListener { onClick() }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(dp(context, 3), dp(context, 3), dp(context, 3), dp(context, 3)) }
+        }
+
+    // A dark rounded card behind dialog content, so dialog fields (drawn
+    // for the dark theme) stay readable on the light dialog window.
+    fun darkCard(context: Context, view: View) {
+        view.setBackgroundResource(R.drawable.bg_nova_dialog)
+    }
+
+    fun gradientHeader(context: Context, view: View) {
+        view.setBackgroundResource(R.drawable.bg_nova_header)
+    }
+
     fun input(context: Context, hint: String, multiline: Boolean = false): EditText =
         EditText(context).apply {
             this.hint = hint

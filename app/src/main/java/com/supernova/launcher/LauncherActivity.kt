@@ -235,7 +235,10 @@ class LauncherActivity :
                 override fun showMainDockPage() =
                     this@LauncherActivity.showMainDockPage(Animations.scrollPages(viewModel.state.value.prefs))
                 override fun showDesktopPreviews() = desktopPreviews.show()
-                override fun openFeed() = feed.open()
+                // Gesture-opened (swipe down): the feed slides in from the
+                // top, where the finger fell. The left-edge open stays
+                // from the left.
+                override fun openFeed() = feed.open(fromTop = true)
                 override fun openPrivateSpace(anchor: View?) = privateSpaceCard.open(anchor)
             }
         )
@@ -828,7 +831,7 @@ class LauncherActivity :
         widgets.clearReportedSizes()
 
         val state = viewModel.state.value
-        applySystemChrome(state.prefs)
+        applySystemChrome(effectivePrefs(state.prefs))
         applyWindowInsets()
         renderDock(state)
         // Icons are placed from normalized coordinates read off the live
@@ -1144,13 +1147,26 @@ class LauncherActivity :
         refreshCornerButtons(viewModel.state.value.prefs)
     }
 
+    // Safe-quiet mode: with its toggle on, Safe Mode also hides the status
+    // bar, so the shade cannot be pulled down into Settings.
+    private fun effectivePrefs(prefs: LauncherPrefs): LauncherPrefs =
+        if (prefs.safeQuietMode &&
+            com.supernova.launcher.features.FeatureStore.safeLocked(this)
+        ) {
+            prefs.copy(hideStatusBar = true)
+        } else prefs
+
     private fun refreshCornerButtons(prefs: LauncherPrefs) {
         if (!::binding.isInitialized) return
         val safeContext = applicationContext
         val aiHidden = com.supernova.launcher.features.FeatureStore.aiHiddenBySafe(safeContext)
         val showAi = prefs.showCornerButtons && prefs.aiEnabled && !aiHidden
         binding.cornerAiButton.visibility = if (showAi) View.VISIBLE else View.GONE
-        binding.cornerSafeButton.visibility = if (prefs.showCornerButtons) View.VISIBLE else View.GONE
+        // While Safe Mode is locked there is no Safe button to tap: the
+        // only way out is the code typed into search.
+        val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(safeContext)
+        binding.cornerSafeButton.visibility =
+            if (prefs.showCornerButtons && !safeLockedNow) View.VISIBLE else View.GONE
     }
 
     // Hardware keyboards and T9 keypads: typing on the home screen goes
@@ -2230,7 +2246,7 @@ class LauncherActivity :
                             ScrollEffect.NONE
                         }
                     )
-                    applySystemChrome(state.prefs)
+                    applySystemChrome(effectivePrefs(state.prefs))
                     refreshCornerButtons(state.prefs)
                     feed.onPrefs(state.prefs)
                     // Unlocked from the "locked" message, or relocked, with
@@ -3316,11 +3332,16 @@ class LauncherActivity :
     }
 
     private fun launchApp(app: LaunchableApp, anchor: View? = null) {
-        // Nova guards: admin-locked apps never open, and neither do apps
+        // Nova guards: admin-locked apps never open (or ask for the admin
+        // code first when locked apps stay visible), and neither do apps
         // past their limits (focus schedule, daily/weekly allowance, bedtime).
         val appKey = viewModel.hiddenKey(app)
         if (com.supernova.launcher.features.FeatureStore.isAppLocked(this, appKey)) {
-            Toast.makeText(this, R.string.app_locked_by_admin, Toast.LENGTH_SHORT).show()
+            if (viewModel.state.value.prefs.lockedAppsVisible) {
+                promptAdminCodeThen { launchAppNow(app, anchor) }
+            } else {
+                Toast.makeText(this, R.string.app_locked_by_admin, Toast.LENGTH_SHORT).show()
+            }
             return
         }
         val limit = com.supernova.launcher.features.AppLimits.blockingNow(this, appKey, app.packageName)
@@ -3333,6 +3354,34 @@ class LauncherActivity :
             ).show()
             return
         }
+        launchAppNow(app, anchor)
+    }
+
+    // The admin code asked at a visible locked app's tap.
+    private fun promptAdminCodeThen(then: () -> Unit) {
+        val field = com.supernova.launcher.features.NovaUi.input(this, getString(R.string.admin_code_enter)).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.admin_code_title)
+            .setMessage("These apps are hidden by the admin due to kashris reasons. Please go to the admin with the filtered phone to open this restricted area.")
+            .setView(field)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                if (com.supernova.launcher.features.FeatureStore.checkAdminCode(
+                        this, field.text?.toString().orEmpty()
+                    )
+                ) {
+                    then()
+                } else {
+                    Toast.makeText(this, "That code is not right.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .showTracked()
+    }
+
+    private fun launchAppNow(app: LaunchableApp, anchor: View? = null) {
         launchWithAnimation(anchor) { bounds, options ->
             runLogged("launch app") {
                 viewModel.appCatalog().launchFollowing(app, bounds, options)
@@ -3655,6 +3704,9 @@ class LauncherActivity :
     private fun addNotificationRows(menu: SupernovaPopupMenu, packageName: String?, userSerial: Long) {
         packageName ?: return
         if (!viewModel.state.value.prefs.popupNotifications) return
+        if (viewModel.state.value.prefs.safeQuietMode &&
+            com.supernova.launcher.features.FeatureStore.safeLocked(this)
+        ) return
         val user = viewModel.appCatalog().userForSerial(userSerial) ?: Process.myUserHandle()
         SupernovaNotificationListener.previewsFor(packageName, user.hashCode()).forEach { preview ->
             // A swipe clears it, unless the app made it one the shade won't.
@@ -5555,6 +5607,67 @@ class LauncherActivity :
         return prefs.searchWindowMode == com.supernova.launcher.data.SearchWindowMode.WINDOW || !drawerTypable
     }
 
+    // Edit mode's Add app chip: every visible app (locked apps stay out),
+    // tapped to place on the current page.
+    private fun showAddAppPicker() {
+        val apps = viewModel.visibleApps()
+        if (apps.isEmpty()) {
+            Toast.makeText(this, "No apps to add.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+        }
+        val search = com.supernova.launcher.features.NovaUi.input(this, "Search apps...")
+        column.addView(search)
+        val list = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(list) }
+        column.addView(scroll)
+        com.supernova.launcher.features.NovaUi.darkCard(this, column)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.add_app_chip)
+            .setView(column)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        fun fill(query: String) {
+            list.removeAllViews()
+            val q = query.trim().lowercase()
+            apps.filter { q.isEmpty() || it.label.lowercase().contains(q) }.forEach { app ->
+                val row = com.supernova.launcher.features.NovaUi.row(this)
+                val icon = android.widget.ImageView(this).apply {
+                    setImageDrawable(viewModel.appCatalog().iconFor(app))
+                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(36), dp(36))
+                }
+                row.addView(icon)
+                row.addView(
+                    com.supernova.launcher.features.NovaUi.body(
+                        this, app.label, 15f,
+                        com.supernova.launcher.features.NovaUi.primaryText(this)
+                    ),
+                    android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                )
+                row.setPadding(0, dp(6), 0, dp(6))
+                row.setOnClickListener {
+                    dialog.dismiss()
+                    placeTapped(viewModel.state.value.currentPage) { spot ->
+                        viewModel.addAppToWorkspace(app, spot.page, spot.cellX, spot.cellY)
+                        closeItemSources()
+                    }
+                }
+                list.addView(row)
+            }
+        }
+        fill("")
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = fill(s?.toString().orEmpty())
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        dialog.show()
+    }
+
     // Nova popup rows for an app: admin Lock (asks for the admin code the
     // first time) and App limits (the limits screen for this app).
     private fun addNovaAppLockRows(menu: SupernovaPopupMenu, app: LaunchableApp) {
@@ -5565,14 +5678,6 @@ class LauncherActivity :
             menu.addRow(getString(R.string.popup_row_lock_app), R.drawable.ic_padlock) {
                 promptLockApp(app)
             }
-        }
-        menu.addRow(getString(R.string.popup_row_app_limits), R.drawable.ic_menu_limits) {
-            startActivity(
-                Intent(this, com.supernova.launcher.features.AppLimitsActivity::class.java)
-                    .putExtra(com.supernova.launcher.features.AppLimitsActivity.EXTRA_APP_KEY, viewModel.hiddenKey(app))
-                    .putExtra(com.supernova.launcher.features.AppLimitsActivity.EXTRA_PACKAGE, app.packageName)
-                    .putExtra(com.supernova.launcher.features.AppLimitsActivity.EXTRA_LABEL, app.label)
-            )
         }
     }
 
@@ -6026,6 +6131,7 @@ class LauncherActivity :
                 override fun openSettings() {
                     startActivity(Intent(this@LauncherActivity, SettingsActivity::class.java))
                 }
+                override fun openAppPicker() = showAddAppPicker()
                 override fun openLockedApps() {
                     startActivity(Intent(this@LauncherActivity, com.supernova.launcher.features.LockedAppsActivity::class.java))
                 }

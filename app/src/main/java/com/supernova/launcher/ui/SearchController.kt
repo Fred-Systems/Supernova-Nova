@@ -457,6 +457,24 @@ class SearchController(
     }
 
     private fun onQueryChanged(surface: Surface, query: String) {
+        // Safe Mode exit: typing the full code into search unlocks and
+        // closes — there is no button to tap out with.
+        val queryContext = binding.root.context.applicationContext
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(queryContext)) {
+            val typed = query.trim()
+            if (typed.length >= 4 &&
+                com.supernova.launcher.features.FeatureStore.checkSafeCode(queryContext, typed)
+            ) {
+                com.supernova.launcher.features.FeatureStore.setSafeLocked(queryContext, false)
+                viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, false)
+                surface.orchestrator.cancel()
+                surface.dismiss()
+                android.widget.Toast.makeText(
+                    binding.root.context, "Safe Mode unlocked.", android.widget.Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+        }
         if (query.isBlank()) {
             surface.orchestrator.cancel()
             surface.topHitShortcuts.clear()
@@ -487,7 +505,12 @@ class SearchController(
         } else {
             surface.lastResults
         }
-        surface.adapter.submitResults(results, query, topHit(surface, query), prefs, prefs.searchAppsOneRow)
+        surface.adapter.submitResults(
+            results, query, topHit(surface, query), prefs, prefs.searchAppsOneRow,
+            com.supernova.launcher.features.FeatureStore.searchHiddenProviders(
+                binding.root.context.applicationContext
+            )
+        )
     }
 
     // The list's colors and column count, per surface and only when the
@@ -690,6 +713,28 @@ class SearchController(
         onContactView = { contact ->
             openContact(contact)
             surface.dismiss()
+        },
+        onSearchWithLongPress = {
+            val context = binding.root.context
+            val hiddenNow = com.supernova.launcher.features.FeatureStore
+                .searchHiddenProviders(context.applicationContext).toMutableSet()
+            val chips = com.supernova.launcher.ui.SearchMarks.chipsFor(viewModel.state.value.prefs)
+            val labels = chips.map { context.getString(com.supernova.launcher.ui.SearchMarks.labelOf(it)) }
+            val checked = BooleanArray(chips.size) { i -> chips[i].name !in hiddenNow }
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+                .setTitle(context.getString(com.supernova.launcher.R.string.search_with))
+                .setMultiChoiceItems(labels.toTypedArray(), checked) { _, _, _ -> }
+                .setPositiveButton(com.supernova.launcher.R.string.save) { _, _ ->
+                    chips.forEachIndexed { i, chip ->
+                        if (checked[i]) hiddenNow.remove(chip.name) else hiddenNow.add(chip.name)
+                    }
+                    com.supernova.launcher.features.FeatureStore.setSearchHiddenProviders(
+                        context.applicationContext, hiddenNow
+                    )
+                    refresh()
+                }
+                .setNegativeButton(com.supernova.launcher.R.string.cancel, null)
+                .show()
         }
     )
 

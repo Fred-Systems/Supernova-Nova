@@ -25,7 +25,10 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val weather = GeoWeather.weather(context).getOrNull()
-                val loc = GeoWeather.lastLocation(context)
+                if (weather != null) {
+                    FeatureStore.saveLastLocation(context, weather.latLon.lat, weather.latLon.lon)
+                }
+                val loc = GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
                 val now = Date()
                 val nextZman = loc?.let {
                     val z = GeoWeather.zmanim(it.lat, it.lon)
@@ -54,10 +57,23 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                         R.id.widget_novahome_event,
                         nextEvent ?: "Next event: allow Calendar to show it"
                     )
-                    views.setOnClickPendingIntent(
-                        R.id.widget_novahome_root,
+                    if (FeatureStore.widgetBlend(context, id)) {
+                        views.setInt(
+                            R.id.widget_novahome_root, "setBackgroundResource",
+                            android.R.color.transparent
+                        )
+                    }
+                    val tapIntent = if (GeoWeather.hasLocationPermission(context)) {
                         refreshIntent(context)
-                    )
+                    } else {
+                        android.app.PendingIntent.getActivity(
+                            context, id + 991,
+                            Intent(context, LocationTrampolineActivity::class.java),
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                                android.app.PendingIntent.FLAG_IMMUTABLE
+                        )
+                    }
+                    views.setOnClickPendingIntent(R.id.widget_novahome_root, tapIntent)
                     manager.updateAppWidget(id, views)
                 }
             } finally {

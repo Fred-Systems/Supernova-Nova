@@ -392,6 +392,64 @@
             android:label="Apps"
             android:launchMode="singleTop" />
 
+        <activity
+            android:name=".features.SafeCameraActivity"
+            android:exported="false"
+            android:label="Safe Camera"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity-alias
+            android:name=".features.SafeCameraAlias"
+            android:targetActivity=".features.SafeCameraActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_safe_camera_tile"
+            android:label="Safe Camera">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".features.SafeGalleryActivity"
+            android:exported="false"
+            android:label="Safe Gallery"
+            android:launchMode="singleTop" />
+
+        <activity-alias
+            android:name=".features.SafeGalleryAlias"
+            android:targetActivity=".features.SafeGalleryActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_safe_gallery_tile"
+            android:label="Safe Gallery">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".features.AlarmSetupActivity"
+            android:exported="false"
+            android:label="Zman alarm"
+            android:launchMode="singleTop" />
+
+        <receiver
+            android:name=".features.ZmanAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".features.ZmanTapReceiver"
+            android:exported="false" />
+
+        <!-- Trampoline: asks for location, then refreshes the widgets. -->
+        <activity
+            android:name=".features.LocationTrampolineActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:label="Location" />
+
         <!-- Animated weather wallpaper (live service). -->
         <service
             android:name=".features.WeatherLiveWallpaperService"

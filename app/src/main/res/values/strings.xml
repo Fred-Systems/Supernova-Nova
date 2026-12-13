@@ -854,6 +854,8 @@
     <string name="labs_clear_icon_cache">Clear icon cache</string>
     <string name="permissions">Permissions</string>
     <string name="section_permissions_subtitle">Contacts, calendar, notification access and more</string>
+    <string name="permission_location">Location</string>
+    <string name="permission_location_use">weather, Zmanim and dynamic wallpapers</string>
     <string name="permission_contacts">Contacts</string>
     <!-- Each "_use" says what its permission is for, after its state, so no capital and
          no full stop: "Allowed · contacts in search and the feed". -->
@@ -1326,6 +1328,7 @@
     <string name="widget_weather_desc">Weather for your location</string>
     <string name="widget_novahome_desc">Clock, weather, next zman and next event</string>
     <string name="locked_apps">Locked apps</string>
+    <string name="add_app_chip">Add app</string>
     <string name="popup_row_lock_app">Lock app</string>
     <string name="lock_app_now">Lock app</string>
     <string name="popup_row_app_limits">App limits</string>
@@ -1339,6 +1342,14 @@
     <string name="nova_app_limits">App limits</string>
     <string name="nova_app_limits_summary">Focus schedules, daily and weekly limits, bedtime</string>
     <string name="nova_locked_apps_summary">Apps hidden by the admin, behind the admin code</string>
+    <string name="nova_locked_visible">Keep locked apps visible</string>
+    <string name="nova_locked_visible_summary">Locked apps stay shown; tapping one asks for the admin code</string>
+    <string name="nova_safe_quiet">Quiet Safe Mode</string>
+    <string name="nova_safe_quiet_summary">In Safe Mode: no status bar and no notification previews</string>
+    <string name="nova_ai_confirm">Confirm before the AI acts</string>
+    <string name="nova_ai_confirm_summary">Ask first before sending, calling or changing things</string>
+    <string name="icon_generate_ai">Generate with AI</string>
+    <string name="generate">Generate</string>
     <string name="nova_credit">Supernova Nova by Fred-Systems</string>
     <string name="wallpaper_ai_generated">AI generated image</string>
     <string name="wallpaper_weather_animated">Weather wallpaper (animated)</string>

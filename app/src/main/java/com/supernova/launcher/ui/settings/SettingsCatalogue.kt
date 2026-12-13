@@ -2262,9 +2262,27 @@ object SettingsCatalogue {
                     onClick = actions.applyExportedPreset,
                     look = SettingItem.RowLook(R.drawable.ic_feat_preset)
                 ),
+                SettingItem.Toggle(
+                    R.string.nova_locked_visible,
+                    get = { it.lockedAppsVisible },
+                    set = { viewModel.set(Pref.lockedAppsVisible, it) },
+                    subtitle = R.string.nova_locked_visible_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_safe_quiet,
+                    get = { it.safeQuietMode },
+                    set = { viewModel.set(Pref.safeQuietMode, it) },
+                    subtitle = R.string.nova_safe_quiet_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_ai_confirm,
+                    get = { it.aiConfirmActions },
+                    set = { viewModel.set(Pref.aiConfirmActions, it) },
+                    subtitle = R.string.nova_ai_confirm_summary
+                ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.1" },
+                    subtitle = { "Supernova Nova v0.4.2" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

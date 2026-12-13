@@ -37,6 +37,8 @@ class WeatherLiveWallpaperService : WallpaperService() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private var condition: GeoWeather.Condition = GeoWeather.Condition.SUNNY
         private var isDay = DynamicWallpaper.isDaytime()
+        private var sunriseMin = 6 * 60
+        private var sunsetMin = 19 * 60
         private var topColor = 0xFF3A7BD5.toInt()
         private var bottomColor = 0xFFBFE3FF.toInt()
         private var fromTop = topColor
@@ -77,7 +79,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
                 running = true
                 handler.post(drawFrame)
             }
-            if (!v) handler.removeCallbacks(drawFrame)
+            if (!v) {
+                running = false
+                handler.removeCallbacks(drawFrame)
+            }
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -107,6 +112,18 @@ class WeatherLiveWallpaperService : WallpaperService() {
                 val weather = GeoWeather.weather(this@WeatherLiveWallpaperService).getOrNull()
                 val newCondition = weather?.condition ?: GeoWeather.Condition.UNKNOWN
                 val newIsDay = weather?.isDay ?: DynamicWallpaper.isDaytime()
+                // The sun follows today's real sunrise and sunset.
+                val loc = weather?.latLon ?: GeoWeather.lastLocation(this@WeatherLiveWallpaperService)
+                    ?: GeoWeather.lastLocation(this@WeatherLiveWallpaperService)
+                if (loc != null) {
+                    val z = GeoWeather.zmanim(loc.lat, loc.lon)
+                    fun minutes(d: java.util.Date): Int {
+                        val c = Calendar.getInstance().apply { time = d }
+                        return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+                    }
+                    sunriseMin = minutes(z.sunrise)
+                    sunsetMin = minutes(z.sunset)
+                }
                 handler.post {
                     if (newCondition != condition || newIsDay != isDay) {
                         fromTop = topColor; fromBottom = bottomColor
@@ -202,9 +219,16 @@ class WeatherLiveWallpaperService : WallpaperService() {
                 }
                 paint.alpha = 255
             } else if (condition == GeoWeather.Condition.SUNNY || condition == GeoWeather.Condition.UNKNOWN) {
-                paint.color = if (sunset) 0xFFFFB703.toInt() else 0xFFFFE29A.toInt()
-                val cy = if (sunset) h * 0.60f else h * 0.17f
-                canvas.drawCircle(w * 0.5f, cy, if (sunset) w * 0.13f else w * 0.085f, paint)
+                // The sun arcs between today's sunrise and sunset.
+                val nowCal = Calendar.getInstance()
+                val nowMin = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
+                val span = (sunsetMin - sunriseMin).coerceAtLeast(1)
+                val frac = ((nowMin - sunriseMin).toFloat() / span).coerceIn(0f, 1f)
+                val nearHorizon = frac < 0.12f || frac > 0.88f
+                paint.color = if (nearHorizon || sunset) 0xFFFFB703.toInt() else 0xFFFFE29A.toInt()
+                val sx = w * (0.16f + 0.68f * frac)
+                val sy = h * (0.58f - 0.42f * sin(frac * Math.PI.toFloat()))
+                canvas.drawCircle(sx, sy, if (nearHorizon) w * 0.115f else w * 0.085f, paint)
             }
         }
 

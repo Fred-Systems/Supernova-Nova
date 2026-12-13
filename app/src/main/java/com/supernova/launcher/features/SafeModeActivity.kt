@@ -57,7 +57,15 @@ class SafeModeActivity : AppCompatActivity() {
                         value != confirm.text.toString() -> toast("Codes do not match.")
                         else -> {
                             FeatureStore.setSafeCode(this, value)
-                            FeatureStore.setSafeAllowedApps(this, emptySet())
+                            // The built-in Safe camera and gallery start
+                            // inside Safe Mode (un tick them to remove).
+                            FeatureStore.setSafeAllowedApps(
+                                this,
+                                setOf(
+                                    "0/$packageName/com.supernova.launcher.features.SafeCameraAlias",
+                                    "0/$packageName/com.supernova.launcher.features.SafeGalleryAlias"
+                                )
+                            )
                             mode = Mode.MANAGE
                             render()
                         }
@@ -66,7 +74,7 @@ class SafeModeActivity : AppCompatActivity() {
             }
             Mode.ENTER -> {
                 root.addView(NovaUi.title(this, "Safe Mode is locked"))
-                root.addView(NovaUi.body(this, "Enter your code to leave Safe Mode.\nWhile locked, only your chosen apps show, and nothing on the home screen can change."))
+                root.addView(NovaUi.body(this, "Enter your code to leave Safe Mode.\nWhile locked, only your chosen apps show, and nothing on the home screen can change.\nYou can also leave by typing the full code into the search bar on the home screen."))
                 val code = NovaUi.input(this, "Your code")
                 code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
                 root.addView(code)
@@ -120,6 +128,13 @@ class SafeModeActivity : AppCompatActivity() {
         root.addView(NovaUi.body(this, "${allowed.size} app(s) allowed. Scroll to choose."))
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         apps.forEach { app ->
+            val row = NovaUi.row(this)
+            val icon = android.widget.ImageView(this).apply {
+                setImageDrawable(app.icon)
+                layoutParams = LinearLayout.LayoutParams(
+                    NovaUi.dp(this@SafeModeActivity, 36), NovaUi.dp(this@SafeModeActivity, 36)
+                )
+            }
             val box = CheckBox(this).apply {
                 text = app.label
                 isChecked = app.key in allowed
@@ -128,7 +143,9 @@ class SafeModeActivity : AppCompatActivity() {
                     if (checked) allowed.add(app.key) else allowed.remove(app.key)
                 }
             }
-            list.addView(box)
+            row.addView(icon)
+            row.addView(box, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            list.addView(row)
         }
         val scroll = ScrollView(this).apply {
             addView(list)
@@ -166,7 +183,7 @@ class SafeModeActivity : AppCompatActivity() {
         }
     }
 
-    private data class ChooserApp(val key: String, val label: String)
+    private data class ChooserApp(val key: String, val label: String, val icon: android.graphics.drawable.Drawable? = null)
 
     private fun loadChooserApps(): List<ChooserApp> {
         val pm = packageManager
@@ -176,7 +193,8 @@ class SafeModeActivity : AppCompatActivity() {
                 val info = resolve.activityInfo
                 ChooserApp(
                     key = "0/${info.packageName}/${info.name}",
-                    label = resolve.loadLabel(pm).toString()
+                    label = resolve.loadLabel(pm).toString(),
+                    icon = runCatching { resolve.loadIcon(pm) }.getOrNull()
                 )
             }
             .distinctBy { it.key }

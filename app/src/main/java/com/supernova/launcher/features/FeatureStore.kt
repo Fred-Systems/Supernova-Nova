@@ -93,6 +93,28 @@ If you change this file, tell the user. It's your soul, and they should know."""
         if (index in keys.indices) { keys.removeAt(index); setApiKeys(context, provider, keys) }
     }
 
+    // Per-provider image model (used when generating with that provider).
+    fun imageModel(context: Context, provider: String): String {
+        val raw = prefs(context).getString("ai_image_models", null) ?: return ""
+        return runCatching { JSONObject(raw).optString(provider) }.getOrDefault("")
+    }
+
+    fun setImageModel(context: Context, provider: String, model: String) {
+        val p = prefs(context)
+        val obj = runCatching { JSONObject(p.getString("ai_image_models", null) ?: "{}") }
+            .getOrDefault(JSONObject())
+        obj.put(provider, model.trim())
+        p.edit().putString("ai_image_models", obj.toString()).apply()
+    }
+
+    // Search providers hidden from the "Search with" row (long-press there
+    // to change), by SearchChip name.
+    fun searchHiddenProviders(context: Context): Set<String> =
+        prefs(context).getStringSet("search_hidden_providers", emptySet()).orEmpty()
+
+    fun setSearchHiddenProviders(context: Context, providers: Set<String>) =
+        prefs(context).edit().putStringSet("search_hidden_providers", providers).apply()
+
     // -- Chats ---------------------------------------------------------------
 
     data class ChatMsg(val role: String, val text: String, val ts: Long = System.currentTimeMillis())
@@ -377,6 +399,70 @@ If you change this file, tell the user. It's your soul, and they should know."""
         val arr = JSONArray()
         all.forEach { p -> arr.put(JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt).put("ts", p.ts)) }
         prefs(context).edit().putString("ai_posts", arr.toString()).apply()
+    }
+
+    // -- Zmanim alarms + widget blend + location cache -------------------------
+
+    data class ZmanAlarm(
+        val id: String,
+        val zmanKey: String,
+        val offsetMinutes: Int,
+        val mode: String, // ONCE, DAILY, WEEKDAYS
+        val days: Set<Int> = emptySet(), // 1=Sun..7=Sat for WEEKDAYS
+        val onceEpochDay: Long = 0
+    )
+
+    fun zmanAlarms(context: Context): List<ZmanAlarm> {
+        val raw = prefs(context).getString("zman_alarms", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val daysArr = o.optJSONArray("days") ?: JSONArray()
+                ZmanAlarm(
+                    id = o.optString("id"),
+                    zmanKey = o.optString("zmanKey"),
+                    offsetMinutes = o.optInt("offset"),
+                    mode = o.optString("mode"),
+                    days = (0 until daysArr.length()).map { daysArr.getInt(it) }.toSet(),
+                    onceEpochDay = o.optLong("onceDay")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveZmanAlarms(context: Context, alarms: List<ZmanAlarm>) {
+        val arr = JSONArray()
+        alarms.forEach { a ->
+            arr.put(JSONObject()
+                .put("id", a.id).put("zmanKey", a.zmanKey).put("offset", a.offsetMinutes)
+                .put("mode", a.mode).put("days", JSONArray(a.days.toList()))
+                .put("onceDay", a.onceEpochDay))
+        }
+        prefs(context).edit().putString("zman_alarms", arr.toString()).apply()
+    }
+
+    fun addZmanAlarm(context: Context, alarm: ZmanAlarm) =
+        saveZmanAlarms(context, zmanAlarms(context) + alarm)
+    fun removeZmanAlarm(context: Context, id: String) =
+        saveZmanAlarms(context, zmanAlarms(context).filterNot { it.id == id })
+
+    // Whether a placed Nova widget blends into the wallpaper (no card).
+    fun widgetBlend(context: Context, widgetId: Int): Boolean =
+        prefs(context).getBoolean("widget_blend_$widgetId", false)
+    fun setWidgetBlend(context: Context, widgetId: Int, blend: Boolean) =
+        prefs(context).edit().putBoolean("widget_blend_$widgetId", blend).apply()
+
+    // Last known location (so widgets/alarms keep working between fixes).
+    fun saveLastLocation(context: Context, lat: Double, lon: Double) {
+        prefs(context).edit().putString("last_latlon", "$lat,$lon").apply()
+    }
+    fun cachedLocation(context: Context): GeoWeather.LatLon? {
+        val raw = prefs(context).getString("last_latlon", null) ?: return null
+        val parts = raw.split(',')
+        val lat = parts.getOrNull(0)?.toDoubleOrNull() ?: return null
+        val lon = parts.getOrNull(1)?.toDoubleOrNull() ?: return null
+        return GeoWeather.LatLon(lat, lon)
     }
 
     // -- Habit history ---------------------------------------------------------

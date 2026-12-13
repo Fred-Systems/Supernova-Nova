@@ -42,6 +42,9 @@ class HomeEditController(
         // The Locked apps chip in edit mode (where Settings used to be):
         // the admin-locked area behind its code.
         fun openLockedApps() {}
+
+        // The Add app chip: place any visible (non-locked) app.
+        fun openAppPicker() {}
         fun pickWidget(info: AppWidgetProviderInfo)
         // A widget long-pressed in the sheet; true picks it up for a drag.
         fun dragWidget(info: AppWidgetProviderInfo, preview: View): Boolean
@@ -206,7 +209,7 @@ class HomeEditController(
         val ov = overlay ?: ViewEditModeBinding.bind(binding.editModeStub.inflate()).also { inflated ->
             overlay = inflated
             listOf(
-                inflated.editHomeMarker, inflated.editRemovePage, inflated.editChipWallpapers, inflated.editChipSettings
+                inflated.editHomeMarker, inflated.editRemovePage, inflated.editChipWallpapers, inflated.editChipSettings, inflated.editChipAddApp
             ).forEach(PressScale::attach)
             inflated.root.alpha = 0f
             inflated.editHomeMarker.onTapWhen(::isOpen) {
@@ -228,9 +231,16 @@ class HomeEditController(
                 exit()
                 host.openWallpapers()
             }
+            // No Locked apps offer while Safe Mode is locked.
+            inflated.editChipSettings.visibility =
+                if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) View.GONE else View.VISIBLE
             inflated.editChipSettings.onTapWhen(::isOpen) {
                 exit()
                 host.openLockedApps()
+            }
+            inflated.editChipAddApp.onTapWhen(::isOpen) {
+                exit()
+                host.openAppPicker()
             }
         }
         applyOverlayInsets(ov)

@@ -133,7 +133,7 @@ class LauncherViewModel(
         iconGeneration
     ) { model, prefs, (apps, privateSpace, pausedApps), page, generation ->
         LauncherUiState(
-            model = novaFilteredModel(model),
+            model = novaFilteredModel(model, prefs),
             prefs = prefs,
             apps = apps,
             privateSpace = privateSpace,
@@ -1192,12 +1192,20 @@ class LauncherViewModel(
     // still show or open them once the space is locked.
     // Safe Mode (Nova): while locked, only the apps the user allowed inside
     // show anywhere. The memo is bypassed then, since the lock moves often.
+    // The built-in Safe camera/gallery always belong in Safe Mode.
+    private fun safeExtraKeys(context: android.content.Context): Set<String> = setOf(
+        "0/${context.packageName}/com.supernova.launcher.features.SafeCameraAlias",
+        "0/${context.packageName}/com.supernova.launcher.features.SafeGalleryAlias"
+    )
+
     private fun safeAllowedOnly(apps: List<LaunchableApp>): List<LaunchableApp> {
         val context = getApplication<android.app.Application>()
-        val locked = com.supernova.launcher.features.FeatureStore.lockedApps(context)
+        val locked = if (state.value.prefs.lockedAppsVisible) emptySet()
+            else com.supernova.launcher.features.FeatureStore.lockedApps(context)
         val filtered = if (locked.isEmpty()) apps else apps.filterNot { hiddenKey(it) in locked }
         if (!com.supernova.launcher.features.FeatureStore.safeLocked(context)) return filtered
-        val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+        val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(context) +
+            safeExtraKeys(context)
         return filtered.filter { hiddenKey(it) in allowed }
     }
 
@@ -1207,14 +1215,18 @@ class LauncherViewModel(
     // Unchanged instance when nothing is filtered, so identity checks hold.
     // Backups read the repository's own model, so nothing is lost.
     private fun novaFilteredModel(
-        model: com.supernova.launcher.data.LauncherModel
+        model: com.supernova.launcher.data.LauncherModel,
+        prefs: LauncherPrefs
     ): com.supernova.launcher.data.LauncherModel {
         val context = getApplication<android.app.Application>()
         val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
-        val locked = com.supernova.launcher.features.FeatureStore.lockedApps(context)
+        // Visible-but-locked apps stay shown (taps ask for the code).
+        val locked = if (prefs.lockedAppsVisible) emptySet()
+            else com.supernova.launcher.features.FeatureStore.lockedApps(context)
         if (!safeLocked && locked.isEmpty()) return model
         val allowed = if (safeLocked) {
-            com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+            com.supernova.launcher.features.FeatureStore.safeAllowedApps(context) +
+                safeExtraKeys(context)
         } else emptySet()
         val allowedPkgs = allowed.mapNotNullTo(HashSet()) { it.split('/').getOrNull(1) }
         val lockedPkgs = locked.mapNotNullTo(HashSet()) { it.split('/').getOrNull(1) }
@@ -1227,9 +1239,15 @@ class LauncherViewModel(
                     key !in locked && (allowed.isEmpty() && !safeLocked || key in allowed)
                 }
                 ItemType.SHORTCUT -> {
+                    // Launcher-action and activity shortcuts may carry no
+                    // package: they are never admin-locked away here.
                     val pkg = item.packageName
-                    pkg != null && pkg !in lockedPkgs &&
-                        (!safeLocked || keyOf(item) in allowed || pkg in allowedPkgs)
+                    when {
+                        pkg == null -> !safeLocked
+                        pkg in lockedPkgs -> false
+                        safeLocked -> keyOf(item) in allowed || pkg in allowedPkgs
+                        else -> true
+                    }
                 }
                 ItemType.WIDGET -> {
                     val pkg = item.widgetProvider?.substringBefore('/')
@@ -1245,9 +1263,11 @@ class LauncherViewModel(
         val current = state.value
         val hidden = current.prefs.hiddenApps
         val safeContext = getApplication<android.app.Application>()
-        val lockedKeys = com.supernova.launcher.features.FeatureStore.lockedApps(safeContext)
+        val lockedKeys = if (current.prefs.lockedAppsVisible) emptySet()
+            else com.supernova.launcher.features.FeatureStore.lockedApps(safeContext)
         if (com.supernova.launcher.features.FeatureStore.safeLocked(safeContext)) {
-            val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(safeContext)
+            val allowed = com.supernova.launcher.features.FeatureStore.safeAllowedApps(safeContext) +
+                safeExtraKeys(safeContext)
             return sortedApps(withOverrides(current.apps.filterNot {
                 it.privateSpace || hiddenKey(it) !in allowed || hiddenKey(it) in lockedKeys
             }))

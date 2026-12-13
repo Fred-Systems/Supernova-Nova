@@ -20,6 +20,8 @@ import java.util.UUID
 // from Features settings, or prefilled for one app from its popup menu.
 class AppLimitsActivity : AppCompatActivity() {
 
+    // Limits are protected by the admin code: nobody else can change them.
+    private var unlocked: Boolean = false
     private var presetKey: String = ""
     private var presetPkg: String = ""
     private var presetLabel: String = ""
@@ -30,10 +32,13 @@ class AppLimitsActivity : AppCompatActivity() {
         presetPkg = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
         presetLabel = intent.getStringExtra(EXTRA_LABEL).orEmpty()
         render()
-        if (presetKey.isNotBlank()) showAddForm(presetKey, presetPkg, presetLabel)
     }
 
     private fun render() {
+        if (!unlocked) {
+            renderGate()
+            return
+        }
         val root = NovaUi.root(this)
         root.addView(NovaUi.title(this, "App limits"))
         root.addView(NovaUi.body(this,
@@ -45,7 +50,13 @@ class AppLimitsActivity : AppCompatActivity() {
             column.addView(NovaUi.body(this, "No limits yet. Add one below."))
         }
         limits.forEach { limit ->
-            val row = NovaUi.row(this)
+            val row = NovaUi.row(this).apply {
+                NovaUi.cardBackground(this@AppLimitsActivity, this)
+                layoutParams = LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = NovaUi.dp(this@AppLimitsActivity, 8) }
+            }
             row.addView(NovaUi.body(this,
                 "${limit.label}\n${AppLimits.typeLabel(limit.type)} · ${AppLimits.describe(limit)}" +
                     if (limit.notifyOnBlock) "\nNotifies when blocked" else "",
@@ -70,6 +81,42 @@ class AppLimitsActivity : AppCompatActivity() {
         root.addView(NovaUi.button(this, "Allow usage access") {
             runCatching { startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         })
+        setContentView(root)
+    }
+
+
+    private fun renderGate() {
+        val root = NovaUi.root(this)
+        root.addView(NovaUi.title(this, "App limits"))
+        root.addView(NovaUi.body(this,
+            "App limits are protected by the admin code, so nobody else can change them."))
+        if (!FeatureStore.adminHasCode(this)) {
+            val first = NovaUi.input(this, "Create admin code")
+            first.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            val confirm = NovaUi.input(this, "Confirm admin code")
+            confirm.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            root.addView(first); root.addView(confirm)
+            root.addView(NovaUi.button(this, "Create code and continue") {
+                val a = first.text?.toString().orEmpty()
+                if (a.length < 4) { toast("Use at least 4 characters."); return@button }
+                if (a != confirm.text?.toString().orEmpty()) { toast("Codes do not match."); return@button }
+                FeatureStore.setAdminCode(this, a)
+                unlocked = true
+                render()
+                if (presetKey.isNotBlank()) showAddForm(presetKey, presetPkg, presetLabel)
+            })
+        } else {
+            val code = NovaUi.input(this, "Admin code")
+            code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            root.addView(code)
+            root.addView(NovaUi.button(this, "Open App limits") {
+                if (FeatureStore.checkAdminCode(this, code.text?.toString().orEmpty())) {
+                    unlocked = true
+                    render()
+                    if (presetKey.isNotBlank()) showAddForm(presetKey, presetPkg, presetLabel)
+                } else toast("That code is not right.")
+            })
+        }
         setContentView(root)
     }
 
@@ -146,6 +193,7 @@ class AppLimitsActivity : AppCompatActivity() {
         }
         column.addView(start); column.addView(end); column.addView(minutes); column.addView(notify)
 
+        NovaUi.darkCard(this, column)
         MaterialAlertDialogBuilder(this)
             .setTitle("Add limit — $label")
             .setView(column)

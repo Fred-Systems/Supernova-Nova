@@ -1,0 +1,108 @@
+package com.supernova.launcher.features
+
+import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.widget.GridLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+// The Safe gallery: only what the Safe camera took, kept in app-private
+// storage where no other app can browse it.
+class SafeGalleryActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = NovaUi.root(this)
+        root.addView(NovaUi.title(this, "Safe gallery"))
+        val grid = GridLayout(this).apply { columnCount = 3 }
+        val scroll = ScrollView(this).apply {
+            addView(grid)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        root.addView(scroll)
+        setContentView(root)
+        load(grid)
+    }
+
+    private fun load(grid: GridLayout) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val dir = File(filesDir, "safe_camera")
+            val files = dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }
+                ?: emptyList()
+            withContext(Dispatchers.Main) {
+                if (files.isEmpty()) {
+                    grid.addView(NovaUi.body(this@SafeGalleryActivity, "Nothing here yet. Photos and videos from the Safe camera appear here."))
+                    return@withContext
+                }
+                val cell = (resources.displayMetrics.widthPixels - NovaUi.dp(this@SafeGalleryActivity, 32)) / 3
+                files.forEach { file ->
+                    val thumb = ImageView(this@SafeGalleryActivity).apply {
+                        layoutParams = GridLayout.LayoutParams().apply {
+                            width = cell; height = cell
+                            setMargins(2, 2, 2, 2)
+                        }
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        contentDescription = file.name
+                    }
+                    grid.addView(thumb)
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val bmp = if (file.name.endsWith(".mp4", true)) {
+                            val retriever = android.media.MediaMetadataRetriever()
+                            runCatching {
+                                retriever.setDataSource(file.absolutePath)
+                                retriever.getFrameAtTime(0)
+                            }.getOrNull().also { retriever.release() }
+                        } else {
+                            runCatching {
+                                BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply {
+                                    inSampleSize = 6
+                                })
+                            }.getOrNull()
+                        }
+                        if (bmp != null) withContext(Dispatchers.Main) { thumb.setImageBitmap(bmp) }
+                    }
+                    thumb.setOnClickListener { showFull(file) }
+                }
+            }
+        }
+    }
+
+    private fun showFull(file: File) {
+        if (file.name.endsWith(".mp4", true)) {
+            Toast.makeText(this, "Video: ${file.name}", Toast.LENGTH_LONG).show()
+            return
+        }
+        val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return
+        val image = ImageView(this).apply {
+            setImageBitmap(bmp)
+            adjustViewBounds = true
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@SafeGalleryActivity, this)
+            addView(image)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(file.name)
+            .setView(column)
+            .setPositiveButton("Delete") { _, _ ->
+                file.delete()
+                bmp.recycle()
+                recreate()
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+}

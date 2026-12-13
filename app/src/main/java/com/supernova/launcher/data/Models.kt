@@ -629,6 +629,14 @@ data class LauncherPrefs(
     // hidden behind the Safe Mode code (features store), which also takes
     // its entry points away; defaults keep both visible.
     val aiEnabled: Boolean = true,
+    // Admin-locked apps stay visible but refuse to open without the admin
+    // code (off = completely hidden everywhere).
+    val lockedAppsVisible: Boolean = false,
+    // In Safe Mode: hide the status bar and suppress notification previews
+    // and our own notifications, so the shade cannot be used to escape.
+    val safeQuietMode: Boolean = false,
+    // The agent asks before committal actions (sending, calling, deleting).
+    val aiConfirmActions: Boolean = true,
     val aiImageEnabled: Boolean = true,
     // AI-written feed posts: off until a provider is connected and the user
     // turns it on. topic is free text ("" = the user's interests and the

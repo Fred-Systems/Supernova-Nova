@@ -12,6 +12,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import kotlin.coroutines.resume
 
@@ -22,13 +23,31 @@ import kotlin.coroutines.resume
 object AgentControl {
     @Volatile var stopRequested: Boolean = false
     @Volatile var nextInstruction: String? = null
+    // Set while the engine waits for the user's A-OK on a committal step.
+    @Volatile var pendingConfirm: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
 
-    fun reset() { stopRequested = false; nextInstruction = null }
+    fun reset() {
+        stopRequested = false
+        nextInstruction = null
+        pendingConfirm?.cancel()
+        pendingConfirm = null
+    }
 }
 
 object AgentEngine {
 
-    data class StepUpdate(val status: String, val screenshot: Bitmap? = null, val done: Boolean = false, val summary: String = "")
+    data class StepUpdate(
+        val status: String, val screenshot: Bitmap? = null, val done: Boolean = false,
+        val summary: String = "", val confirmAction: String? = null
+    )
+
+    private val COMMITTAL = setOf(
+        "call", "dial", "message",
+        "launcher_remove_home", "launcher_delete_category", "launcher_hide_app",
+        "launcher_set_setting"
+    )
+
+    fun isCommittal(action: String): Boolean = action in COMMITTAL
 
     private const val MAX_STEPS = 16
 
@@ -44,6 +63,9 @@ object AgentEngine {
             onStep(StepUpdate(done, screenshotIfAny(), done = true, summary = done))
             return Result.success(done)
         }
+        val confirmActions = runCatching {
+            (app as com.supernova.launcher.SupernovaApp).graph.preferences.snapshot().aiConfirmActions
+        }.getOrDefault(true)
         if (!SupernovaAccessibilityService.isConnected()) {
             val msg = "I need the accessibility service to drive the screen. " +
                 "Turn on Supernova in Settings > Accessibility, then ask again. " +
@@ -80,7 +102,22 @@ object AgentEngine {
                 val arg = plan.optString("arg")
                 val say = plan.optString("say").ifBlank { describe(action, arg) }
                 lastSay = say
-                onStep(StepUpdate("Step $step: $say", screenshotIfAny()))
+                if (confirmActions && isCommittal(action)) {
+                    val gate = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                    AgentControl.pendingConfirm = gate
+                    onStep(StepUpdate("Step $step: $say", screenshotIfAny(), confirmAction = say))
+                    val approved = kotlinx.coroutines.withTimeoutOrNull(60_000L) { gate.await() } ?: false
+                    AgentControl.pendingConfirm = null
+                    if (!approved) {
+                        lastSay = "Skipped (not confirmed): $say"
+                        onStep(StepUpdate(lastSay, screenshotIfAny()))
+                        delay(700)
+                        continue
+                    }
+                    onStep(StepUpdate("Step $step: $say", screenshotIfAny()))
+                } else {
+                    onStep(StepUpdate("Step $step: $say", screenshotIfAny()))
+                }
                 when (action) {
                     "launcher_create_category", "launcher_add_to_category",
                     "launcher_remove_from_category", "launcher_delete_category",

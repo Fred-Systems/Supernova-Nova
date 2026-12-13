@@ -1,0 +1,14 @@
+Supernova Nova v0.4.2
+
+- A much more modern AI area: gradient header, icon chips, chat bubbles, suggestion chips and a dark card input bar; every button is guarded so failures show a message instead of crashing.
+- Usage statistics hardened further (guarded queries, no crash on missing data).
+- Safe Mode is stricter: no Safe button and no Locked apps offer while locked; the only way out is typing the full code into the search bar. No feed in Safe Mode, and an optional Quiet Safe Mode hides the status bar and notification previews.
+- Locked apps can optionally stay visible — tapping one asks for the admin code. The Locked apps area no longer reveals whether anything is locked (or how much) before the code; after it, the locked apps open in a drawer of their own.
+- Safe Mode setup shows app icons, and the built-in Safe Camera and Safe Gallery (private storage, photo cleanup, video, flash, switch camera and panorama) start inside Safe Mode.
+- Zmanim widget rebuilt: all eleven times with the next highlighted; tap any zman to set an alarm for it (minutes before/after with ±5 and custom steps, once/daily/weekdays, always following that day's zman). Tapping with Location off now asks for it. Location appears in Features → Permissions.
+- Widgets redesigned: weather with condition icon, Fahrenheit-first temperature and the coming hours; status bar with alarm, carrier and charging state; Nova home clock refreshed. Placing a built-in widget asks whether it should blend into the wallpaper.
+- Animated weather wallpaper fixed (it stopped after the first hide/show) and now follows the real sunrise/sunset arc; weather refreshes silently in the background.
+- The agent asks for your A-OK before committal actions (sending, calling, deleting, changing settings) — toggle in Features, with Allow/Don't allow in the chat and the minimized panel.
+- Long-press home also offers Add app (every visible app but locked ones). The app icon picker can generate an icon with AI (not in Safe Mode), and each provider can have its own saved image model.
+- Long-press "Search with" in search to hide or bring back provider icons. App limits moved behind the admin code and out of app menus, with card-style rows.
+- Phone Settings rebuilt as icon cards. Fully navigable by D-pad, including search results.

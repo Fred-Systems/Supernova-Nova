@@ -144,25 +144,43 @@ class FeedController(
 
     // ---- Open / close ----------------------------------------------------
 
-    fun open() {
+    private var openedFromTop = false
+
+    fun open(fromTop: Boolean = false) {
         if (isOpen || dragging) return
+        // No feed in Safe Mode.
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(context)) return
+        openedFromTop = fromTop
         val pane = ensureInflated().root
         isOpen = true
         beginShown()
         pane.visibility = View.VISIBLE
         pane.doOnLayout {
             if (!isOpen) return@doOnLayout
+            pane.translationX = 0f
             if (Animations.enabled(viewModel.state.value.prefs)) {
-                if (pane.translationX == 0f) pane.translationX = -paneWidth().toFloat()
                 val duration = Animations.duration(viewModel.state.value.prefs, OPEN_MS)
-                pane.animate()
-                    .translationX(0f)
-                    .setDuration(duration)
-                    .setInterpolator(Motion.OUT)
-                    .start()
+                if (fromTop) {
+                    // Swipe-down opens the feed from where the finger fell:
+                    // it slides down from the top instead of from the left.
+                    pane.translationY = -pane.height.toFloat()
+                    pane.animate()
+                        .translationY(0f)
+                        .setDuration(duration)
+                        .setInterpolator(Motion.OUT)
+                        .start()
+                } else {
+                    if (pane.translationX == 0f) pane.translationX = -paneWidth().toFloat()
+                    pane.animate()
+                        .translationX(0f)
+                        .setDuration(duration)
+                        .setInterpolator(Motion.OUT)
+                        .start()
+                }
                 animateHomeFade(1f, duration, Motion.OUT)
             } else {
                 pane.translationX = 0f
+                pane.translationY = 0f
                 applyHomeFade(1f)
             }
         }
@@ -183,6 +201,26 @@ class FeedController(
         val pane = ui?.root ?: return
         val width = paneWidth().toFloat()
         pane.animate().cancel()
+        if (openedFromTop) {
+            pane.translationX = 0f
+            if (Animations.enabled(viewModel.state.value.prefs)) {
+                val duration = Animations.duration(viewModel.state.value.prefs, CLOSE_MS)
+                pane.animate()
+                    .translationY(-pane.height.toFloat())
+                    .setDuration(duration)
+                    .setInterpolator(Motion.OUT)
+                    .withEndAction {
+                        if (!isOpen && !dragging) pane.visibility = View.GONE
+                    }
+                    .start()
+                animateHomeFade(0f, duration, Motion.OUT)
+            } else {
+                pane.translationY = -pane.height.toFloat()
+                pane.visibility = View.GONE
+                applyHomeFade(0f)
+            }
+            return
+        }
         if (Animations.enabled(viewModel.state.value.prefs)) {
             val duration = Animations.duration(viewModel.state.value.prefs, CLOSE_MS)
             // Said outright: the view's animator keeps whichever interpolator

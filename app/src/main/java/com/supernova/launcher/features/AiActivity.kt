@@ -64,6 +64,8 @@ class AiActivity : AppCompatActivity() {
     private lateinit var modeLabel: TextView
     private lateinit var tempRow: LinearLayout
     private lateinit var livePanel: LinearLayout
+    private lateinit var confirmRow: LinearLayout
+    private lateinit var confirmLabelView: TextView
     private lateinit var liveStatus: TextView
     private lateinit var liveImage: ImageView
     private lateinit var agentToggle: TextView
@@ -142,8 +144,12 @@ class AiActivity : AppCompatActivity() {
 
     private fun buildUi() {
         val root = NovaUi.root(this)
-        // Header
-        val header = NovaUi.row(this)
+        // Header: a gradient card with the avatar, name and model.
+        val header = NovaUi.row(this).apply {
+            NovaUi.gradientHeader(this@AiActivity, this)
+            setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 12),
+                NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 12))
+        }
         avatar = NovaAvatarView(this).apply {
             name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
             val hex = FeatureStore.aiAvatarColor(this@AiActivity)
@@ -152,8 +158,15 @@ class AiActivity : AppCompatActivity() {
         }
         header.addView(avatar)
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        nameLabel = TextView(this).apply { textSize = 18f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
-        modelLabel = TextView(this).apply { textSize = 12f }
+        nameLabel = TextView(this).apply {
+            textSize = 19f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(android.graphics.Color.WHITE)
+        }
+        modelLabel = TextView(this).apply {
+            textSize = 12f
+            setTextColor(0xCCFFFFFF.toInt())
+        }
         titles.addView(nameLabel); titles.addView(modelLabel)
         titles.setPadding(NovaUi.dp(this, 10), 0, 0, 0)
         header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -166,26 +179,28 @@ class AiActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
             addView(actions)
         }
-        actions.addView(NovaUi.smallButton(this, "Chats") { showChats() })
-        actions.addView(NovaUi.smallButton(this, "Providers") { showProviders() })
-        actions.addView(NovaUi.smallButton(this, "Memory") { showMemory() })
-        actions.addView(NovaUi.smallButton(this, "Soul") { showSoul() })
-        actions.addView(NovaUi.smallButton(this, "Tasks") { showTasks() })
-        actions.addView(NovaUi.smallButton(this, "Feed posts") { showPosts() })
-        actions.addView(NovaUi.smallButton(this, "AI images") {
-            startActivity(Intent(this, AiImageActivity::class.java))
+        actions.addView(NovaUi.chip(this, "Chats", R.drawable.ic_menu_drawer_groups) { safeAction("Chats") { showChats() } })
+        actions.addView(NovaUi.chip(this, "Providers", R.drawable.ic_menu_settings) { safeAction("Providers") { showProviders() } })
+        actions.addView(NovaUi.chip(this, "Memory", R.drawable.ic_menu_save) { safeAction("Memory") { showMemory() } })
+        actions.addView(NovaUi.chip(this, "Soul", R.drawable.ic_menu_edit) { safeAction("Soul") { showSoul() } })
+        actions.addView(NovaUi.chip(this, "Tasks", R.drawable.ic_menu_limits) { safeAction("Tasks") { showTasks() } })
+        actions.addView(NovaUi.chip(this, "Feed posts", R.drawable.ic_settings_feed) { safeAction("Feed posts") { showPosts() } })
+        actions.addView(NovaUi.chip(this, "AI images", R.drawable.ic_feat_image) {
+            safeAction("AI images") { startActivity(Intent(this, AiImageActivity::class.java)) }
         })
-        actions.addView(NovaUi.smallButton(this, "Screenshot") { takeScreenshotNow() })
-        actions.addView(NovaUi.smallButton(this, "Record") { toggleRecording() })
-        actions.addView(NovaUi.smallButton(this, "Rename") { showNameSetup(editing = true) })
+        actions.addView(NovaUi.chip(this, "Screenshot", R.drawable.ic_menu_save) { safeAction("Screenshot") { takeScreenshotNow() } })
+        actions.addView(NovaUi.chip(this, "Record", R.drawable.ic_menu_limits) { safeAction("Record") { toggleRecording() } })
+        actions.addView(NovaUi.chip(this, "Rename", R.drawable.ic_menu_edit) { safeAction("Rename") { showNameSetup(editing = true) } })
         root.addView(scrollActions)
 
         agentToggle = TextView(this).apply {
             text = "Mode: Chat  (tap to switch to Agent)"
             textSize = 13f
+            gravity = android.view.Gravity.CENTER
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(NovaUi.primaryText(this@AiActivity))
-            setPadding(0, NovaUi.dp(this@AiActivity, 8), 0, NovaUi.dp(this@AiActivity, 4))
+            background = getDrawable(R.drawable.bg_nova_chip)
+            setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8))
             setOnClickListener {
                 agentMode = !agentMode
                 text = if (agentMode) "Mode: Agent  (tap to switch to Chat)" else "Mode: Chat  (tap to switch to Agent)"
@@ -235,7 +250,25 @@ class AiActivity : AppCompatActivity() {
                 toast("Instruction queued for the agent.")
             }
         })
-        livePanel.addView(liveStatus); livePanel.addView(liveImage); livePanel.addView(liveRow)
+        confirmRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+            setBackgroundResource(R.drawable.bg_nova_dialog)
+            setPadding(NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 6),
+                NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 6))
+        }
+        confirmLabelView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(android.graphics.Color.WHITE)
+        }
+        confirmRow.addView(confirmLabelView, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        confirmRow.addView(NovaUi.smallButton(this, "Allow") {
+            AgentControl.pendingConfirm?.complete(true)
+        })
+        confirmRow.addView(NovaUi.smallButton(this, "Don't allow") {
+            AgentControl.pendingConfirm?.complete(false)
+        })
+        livePanel.addView(liveStatus); livePanel.addView(confirmRow); livePanel.addView(liveImage); livePanel.addView(liveRow)
         root.addView(livePanel)
 
         // Temporary chat strip
@@ -264,7 +297,11 @@ class AiActivity : AppCompatActivity() {
         }
         root.addView(modeLabel)
 
-        val inputRow = NovaUi.row(this)
+        val inputRow = NovaUi.row(this).apply {
+            background = getDrawable(R.drawable.bg_nova_dialog)
+            setPadding(NovaUi.dp(this@AiActivity, 6), NovaUi.dp(this@AiActivity, 4),
+                NovaUi.dp(this@AiActivity, 6), NovaUi.dp(this@AiActivity, 4))
+        }
         input = EditText(this).apply {
             hint = if (agentMode) "Tell the agent what to do..." else "Message ${FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }}..."
             setSingleLine(true)
@@ -274,7 +311,9 @@ class AiActivity : AppCompatActivity() {
             setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))
         }
         inputRow.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        inputRow.addView(NovaUi.smallButton(this, "Send") { sendText(input.text.toString()) })
+        inputRow.addView(NovaUi.chip(this, "Send", R.drawable.ic_nova_send) {
+            safeAction("Send") { sendText(input.text.toString()) }
+        })
         root.addView(inputRow)
         setContentView(root)
         refreshHeader()
@@ -288,9 +327,9 @@ class AiActivity : AppCompatActivity() {
         val hex = FeatureStore.aiAvatarColor(this)
         if (hex.isNotBlank()) runCatching { avatar.accentColor = Color.parseColor(hex) }
         nameLabel.text = name
-        nameLabel.setTextColor(NovaUi.primaryText(this))
+        nameLabel.setTextColor(android.graphics.Color.WHITE)
         modelLabel.text = AiEngine.modelLabel(this)
-        modelLabel.setTextColor(NovaUi.secondaryText(this))
+        modelLabel.setTextColor(0xCCFFFFFF.toInt())
         if (::input.isInitialized) {
             input.hint = if (agentMode) "Tell the agent what to do..." else "Message $name..."
         }
@@ -305,30 +344,66 @@ class AiActivity : AppCompatActivity() {
         messagesColumn.removeAllViews()
         val msgs = currentMessages()
         if (msgs.isEmpty()) {
-            messagesColumn.addView(NovaUi.body(this, "No messages yet. Say hello, or switch to Agent mode and ask me to do something on the phone."))
+            val empty = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                setPadding(0, NovaUi.dp(this@AiActivity, 36), 0, NovaUi.dp(this@AiActivity, 12))
+            }
+            val face = NovaAvatarView(this).apply {
+                name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
+                working = false
+            }
+            empty.addView(face)
+            empty.addView(NovaUi.title(this,
+                "Hi, I am ${FeatureStore.aiName(this).ifBlank { "Nova" }}.", 20f).apply {
+                gravity = android.view.Gravity.CENTER
+            })
+            empty.addView(NovaUi.body(this,
+                "Ask me anything, or switch to Agent mode and I will use the phone for you — live on screen, with a stop button.", 14f).apply {
+                gravity = android.view.Gravity.CENTER
+            })
+            val suggestions = NovaUi.row(this).apply { gravity = android.view.Gravity.CENTER }
+            listOf("Organize my apps into categories", "What is the weather?", "Create a folder for my social apps")
+                .forEach { suggestion ->
+                    suggestions.addView(NovaUi.chip(this, suggestion) {
+                        input.setText(suggestion)
+                        sendText(suggestion)
+                    })
+                }
+            empty.addView(suggestions)
+            messagesColumn.addView(empty)
         }
         msgs.forEach { msg ->
             val mine = msg.role == "user"
+            val column = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = if (mine) android.view.Gravity.END else android.view.Gravity.START
+                setPadding(NovaUi.dp(this@AiActivity, 6), NovaUi.dp(this@AiActivity, 3),
+                    NovaUi.dp(this@AiActivity, 6), NovaUi.dp(this@AiActivity, 3))
+            }
+            if (!mine) {
+                val head = NovaUi.body(this,
+                    "${FeatureStore.aiName(this).ifBlank { "Nova" }} · ${AiEngine.nowLabel()}", 11f).apply {
+                    setPadding(NovaUi.dp(this@AiActivity, 6), 0, 0, NovaUi.dp(this@AiActivity, 2))
+                }
+                column.addView(head)
+            }
             val bubble = TextView(this).apply {
                 text = msg.text
                 textSize = 15f
-                setTextColor(Color.WHITE)
-                setLineSpacing(0f, 1.15f)
-                setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = NovaUi.dp(this@AiActivity, 18).toFloat()
-                    setColor(if (mine) 0xFF3D5AFE.toInt() else 0xFF262B36.toInt())
-                }
-            }
-            val wrap = LinearLayout(this).apply {
-                gravity = if (mine) Gravity.END else Gravity.START
-                setPadding(0, NovaUi.dp(this@AiActivity, 4), 0, NovaUi.dp(this@AiActivity, 4))
+                setTextColor(android.graphics.Color.WHITE)
+                setLineSpacing(0f, 1.2f)
+                setBackgroundResource(
+                    if (mine) R.drawable.bg_nova_bubble_user else R.drawable.bg_nova_bubble_ai
+                )
             }
             val widthPixels = resources.displayMetrics.widthPixels
-            wrap.addView(bubble, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { width = (widthPixels * 0.82f).toInt() })
-            messagesColumn.addView(wrap)
+            val params = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { width = (widthPixels * 0.82f).toInt() }
+            column.addView(bubble, params)
+            messagesColumn.addView(column)
         }
         messagesScroll?.post { messagesScroll?.fullScroll(View.FOCUS_DOWN) }
     }
@@ -378,8 +453,14 @@ class AiActivity : AppCompatActivity() {
             val result = AgentEngine.runTask(this@AiActivity, instruction) { update ->
                 runOnUiThread {
                     liveStatus.text = update.status
+                    if (update.confirmAction != null) {
+                        confirmRow.visibility = View.VISIBLE
+                        confirmLabelView.text = "The agent wants to: ${update.confirmAction}. Allow it?"
+                    } else {
+                        confirmRow.visibility = View.GONE
+                    }
                     update.screenshot?.let { liveImage.setImageBitmap(it) }
-                    if (AgentOverlay.isShowing()) AgentOverlay.update(update.status, update.screenshot)
+                    if (AgentOverlay.isShowing()) AgentOverlay.update(update.status, update.screenshot, update.confirmAction)
                     if (update.done) {
                         appendAssistant(update.summary.ifBlank { update.status })
                     }
@@ -446,9 +527,23 @@ class AiActivity : AppCompatActivity() {
 
     // -- Dialogs ----------------------------------------------------------------
 
-    private fun dialog(title: String, view: View): AlertDialog =
-        MaterialAlertDialogBuilder(this).setTitle(title).setView(view)
-            .setNegativeButton("Close", null).create().also { it.show() }
+    // Button actions never take the screen down: a failure becomes a
+    // readable toast instead of a crash.
+    private fun safeAction(label: String, block: () -> Unit) {
+        runCatching { block() }.onFailure {
+            toast("$label failed: ${it.message ?: "unknown error"}")
+        }
+    }
+
+    private fun dialog(title: String, view: View): AlertDialog {
+        NovaUi.darkCard(this, view)
+        return MaterialAlertDialogBuilder(this).setTitle(title).setView(view)
+            .setNegativeButton("Close", null).create().also { dialog ->
+                runCatching { dialog.show() }.onFailure {
+                    toast("Could not open $title: ${it.message ?: ""}")
+                }
+            }
+    }
 
     private fun showNameSetup(editing: Boolean = false) {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -636,6 +731,15 @@ class AiActivity : AppCompatActivity() {
                     }
                 }
             })
+            val imageModelInput = NovaUi.input(this, "Image model for ${current.label} (blank = default)")
+            imageModelInput.setText(FeatureStore.imageModel(this, current.name))
+            column.addView(imageModelInput)
+            column.addView(NovaUi.button(this, "Save image model") {
+                FeatureStore.setImageModel(this, current.name, imageModelInput.text.toString())
+                toast("Image model saved for ${current.label}.")
+            })
+            column.addView(NovaUi.body(this, "Keys stay on this phone and survive switching providers — pick a provider above and its models are still here."))
+
             column.addView(NovaUi.body(this, "Current model: ${AiClient.defaultModel(current, FeatureStore.model(this))}. Change it above any time."))
         }
         fill()

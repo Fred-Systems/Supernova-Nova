@@ -1,5 +1,6 @@
 package com.supernova.launcher.features
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -7,7 +8,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.os.BatteryManager
+import android.os.Build
+import android.telephony.TelephonyManager
 import android.widget.RemoteViews
 import com.supernova.launcher.R
 import kotlinx.coroutines.CoroutineScope
@@ -27,13 +31,36 @@ private fun refreshIntent(context: Context, provider: Class<*>): PendingIntent {
     )
 }
 
-private fun batteryPercent(context: Context): Int {
-    val manager = context.getSystemService(BatteryManager::class.java) ?: return -1
-    return manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+// Root tap: with location permission, refresh; without it, ask for it via
+// the trampoline activity (widgets cannot prompt on their own).
+private fun rootTapIntent(context: Context, provider: Class<*>): PendingIntent {
+    if (!GeoWeather.hasLocationPermission(context)) {
+        val intent = Intent(context, LocationTrampolineActivity::class.java)
+        return PendingIntent.getActivity(
+            context, provider.name.hashCode() + 7, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+    return refreshIntent(context, provider)
 }
 
-// A status bar drawn as a widget: clock, date and battery in one strip.
-// Tap refreshes it.
+private fun applyBlend(views: RemoteViews, rootRes: Int, context: Context, widgetId: Int) {
+    if (FeatureStore.widgetBlend(context, widgetId)) {
+        views.setInt(rootRes, "setBackgroundResource", android.R.color.transparent)
+    }
+}
+
+private fun batteryState(context: Context): Pair<Int, String> {
+    val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+    val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+        status == BatteryManager.BATTERY_STATUS_FULL
+    return level to if (charging) "Charging" else "Battery"
+}
+
+// A status bar drawn as a widget: clock, date, next alarm, carrier and
+// battery with its charging state. Tap refreshes.
 class StatusBarWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { id -> update(context, manager, id) }
@@ -57,17 +84,32 @@ class StatusBarWidgetProvider : AppWidgetProvider() {
             )
             views.setTextViewText(
                 R.id.widget_statusbar_date,
-                SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date())
+                SimpleDateFormat("EEEE d MMM", Locale.getDefault()).format(Date())
             )
-            val pct = batteryPercent(context)
+            val (pct, state) = batteryState(context)
             views.setTextViewText(R.id.widget_statusbar_battery, if (pct >= 0) "$pct%" else "--%")
+            views.setTextViewText(R.id.widget_statusbar_state, state)
+            val alarmAt = runCatching {
+                context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
+            }.getOrNull()
+            views.setTextViewText(
+                R.id.widget_statusbar_alarm,
+                alarmAt?.let { "Alarm ${SimpleDateFormat("EEE HH:mm", Locale.getDefault()).format(Date(it))}" }
+                    ?: "No alarm set"
+            )
+            val carrier = runCatching {
+                context.getSystemService(TelephonyManager::class.java)?.networkOperatorName
+            }.getOrNull().orEmpty()
+            views.setTextViewText(R.id.widget_statusbar_carrier, carrier)
+            applyBlend(views, R.id.widget_statusbar_root, context, id)
             views.setOnClickPendingIntent(R.id.widget_statusbar_root, refreshIntent(context, StatusBarWidgetProvider::class.java))
             manager.updateAppWidget(id, views)
         }
     }
 }
 
-// Zmanim for the user's location, computed offline. Tap refreshes.
+// All the day's zmanim for the user's location: tap a row to set an alarm
+// for it. The next zman is highlighted.
 class ZmanimWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { id -> update(context, manager, id) }
@@ -83,50 +125,107 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private val ROW_IDS = intArrayOf(
+            R.id.zman_row_0, R.id.zman_row_1, R.id.zman_row_2, R.id.zman_row_3,
+            R.id.zman_row_4, R.id.zman_row_5, R.id.zman_row_6, R.id.zman_row_7,
+            R.id.zman_row_8, R.id.zman_row_9, R.id.zman_row_10
+        )
+        private val TIME_IDS = intArrayOf(
+            R.id.zman_time_0, R.id.zman_time_1, R.id.zman_time_2, R.id.zman_time_3,
+            R.id.zman_time_4, R.id.zman_time_5, R.id.zman_time_6, R.id.zman_time_7,
+            R.id.zman_time_8, R.id.zman_time_9, R.id.zman_time_10
+        )
+        private val NAME_IDS = intArrayOf(
+            R.id.zman_name_0, R.id.zman_name_1, R.id.zman_name_2, R.id.zman_name_3,
+            R.id.zman_name_4, R.id.zman_name_5, R.id.zman_name_6, R.id.zman_name_7,
+            R.id.zman_name_8, R.id.zman_name_9, R.id.zman_name_10
+        )
+
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_zmanim)
-            val loc = GeoWeather.lastLocation(context)
-            val body = if (loc == null) {
-                "Allow Location for Supernova and tap to refresh.\nSunrise and sunset need your position."
-            } else {
-                val z = GeoWeather.zmanim(loc.lat, loc.lon)
-                listOf(
-                    "Alos Hashachar" to z.alos,
-                    "Sunrise" to z.sunrise,
-                    "Sof Zman Shema" to z.shemaLatest,
-                    "Chatzos" to z.chatzos,
-                    "Mincha Gedola" to z.minchaGedola,
-                    "Sunset" to z.sunset,
-                    "Tzeis" to z.tzeis
-                ).joinToString("\n") { "${it.first}: ${GeoWeather.formatTime(it.second)}" }
+            val loc = GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
+            if (loc != null) FeatureStore.saveLastLocation(context, loc.lat, loc.lon)
+            val zmanim = loc?.let { GeoWeather.zmanim(it.lat, it.lon) }
+            val now = Date()
+            val all = zmanim?.all().orEmpty()
+            var nextIndex = -1
+            all.forEachIndexed { index, (_, pair) ->
+                if (nextIndex < 0 && pair.second.after(now)) nextIndex = index
             }
-            views.setTextViewText(R.id.widget_zmanim_body, body)
-            views.setOnClickPendingIntent(R.id.widget_zmanim_root, refreshIntent(context, ZmanimWidgetProvider::class.java))
+            all.forEachIndexed { index, (_, pair) ->
+                val isNext = index == nextIndex
+                views.setTextViewText(
+                    TIME_IDS[index],
+                    GeoWeather.formatTime(pair.second)
+                )
+                views.setTextColor(
+                    TIME_IDS[index],
+                    if (isNext) Color.parseColor("#FFD166") else Color.WHITE
+                )
+                views.setTextColor(
+                    NAME_IDS[index],
+                    if (isNext) Color.parseColor("#FFD166") else Color.parseColor("#E6FFFFFF")
+                )
+            }
+            if (zmanim == null) {
+                views.setTextViewText(R.id.widget_zmanim_title, "Zmanim — tap to allow Location")
+            }
+            all.forEachIndexed { index, (key, _) ->
+                val tap = Intent(context, ZmanTapReceiver::class.java)
+                    .putExtra(ZmanTapReceiver.EXTRA_KEY, key)
+                val pi = PendingIntent.getBroadcast(
+                    context, ("zmanrow_" + key).hashCode(), tap,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(ROW_IDS[index], pi)
+            }
+            applyBlend(views, R.id.widget_zmanim_root, context, id)
+            views.setOnClickPendingIntent(
+                R.id.widget_zmanim_title,
+                rootTapIntent(context, ZmanimWidgetProvider::class.java)
+            )
             manager.updateAppWidget(id, views)
         }
     }
 }
 
-// Weather for the user's location from Open-Meteo (free, no key). Tap refreshes.
+// Current weather with a condition icon and the coming hours, from the
+// user's location (Open-Meteo, free). Tap refreshes (or asks Location).
 class WeatherWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val weather = GeoWeather.weather(context).getOrNull()
+                if (weather != null) {
+                    FeatureStore.saveLastLocation(context, weather.latLon.lat, weather.latLon.lon)
+                }
+                val hourly = GeoWeather.hourly(context).getOrNull().orEmpty()
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.widget_weather)
-                    val body = if (weather == null) {
-                        "Allow Location for Supernova, then tap to refresh."
+                    if (weather == null) {
+                        views.setTextViewText(R.id.widget_weather_temp, "--°F")
+                        views.setTextViewText(R.id.widget_weather_body, "Allow Location for weather")
+                        views.setTextViewText(R.id.widget_weather_hourly, "")
                     } else {
-                        "${weather.label}\n" +
-                            "${"%.0f".format(weather.tempC)}°C  (${"%.0f".format(weather.tempF)}°F)\n" +
-                            SimpleDateFormat("EEE h:mm a", Locale.getDefault()).format(Date())
+                        views.setImageViewResource(R.id.widget_weather_icon, iconFor(weather.condition, weather.isDay))
+                        views.setTextViewText(
+                            R.id.widget_weather_temp,
+                            "${"%.0f".format(weather.tempF)}°F"
+                        )
+                        views.setTextViewText(
+                            R.id.widget_weather_body,
+                            "${weather.label} · ${"%.0f".format(weather.tempC)}°C"
+                        )
+                        views.setTextViewText(
+                            R.id.widget_weather_hourly,
+                            hourly.joinToString("   ") { "${it.label} ${"%.0f".format(it.tempF)}°" }
+                        )
                     }
-                    views.setTextViewText(R.id.widget_weather_body, body)
+                    applyBlend(views, R.id.widget_weather_root, context, id)
                     views.setOnClickPendingIntent(
                         R.id.widget_weather_root,
-                        refreshIntent(context, WeatherWidgetProvider::class.java)
+                        rootTapIntent(context, WeatherWidgetProvider::class.java)
                     )
                     manager.updateAppWidget(id, views)
                 }
@@ -136,15 +235,25 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    private fun iconFor(condition: GeoWeather.Condition, isDay: Boolean): Int = when (condition) {
+        GeoWeather.Condition.SUNNY -> R.drawable.ic_wx_sun
+        GeoWeather.Condition.CLEAR_NIGHT -> R.drawable.ic_wx_moon
+        GeoWeather.Condition.CLOUDY, GeoWeather.Condition.OVERCAST -> R.drawable.ic_wx_cloud
+        GeoWeather.Condition.RAIN -> R.drawable.ic_wx_rain
+        GeoWeather.Condition.DRIZZLE -> R.drawable.ic_wx_rain
+        GeoWeather.Condition.SNOW -> R.drawable.ic_wx_snow
+        GeoWeather.Condition.THUNDER -> R.drawable.ic_wx_storm
+        GeoWeather.Condition.FOG -> R.drawable.ic_wx_fog
+        GeoWeather.Condition.SUNSET_GLOW -> R.drawable.ic_wx_sun
+        GeoWeather.Condition.UNKNOWN -> if (isDay) R.drawable.ic_wx_sun else R.drawable.ic_wx_moon
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == REFRESH_ACTION) {
-            // Battery level changes are a good moment to re-read the sky.
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
             if (ids.isNotEmpty()) onUpdate(context, manager, ids)
-        } else if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
-            Unit
         }
     }
 
@@ -163,3 +272,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         fun filter(): IntentFilter = IntentFilter(REFRESH_ACTION)
     }
 }
+
+// Kept for builds checking the SDK level of preview layouts.
+internal val widgetPreviewApi31: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

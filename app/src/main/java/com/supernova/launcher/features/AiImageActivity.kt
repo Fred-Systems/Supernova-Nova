@@ -127,7 +127,7 @@ class AiImageActivity : AppCompatActivity() {
         currentPrompt = prompt
         toast("Generating...")
         lifecycleScope.launch(Dispatchers.IO) {
-            val result = AiClient.fetchImageBytes(prompt) { status ->
+            val result = AiClient.generateImageBytes(this@AiImageActivity, prompt) { status ->
                 runOnUiThread { toast(status) }
             }
             withContext(Dispatchers.Main) {
