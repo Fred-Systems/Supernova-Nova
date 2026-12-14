@@ -168,24 +168,32 @@ class LockedAppsActivity : AppCompatActivity() {
             val glass = GlassPrefs.icons(prefs)
             val locked = FeatureStore.lockedApps(this@LockedAppsActivity)
             val pm = packageManager
-            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val rows = pm.queryIntentActivities(intent, 0)
-                .mapNotNull { resolve ->
-                    val info = resolve.activityInfo
-                    val key = "0/${info.packageName}/${info.name}"
-                    if (key !in locked) return@mapNotNull null
-                    val label = resolve.loadLabel(pm).toString()
-                    if (q.isNotEmpty() && !label.lowercase().contains(q)) return@mapNotNull null
-                    val icon = runCatching {
-                        renderer.render(
-                            resolve.loadIcon(pm),
-                            shape = prefs.iconShape,
-                            customShape = customShape,
-                            glass = glass
-                        )
-                    }.getOrNull()
-                    LockedRow(key, info.packageName, info.name, label, icon)
-                }
+            // From the locked keys themselves, so every locked app shows
+            // whatever its activity is called (an alias, a retarget).
+            val rows = locked.mapNotNull { key ->
+                val parts = key.split('/')
+                val pkg = parts.getOrNull(1) ?: return@mapNotNull null
+                val cls = parts.getOrNull(2) ?: return@mapNotNull null
+                val component = android.content.ComponentName(pkg, cls)
+                val resolve = runCatching {
+                    pm.resolveActivity(Intent().setComponent(component), 0)
+                }.getOrNull()
+                val label = resolve?.loadLabel(pm)?.toString()
+                    ?: runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+                    ?: return@mapNotNull null
+                if (q.isNotEmpty() && !label.lowercase().contains(q)) return@mapNotNull null
+                val source = resolve?.loadIcon(pm)
+                    ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+                val icon = runCatching {
+                    renderer.render(
+                        source ?: return@runCatching null,
+                        shape = prefs.iconShape,
+                        customShape = customShape,
+                        glass = glass
+                    )
+                }.getOrNull()
+                LockedRow(key, pkg, cls, label, icon)
+            }
                 .distinctBy { it.key }
                 .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
             withContext(Dispatchers.Main) {

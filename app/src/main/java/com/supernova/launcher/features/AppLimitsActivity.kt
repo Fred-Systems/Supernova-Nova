@@ -190,7 +190,7 @@ class AppLimitsActivity : AppCompatActivity() {
         column.addView(start); column.addView(end); column.addView(minutes); column.addView(notify)
 
         NovaUi.darkCard(this, column)
-        var dlg: androidx.appcompat.app.AlertDialog? = null
+        var dlg: android.app.Dialog? = null
         column.addView(NovaUi.button(this, "Save limit") {
             val startMin = parseTime(start.text?.toString())
             val endMin = parseTime(end.text?.toString())

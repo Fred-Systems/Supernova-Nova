@@ -244,7 +244,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                             R.id.widget_weather_temp,
                             WeatherUnits.temp(context, weather.tempC)
                         )
-                        views.setTextViewText(R.id.widget_weather_body, weather.label)
+                        views.setTextViewText(
+                            R.id.widget_weather_body,
+                            if (weather.humidity > 0) "${weather.label} · ${weather.humidity}% humidity"
+                            else weather.label
+                        )
                         hourly.take(6).forEach { hour ->
                             val cell = RemoteViews(context.packageName, R.layout.widget_weather_hour)
                             cell.setTextViewText(

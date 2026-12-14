@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:text="--°F"
                 android:textColor="#FFFFFF"
-                android:textSize="30sp"
+                android:textSize="34sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -41,9 +41,15 @@
                 android:layout_height="wrap_content"
                 android:text="Weather"
                 android:textColor="#E6FFFFFF"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- A text view, not Space: RemoteViews only allows its own view list. -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
     <LinearLayout
         android:id="@+id/widget_weather_hours"

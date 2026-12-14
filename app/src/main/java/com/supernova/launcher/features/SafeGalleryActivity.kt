@@ -93,7 +93,7 @@ class SafeGalleryActivity : AppCompatActivity() {
             NovaUi.cardBackground(this@SafeGalleryActivity, this)
             addView(image)
         }
-        var dlg: androidx.appcompat.app.AlertDialog? = null
+        var dlg: android.app.Dialog? = null
         val row = NovaUi.row(this@SafeGalleryActivity)
         row.addView(NovaUi.smallButton(this@SafeGalleryActivity, "Delete") {
             file.delete()

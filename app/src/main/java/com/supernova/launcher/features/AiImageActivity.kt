@@ -9,7 +9,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.supernova.launcher.SupernovaApp
@@ -315,7 +314,7 @@ class AiImageActivity : AppCompatActivity() {
         val code = NovaUi.input(this, "Safe Mode code")
         code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         column.addView(code)
-        var dlg: androidx.appcompat.app.AlertDialog? = null
+        var dlg: android.app.Dialog? = null
         column.addView(NovaUi.button(this, "Unhide") {
             if (FeatureStore.checkSafeCode(this, code.text.toString())) {
                 FeatureStore.setLockHidesAiImage(this, false)

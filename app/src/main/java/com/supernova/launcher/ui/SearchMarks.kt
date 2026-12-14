@@ -61,15 +61,28 @@ object SearchMarks {
         accentColor: Int,
         onLongPress: () -> Unit = {},
         onTap: (SearchChip) -> Unit
+    ): List<FrequentAppsRowView.Entry> {
+        // Nothing web leaves Safe Mode while it is locked: no Search with row.
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(context)) return emptyList()
+        return entriesFor(context, prefs, renderer, accentColor, onLongPress, onTap)
+    }
+
+    private fun entriesFor(
+        context: Context,
+        prefs: LauncherPrefs?,
+        renderer: IconRenderer,
+        accentColor: Int,
+        onLongPress: () -> Unit,
+        onTap: (SearchChip) -> Unit
     ): List<FrequentAppsRowView.Entry> = visibleChips(context, prefs)
         .filter { it.name !in com.supernova.launcher.features.FeatureStore.searchHiddenProviders(context) }
         .map { chip ->
-        FrequentAppsRowView.Entry(
-            context.getString(labelOf(chip)),
-            markFor(context, chip, renderer, accentColor),
-            onLongPress = { onLongPress() }
-        ) { onTap(chip) }
-    }
+            FrequentAppsRowView.Entry(
+                context.getString(labelOf(chip)),
+                markFor(context, chip, renderer, accentColor),
+                onLongPress = { onLongPress() }
+            ) { onTap(chip) }
+        }
 
     // Rendered marks, by chip and the renderer's look: the row rebinds on
     // every keystroke, and loading and rendering each provider's icon again

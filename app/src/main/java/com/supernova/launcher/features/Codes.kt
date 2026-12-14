@@ -55,21 +55,25 @@ object Codes {
         old?.let { column.addView(it) }
         column.addView(first)
         column.addView(second)
-        var dialog: androidx.appcompat.app.AlertDialog? = null
+        var dialog: android.app.Dialog? = null
         column.addView(NovaUi.button(context, if (creating) "Create code" else "Change code") {
-            val oldText = old?.text?.toString().orEmpty()
-            val a = first.text?.toString().orEmpty()
-            val b = second.text?.toString().orEmpty()
-            when {
-                !creating && !check(context, kind, oldText) -> toast(context, "The current code is not right.")
-                a.length < 4 -> toast(context, "Use at least 4 characters.")
-                a != b -> toast(context, "The new codes do not match.")
-                else -> {
-                    set(context, kind, a)
-                    toast(context, "Code changed.")
-                    dialog?.dismiss()
-                    onDone(true)
+            runCatching {
+                val oldText = old?.text?.toString().orEmpty()
+                val a = first.text?.toString().orEmpty()
+                val b = second.text?.toString().orEmpty()
+                when {
+                    !creating && !check(context, kind, oldText) -> toast(context, "The current code is not right.")
+                    a.length < 4 -> toast(context, "Use at least 4 characters.")
+                    a != b -> toast(context, "The new codes do not match.")
+                    else -> {
+                        set(context, kind, a)
+                        toast(context, "Code changed.")
+                        dialog?.dismiss()
+                        onDone(true)
+                    }
                 }
+            }.onFailure {
+                toast(context, "Could not change the code: ${it.message ?: "unknown error"}")
             }
         })
         dialog = NovaUi.dialog(context, "Change ${kind.title.lowercase()}", column)

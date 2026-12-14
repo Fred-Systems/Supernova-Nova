@@ -450,6 +450,24 @@
         </activity-alias>
 
         <activity
+            android:name=".features.NotesActivity"
+            android:exported="false"
+            android:label="Notes"
+            android:launchMode="singleTop" />
+
+        <activity-alias
+            android:name=".features.NotesAlias"
+            android:targetActivity=".features.NotesActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_safe_notes_tile"
+            android:label="Notes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
             android:name=".features.AlarmSetupActivity"
             android:exported="false"
             android:label="Zman alarm"

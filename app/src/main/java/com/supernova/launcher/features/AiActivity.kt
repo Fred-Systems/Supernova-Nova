@@ -27,7 +27,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -543,7 +542,7 @@ class AiActivity : AppCompatActivity() {
         }
     }
 
-    private fun dialog(title: String, view: View): androidx.appcompat.app.AlertDialog {
+    private fun dialog(title: String, view: View): android.app.Dialog {
         NovaUi.darkCard(this, view)
         return NovaUi.dialog(this, title, view)
     }
@@ -584,7 +583,7 @@ class AiActivity : AppCompatActivity() {
             })
         }
         column.addView(styleRow)
-        var dlg: androidx.appcompat.app.AlertDialog? = null
+        var dlg: android.app.Dialog? = null
         column.addView(NovaUi.button(this, "Save name") {
             val value = nameInput.text.toString().trim()
             if (value.isNotBlank()) {

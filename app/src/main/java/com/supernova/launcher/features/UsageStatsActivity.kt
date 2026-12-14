@@ -10,7 +10,6 @@ import android.provider.Settings
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.supernova.launcher.SupernovaApp
@@ -95,7 +94,7 @@ class UsageStatsActivity : AppCompatActivity() {
             "With your permission, Supernova can read Android's usage statistics: minutes per app, " +
                 "minutes per category, launches and totals, over 1 day to all time. It stays on this phone " +
                 "and powers the smart dock. You can say no and nothing is read."))
-        var dlg: androidx.appcompat.app.AlertDialog? = null
+        var dlg: android.app.Dialog? = null
         column.addView(NovaUi.button(this, "Allow statistics") {
             lifecycleScope.launch {
                 graph.preferences.set(Pref.usageStatsOptIn, true)

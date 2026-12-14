@@ -58,7 +58,8 @@ object GeoWeather {
         val isDay: Boolean,
         val condition: Condition,
         val label: String,
-        val latLon: LatLon
+        val latLon: LatLon,
+        val humidity: Int = 0
     ) {
         val tempF: Double get() = tempC * 9.0 / 5.0 + 32.0
     }
@@ -67,7 +68,7 @@ object GeoWeather {
         runCatching {
             val loc = lastLocation(context) ?: throw IllegalStateException("Location permission or a location fix is missing")
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}" +
-                "&current=temperature_2m,weather_code,is_day&timezone=auto"
+                "&current=temperature_2m,weather_code,is_day,relative_humidity_2m&timezone=auto"
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 15_000; conn.readTimeout = 20_000
             try {
@@ -76,7 +77,10 @@ object GeoWeather {
                 val code = current.optInt("weather_code")
                 val isDay = current.optInt("is_day", 1) == 1
                 val (condition, label) = describe(code, isDay)
-                Weather(current.optDouble("temperature_2m"), code, isDay, condition, label, loc)
+                Weather(
+                    current.optDouble("temperature_2m"), code, isDay, condition, label, loc,
+                    humidity = current.optInt("relative_humidity_2m")
+                )
             } finally { conn.disconnect() }
         }
     }

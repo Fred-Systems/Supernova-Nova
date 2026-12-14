@@ -139,39 +139,75 @@ object NovaUi {
         }
 
     // -- Dialogs ---------------------------------------------------------------
-    // The theme's Material dialog (as the app's dialogs are), holding content
-    // drawn entirely by Nova: no AppCompat or Material widgets of ours can
-    // fail on a theme attribute. A dialog that cannot show says so instead
-    // of taking the screen down.
+    // Plain framework Dialogs holding views Nova draws itself: no AppCompat
+    // or Material widget is created, so no dialog can fail on a theme
+    // attribute ("requires your app theme to be Theme.AppCompat"). A dialog
+    // that cannot show says so instead of taking the screen down.
 
     fun dialog(
         context: Context,
         title: String,
         content: View,
         onClose: (() -> Unit)? = null
-    ): androidx.appcompat.app.AlertDialog {
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-            .setCustomTitle(this.title(context, title))
-            .setView(content)
-            .setNegativeButton("Close", null)
-            .create()
+    ): android.app.Dialog {
+        val dialog = android.app.Dialog(context)
+        val metrics = context.resources.displayMetrics
+        val pad = dp(context, 18)
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_nova_dialog)
+            setPadding(pad, pad, pad, dp(context, 10))
+        }
+        val titleView = title(context, title)
+        column.addView(titleView)
+        val scroll = android.widget.ScrollView(context).apply { addView(content) }
+        column.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        val close = smallButton(context, "Close") { dialog.dismiss() }
+        column.addView(close)
+        dialog.setContentView(column)
+        val width = metrics.widthPixels - dp(context, 24)
+        dialog.window?.let { window ->
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            window.setLayout(width, (metrics.heightPixels * 0.78f).toInt())
+            window.setGravity(Gravity.CENTER)
+        }
+        // A short menu shouldn't sit in a tall empty window: once laid out,
+        // the window shrinks to what the content needs (capped above).
+        column.post {
+            val maxH = (metrics.heightPixels * 0.78f).toInt()
+            val natural = pad + titleView.height + content.height +
+                close.height + close.layoutParams.let { (it as? LinearLayout.LayoutParams)?.topMargin ?: 0 } +
+                dp(context, 10)
+            dialog.window?.setLayout(width, natural.coerceIn(dp(context, 140), maxH))
+        }
         if (onClose != null) dialog.setOnDismissListener { onClose() }
-        showSafely(context, title, dialog)
+        runCatching { dialog.show() }.onFailure {
+            android.widget.Toast.makeText(
+                context, "Could not open $title: ${it.message ?: ""}", android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
         return dialog
     }
 
-    fun menu(
-        context: Context,
-        title: String,
-        items: List<String>,
-        onPick: (Int) -> Unit
-    ): androidx.appcompat.app.AlertDialog {
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-            .setCustomTitle(this.title(context, title))
-            .setItems(items.toTypedArray()) { _, which -> onPick(which) }
-            .setNegativeButton("Cancel", null)
-            .create()
-        showSafely(context, title, dialog)
+    fun menu(context: Context, title: String, items: List<String>, onPick: (Int) -> Unit): android.app.Dialog {
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        lateinit var dialog: android.app.Dialog
+        items.forEachIndexed { index, item ->
+            column.addView(TextView(context).apply {
+                text = item
+                textSize = 15f
+                setTextColor(primaryText(context))
+                setPadding(dp(context, 6), dp(context, 12), dp(context, 6), dp(context, 12))
+                isClickable = true
+                setOnClickListener {
+                    dialog.dismiss()
+                    onPick(index)
+                }
+            })
+        }
+        dialog = dialog(context, title, column)
         return dialog
     }
 
@@ -181,24 +217,19 @@ object NovaUi {
         message: String,
         positive: String,
         onYes: () -> Unit
-    ): androidx.appcompat.app.AlertDialog {
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-            .setCustomTitle(this.title(context, title))
-            .setMessage(message)
-            .setPositiveButton(positive) { _, _ -> onYes() }
-            .setNegativeButton("Cancel", null)
-            .create()
-        showSafely(context, title, dialog)
+    ): android.app.Dialog {
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(body(context, message, 14f, primaryText(context)))
+        lateinit var dialog: android.app.Dialog
+        val buttons = row(context)
+        buttons.addView(smallButton(context, positive) {
+            dialog.dismiss()
+            onYes()
+        })
+        buttons.addView(smallButton(context, "Cancel") { dialog.dismiss() })
+        column.addView(buttons)
+        dialog = dialog(context, title, column)
         return dialog
-    }
-
-    // A dialog that cannot show says so instead of taking the screen down.
-    private fun showSafely(context: Context, title: String, dialog: androidx.appcompat.app.AlertDialog) {
-        runCatching { dialog.show() }.onFailure {
-            android.widget.Toast.makeText(
-                context, "Could not open $title: ${it.message ?: ""}", android.widget.Toast.LENGTH_LONG
-            ).show()
-        }
     }
 
     fun row(context: Context): LinearLayout = LinearLayout(context).apply {

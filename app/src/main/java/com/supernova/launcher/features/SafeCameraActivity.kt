@@ -54,6 +54,9 @@ class SafeCameraActivity : AppCompatActivity() {
     private var flashOn = false
     private var previewRequest: CaptureRequest.Builder? = null
     private var captureAction: ((Image) -> Unit)? = null
+    // One open at a time: the surface callback, onResume and the permission
+    // answer can all ask, and a second open while the first runs failed.
+    private var opening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,7 +69,10 @@ class SafeCameraActivity : AppCompatActivity() {
             surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                 override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) = openCamera()
                 override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
-                override fun onSurfaceTextureDestroyed(st: SurfaceTexture) = true
+                override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                    closeCamera()
+                    return true
+                }
                 override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
             }
         }
@@ -146,10 +152,12 @@ class SafeCameraActivity : AppCompatActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_PERMS &&
-            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        ) {
-            if (::preview.isInitialized && preview.isAvailable) openCamera()
+        if (requestCode == REQUEST_PERMS) {
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                openCamera()
+            } else {
+                toast("Camera permission is needed for the camera.")
+            }
         }
     }
 
@@ -181,9 +189,12 @@ class SafeCameraActivity : AppCompatActivity() {
     }
 
     private fun openCamera() {
+        if (opening || device != null) return
+        if (!::preview.isInitialized || !preview.isAvailable) return
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
-        val id = cameraId() ?: return
+        val id = cameraId() ?: run { toast("No camera found."); return }
         val manager = getSystemService(CameraManager::class.java) ?: return
+        opening = true
         val characteristics = manager.getCameraCharacteristics(id)
         val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
         val jpegSize = bestSize(map, ImageFormat.JPEG) ?: Size(1920, 1080)
@@ -204,21 +215,28 @@ class SafeCameraActivity : AppCompatActivity() {
         }
         val stateCallback = object : CameraDevice.StateCallback() {
             override fun onOpened(camera: CameraDevice) {
+                opening = false
                 device = camera
-                startPreview(camera, previewSize)
+                runCatching { startPreview(camera, previewSize) }
+                    .onFailure { toast("Camera preview failed: ${it.message ?: ""}") }
             }
             override fun onDisconnected(camera: CameraDevice) {
-                camera.close()
+                opening = false
+                runCatching { camera.close() }
                 device = null
             }
             override fun onError(camera: CameraDevice, error: Int) {
-                camera.close()
+                opening = false
+                runCatching { camera.close() }
                 device = null
                 toast("Camera error ($error). Tap Switch to try again.")
             }
         }
         runCatching { manager.openCamera(id, stateCallback, handler()) }
-            .onFailure { toast("Camera could not open: ${it.message ?: ""}") }
+            .onFailure {
+                opening = false
+                toast("Camera could not open: ${it.message ?: ""}")
+            }
     }
 
     private fun bestSize(map: StreamConfigurationMap?, format: Int): Size? {
@@ -246,7 +264,8 @@ class SafeCameraActivity : AppCompatActivity() {
         }
         previewRequest = builder
         applyFlashTo(builder)
-        val surfaces = listOf(surface, reader!!.surface)
+        val imageReader = reader ?: return
+        val surfaces = listOf(surface, imageReader.surface)
         camera.createCaptureSession(surfaces, object : CameraCaptureSession.StateCallback() {
             override fun onConfigured(sess: CameraCaptureSession) {
                 session = sess
@@ -466,6 +485,7 @@ class SafeCameraActivity : AppCompatActivity() {
     }
 
     private fun closeCamera() {
+        opening = false
         runCatching { session?.close() }
         session = null
         runCatching { device?.close() }

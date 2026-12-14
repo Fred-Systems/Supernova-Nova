@@ -1,0 +1,7 @@
+- Dialogs rebuilt again on plain framework views: the "requires your app theme to be Theme.AppCompat" error in the AI area (and every Nova screen) is gone, including Change code, which no longer crashes.
+- The restricted area lists every locked app again (it reads the locked list itself), with launcher-style icons.
+- The safe camera starts: the missing CAMERA permission is declared and only one camera open runs at a time.
+- No Search with row in Safe Mode.
+- Files inside Safe Mode now opens everything in the app itself: images, videos and text, with a Back button; long-press a file to remove it.
+- Notes: a new Safe-area app for private notes (new, edit, delete).
+- Weather widget: humidity added, bigger text, the hourly strip sits at the bottom, and the empty room below is gone.

@@ -121,6 +121,7 @@
     <ID>LongMethod:AppLimitsActivity.kt$AppLimitsActivity$private fun showAddForm(appKey: String, pkg: String, label: String)</ID>
     <ID>LongMethod:BackupRoundTripTest.kt$BackupRoundTripTest$private fun nonDefaultPrefs()</ID>
     <ID>LongMethod:BottomChrome.kt$BottomChrome$fun layout(s: Spec): Result</ID>
+    <ID>LongMethod:BuiltInWidgets.kt$WeatherWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>LongMethod:CardViewBinder.kt$CardViewBinder$private fun bindFeatured( binding: ItemFeedCustomBinding, card: FeedCard, featuredLabel: String? ): Boolean</ID>
     <ID>LongMethod:ChoiceMenu.kt$ChoiceMenu$fun show( anchor: View, // Where the finger went down, in window coordinates. A settings row // spans the screen and its value sits at the far end of it, so a menu // pinned to the row's leading edge opens nowhere near the thing that // was pressed. The menu follows the touch instead, and is pushed back // inside the window when the touch is close to an edge. touchX: Float, surface: ResolvedSurface, labels: List&lt;CharSequence&gt;, // Index of the option currently in force, or -1 when the menu is a // plain list of things to do rather than a choice with a value. selected: Int, // Animations.factor; 0 and the menu neither grows in nor shrinks away. speed: Float = 1f, // A settings row opens its menu against its card's end instead of at // the touch, so the tick lands in the column of the chevron that // opened it: the row spans its card, so its end is the card's. alignToAnchorEnd: Boolean = false, // Where the finger went down vertically, in window coordinates: // the menu opens from there, not from the row's edge. Null leaves // the placement to the anchor, as a settings row wants it. touchY: Float? = null, // A colour per option, drawn as a dot before its label; null for none. swatches: List&lt;Int?&gt;? = null, // An icon per option, for a menu of actions; null for none. icons: List&lt;MenuIcon&gt;? = null, onPick: (Int) -&gt; Unit )</ID>
     <ID>LongMethod:CustomCardEditorSheet.kt$CustomCardEditorSheet$fun show( activity: AppCompatActivity, viewModel: LauncherViewModel, existing: FeedCard?, widgetFlow: WidgetFlow? = null, // What the Undo bar after Remove sits above (Settings' tab bar); // null puts it at the screen's bottom. undoAnchor: View? = null )</ID>
@@ -204,6 +205,7 @@
     <ID>LongParameterList:SearchController.kt$SearchController$( private val binding: ActivityLauncherBinding, private val viewModel: LauncherViewModel, private val scope: CoroutineScope, private val onLaunchApp: (View?, LaunchableApp) -&gt; Unit, private val onLaunchShortcut: (View?, SearchResult.Shortcut) -&gt; Unit, // A link and the page to try when no app takes it; false when nothing // opened, and the search stays open. private val onOpenUri: (String, String?) -&gt; Boolean, // The top hit's gear: the system App info page for the app. private val onAppInfo: (LaunchableApp) -&gt; Unit = {}, // Folder search (D3): cheap name hits, match-time icons, and the opener. private val folderHits: () -&gt; List&lt;com.supernova.launcher.search.FolderSearchProvider.Hit&gt; = { emptyList() }, private val folderIcon: (com.supernova.launcher.search.FolderSearchProvider.Hit) -&gt; android.graphics.drawable.Drawable? = { null }, private val onOpenFolder: (SearchResult.Folder) -&gt; Unit = {}, // Custom cards matched by name render as full cards; the activity builds // the binder so launches route (and hide the overlay) its way. private val cardBinder: CardViewBinder? = null, // The drawer's column count, which the app tiles share so they line up // with the drawer's grid in either orientation. private val drawerColumns: (() -&gt; Int)? = null, // The drawer's grid tile with Rows set (its row height, icon box and // fit), which the app tiles copy so their rows sit as close as the // drawer's; null keeps the tiles at their own height. private val drawerTiles: (() -&gt; AppDrawerAdapter.TileLook?)? = null, // The overlay has opened, full screen or as the inset window. private val onShown: (fullScreen: Boolean) -&gt; Unit = {}, // The overlay has closed. private val onHidden: () -&gt; Unit = {}, // Long-presses on an app, an app shortcut or a drawer folder in the // results, on either surface: the item's menu, and a drag to the home // screen. private val onAppLongPress: (View, LaunchableApp) -&gt; Unit = { _, _ -&gt; }, private val onShortcutLongPress: (View, SearchResult.Shortcut) -&gt; Unit = { _, _ -&gt; }, private val onFolderLongPress: (View, SearchResult.Folder) -&gt; Unit = { _, _ -&gt; }, // The private space's row: its name while the phone has one, and its // icon. onOpenFolder opens it. private val privateSpaceLabel: () -&gt; String? = { null }, private val privateSpaceIcon: () -&gt; android.graphics.drawable.Drawable? = { null } )</ID>
     <ID>LongParameterList:SearchController.kt$SearchController.Surface$( val input: android.widget.EditText, val ghost: android.widget.TextView, val results: androidx.recyclerview.widget.RecyclerView, val cards: CardViewBinder?, // After an app or shortcut launch. private val onLaunched: () -&gt; Unit, // After anything else that leaves search behind (a web search, a // contact, a folder, App info). private val onDismissed: () -&gt; Unit, // What an empty query shows. val onEmptyQuery: (Surface) -&gt; Unit )</ID>
     <ID>LongParameterList:SearchMarks.kt$SearchMarks$( context: Context, prefs: LauncherPrefs?, renderer: IconRenderer, accentColor: Int, onLongPress: () -&gt; Unit = {}, onTap: (SearchChip) -&gt; Unit )</ID>
+    <ID>LongParameterList:SearchMarks.kt$SearchMarks$( context: Context, prefs: LauncherPrefs?, renderer: IconRenderer, accentColor: Int, onLongPress: () -&gt; Unit, onTap: (SearchChip) -&gt; Unit )</ID>
     <ID>LongParameterList:SearchResultsAdapter.kt$SearchResultsAdapter$( results: List&lt;SearchResult&gt;, query: String, topHit: TopHit?, prefs: LauncherPrefs, oneRowApps: Boolean = false, hiddenProviders: Set&lt;String&gt; = emptySet() )</ID>
     <ID>LongParameterList:SearchResultsAdapter.kt$SearchResultsAdapter.Callbacks$( val onApp: (View, LaunchableApp) -&gt; Unit, val onShortcut: (View, SearchResult.Shortcut) -&gt; Unit, val onContact: (SearchResult.Contact) -&gt; Unit, val onContactCall: (String) -&gt; Unit, val onContactMessage: (String) -&gt; Unit, val onChip: (SearchChip, String) -&gt; Unit, val onWeb: (SearchResult.Web) -&gt; Unit, val onCopyCalculation: (String) -&gt; Unit, val onFrequentApp: (View, LaunchableApp) -&gt; Unit, val onFolder: (SearchResult.Folder) -&gt; Unit, // The top hit's gear. val onAppInfo: (LaunchableApp) -&gt; Unit, // Long-presses on an app, an app shortcut, or a drawer folder: the // item's menu, and a drag to the home screen. The view is the one to // lift the picture from and to anchor the menu on. val onAppLongPress: (View, LaunchableApp) -&gt; Unit = { _, _ -&gt; }, val onShortcutLongPress: (View, SearchResult.Shortcut) -&gt; Unit = { _, _ -&gt; }, val onFolderLongPress: (View, SearchResult.Folder) -&gt; Unit = { _, _ -&gt; }, // The empty window's Recent searches: a tap runs one again, a // long-press forgets it, the header's Clear forgets them all. val onRecent: (String) -&gt; Unit = {}, val onRemoveRecent: (String) -&gt; Unit = {}, val onClearRecents: () -&gt; Unit = {}, // Nova smart search rows. val onMessage: (SearchResult.Message) -&gt; Unit = {}, val onFile: (SearchResult.FileHit) -&gt; Unit = {}, val onDial: (String) -&gt; Unit = {}, val onAskAi: (String) -&gt; Unit = {}, val onContactView: (SearchResult.Contact) -&gt; Unit = {}, val onSearchWithLongPress: () -&gt; Unit = {} )</ID>
     <ID>LongParameterList:SettingItem.kt$SettingItem.LabelGroup$( @StringRes override val title: Int, val shown: (LauncherPrefs) -&gt; Boolean, val setShown: (Boolean) -&gt; Unit, val sizeMin: Int, val sizeMax: Int, val size: (LauncherPrefs) -&gt; Int, val setSize: (Int) -&gt; Unit, val sizeDisplay: (Int) -&gt; String, val font: (LauncherPrefs) -&gt; CharSequence, val pickFont: () -&gt; Unit, val shadow: (LauncherPrefs) -&gt; Boolean, val setShadow: (Boolean) -&gt; Unit, val singleLine: (LauncherPrefs) -&gt; Boolean, val setSingleLine: (Boolean) -&gt; Unit, // As Slider.preview, for the size bar. val previewSize: ((LauncherPrefs, Int) -&gt; LauncherPrefs)? = null, override val searchTitles: List&lt;Int&gt; = emptyList(), override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true } )</ID>
@@ -629,6 +631,12 @@
     <ID>MagicNumber:Models.kt$DrawerGroup.Companion$4</ID>
     <ID>MagicNumber:NightWindow.kt$NightWindow$15.0</ID>
     <ID>MagicNumber:NightWindow.kt$NightWindow$3600.0</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$10</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$12</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$13f</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$14</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$15f</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$16f</ID>
     <ID>MagicNumber:NovaHomeWidget.kt$NovaHomeWidgetProvider$991</ID>
     <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.02f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.03f</ID>
@@ -708,15 +716,19 @@
     <ID>MagicNumber:NovaUi.kt$NovaAvatarView.&lt;no name provided&gt;$0.08f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaAvatarView.&lt;no name provided&gt;$0.09f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaAvatarView.&lt;no name provided&gt;$33</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$0.78f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$10</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$11</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$12</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$12f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$13f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$14</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$140</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$14f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$15f</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$16</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$18</ID>
+    <ID>MagicNumber:NovaUi.kt$NovaUi$24</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$3</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$4</ID>
     <ID>MagicNumber:NovaUi.kt$NovaUi$5</ID>
@@ -774,10 +786,17 @@
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$800</ID>
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$88</ID>
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$90</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$10</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$1024</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$12</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$12f</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$14f</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$15f</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$1_000</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$1_000_000</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$20f</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$2400</ID>
+    <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$64</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$8</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$3</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$32</ID>
@@ -1543,6 +1562,7 @@
     <ID>TooManyFunctions:OnboardingActivity.kt$OnboardingActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:PageTransformers.kt$PageTransformers</ID>
     <ID>TooManyFunctions:SafeCameraActivity.kt$SafeCameraActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:SafeFilesActivity.kt$SafeFilesActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:SafeModeActivity.kt$SafeModeActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:SearchController.kt$SearchController</ID>
     <ID>TooManyFunctions:SearchResultsAdapter.kt$SearchResultsAdapter : Adapter</ID>

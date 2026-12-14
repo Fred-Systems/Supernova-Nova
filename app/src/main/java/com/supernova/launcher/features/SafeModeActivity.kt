@@ -96,7 +96,8 @@ class SafeModeActivity : AppCompatActivity() {
                                 setOf(
                                     "0/$packageName/com.supernova.launcher.features.SafeCameraAlias",
                                     "0/$packageName/com.supernova.launcher.features.SafeGalleryAlias",
-                                    "0/$packageName/com.supernova.launcher.features.SafeFilesAlias"
+                                    "0/$packageName/com.supernova.launcher.features.SafeFilesAlias",
+                                    "0/$packageName/com.supernova.launcher.features.NotesAlias"
                                 )
                             )
                             mode = Mode.MANAGE
@@ -239,7 +240,7 @@ class SafeModeActivity : AppCompatActivity() {
         val code = NovaUi.input(this, "Your code")
         code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         column.addView(code)
-        var dlg: androidx.appcompat.app.AlertDialog? = null
+        var dlg: android.app.Dialog? = null
         column.addView(NovaUi.button(this, "Unlock") {
             if (FeatureStore.checkSafeCode(this, code.text.toString())) {
                 dlg?.dismiss()
