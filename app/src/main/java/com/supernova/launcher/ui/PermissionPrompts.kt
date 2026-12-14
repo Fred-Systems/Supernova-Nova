@@ -111,11 +111,29 @@ object PermissionPrompts {
     // the service does and doesn't do, and an explicit Agree. Every way into
     // the accessibility settings goes through here while the service is off.
     fun explainAccessibility(activity: Activity) {
+        // The full agent-inclusive terms are shown once; after that a short
+        // reminder with the same way in, so gestures stop nagging.
+        val store = activity.getSharedPreferences(ASKED_PREFS, Context.MODE_PRIVATE)
+        val explained = store.getBoolean("accessibility_explained_v2", false)
+        if (explained) {
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.accessibility_needed_title)
+                .setMessage(R.string.accessibility_needed_short)
+                .setPositiveButton(R.string.open_settings) { _, _ -> openAccessibilitySettings(activity) }
+                .setNegativeButton(R.string.not_now, null)
+                .show()
+            return
+        }
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.accessibility_needed_title)
             .setMessage(R.string.accessibility_needed_message)
-            .setPositiveButton(R.string.accessibility_agree) { _, _ -> openAccessibilitySettings(activity) }
-            .setNegativeButton(R.string.accessibility_decline, null)
+            .setPositiveButton(R.string.accessibility_agree) { _, _ ->
+                store.edit().putBoolean("accessibility_explained_v2", true).apply()
+                openAccessibilitySettings(activity)
+            }
+            .setNegativeButton(R.string.accessibility_decline) { _, _ ->
+                store.edit().putBoolean("accessibility_explained_v2", true).apply()
+            }
             .show()
     }
 

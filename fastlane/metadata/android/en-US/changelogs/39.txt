@@ -1,0 +1,14 @@
+Supernova Nova v0.4.3
+
+- Fixes a crash when installing an update in-app (updater downloads into the file provider's shared folder), and the AI area's dialog buttons no longer fail with Theme.AppCompat errors — Nova buttons are now drawn without AppCompat/Material widgets. Record is hardened too.
+- The restricted Locked apps area now looks exactly like the app drawer (same surface, search pill and icon grid) with only the locked apps; it reveals nothing before the admin code. Typing the admin code into the home search bar opens it directly — and in Safe Mode the same code always exits Safe Mode first.
+- Safe Mode is tighter: the Wallpaper and Locked apps chips are hidden while locked, the feed closes and stays closed, widgets from regular mode do not show, search-bar long-press settings are blocked, and search shows no "Search with" rows.
+- Zmanim times are correct again (the solar calculation had a longitude/conversion bug collapsing every time to the same value). The alarm screen is rebuilt modern: big offset display, steppers, Once/Daily/Weekdays pills.
+- Widgets can be placed mid-screen by tapping (center-first placement for multi-cell widgets), and placing a built-in widget asks whether it should blend into the wallpaper. Weather shows Fahrenheit-first with condition icon and coming hours; the status bar adds alarm, carrier and charging state.
+- The animated weather wallpaper now starts from the Features toggle as well as the wallpaper chooser, follows the real sunrise/sunset arc, and refreshes silently in the background.
+- Drawer category tabs are restored for everyone (older dismissed lists are cleared once, migration), with icons and names by default.
+- Phone Settings is only Android subpages plus Apps and Updates now (Nova screens live in Features); its Apps list no longer crashes and just says "All your apps".
+- Camera and Gallery (renamed from Safe Camera/Gallery) rebuilt modern: full-bleed preview, glass control bar with a big shutter, and a fixed start-up (permission answer now opens the camera, sizes capped to supported ones). The Safe gallery shows only Camera captures.
+- AI wallpapers rebuilt modern and fully scrollable on small screens; setting one asks Home/Lock/Drawer with checkboxes.
+- The assistant avatar has four animated styles (Orb, Robot, Spark, Ghost) that blink, look around, type-think and hop; tap it to make it jump, long-press to pick a style. Tell the agent to change its avatar or name and it will. The agent asks before committal actions unless you switch that off.
+- The accessibility explainer now matches the agent's real use, shown in full once, then briefly.

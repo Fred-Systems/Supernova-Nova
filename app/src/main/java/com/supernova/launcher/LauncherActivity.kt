@@ -2248,6 +2248,12 @@ class LauncherActivity :
                     )
                     applySystemChrome(effectivePrefs(state.prefs))
                     refreshCornerButtons(state.prefs)
+                    // No feed in Safe Mode, even if it was open when locked.
+                    if (::feed.isInitialized && feed.isOpen &&
+                        com.supernova.launcher.features.FeatureStore.safeLocked(this@LauncherActivity)
+                    ) {
+                        feed.close()
+                    }
                     feed.onPrefs(state.prefs)
                     // Unlocked from the "locked" message, or relocked, with
                     // edit mode open: its sheet follows (#539).
@@ -3557,6 +3563,8 @@ class LauncherActivity :
     // The search-bar long press: swap the bar for a search widget, or jump
     // to the bar's own settings.
     private fun showSearchBarMenu(anchor: View) {
+        // No search-bar settings (or paste) while Safe Mode is locked.
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) return
         val menu = newItemPopup()
         drag.activeItemPopup = menu
         menu.addRow(getString(R.string.search_bar_replace), R.drawable.ic_menu_resize) {
@@ -3580,6 +3588,8 @@ class LauncherActivity :
     // The drawer search bar held (#217): Paste while the clipboard has text
     // and the field takes typing, and the bar's own settings page.
     private fun showDrawerSearchBarMenu(anchor: View) {
+        // No search-bar settings (or paste) while Safe Mode is locked.
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) return
         val clipboard = getSystemService(android.content.ClipboardManager::class.java)
         // Only the clip's type is checked here: reading it shows the system's
         // "pasted" notice, so the text is read on the row's tap.

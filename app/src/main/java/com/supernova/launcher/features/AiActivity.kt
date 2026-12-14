@@ -151,10 +151,18 @@ class AiActivity : AppCompatActivity() {
                 NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 12))
         }
         avatar = NovaAvatarView(this).apply {
+            style = FeatureStore.avatarStyle(this@AiActivity)
             name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
             val hex = FeatureStore.aiAvatarColor(this@AiActivity)
             if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
-            setOnClickListener { toast("${name}: at your service.") }
+            setOnClickListener {
+                jump()
+                toast("${name}: at your service.")
+            }
+            setOnLongClickListener {
+                showAvatarPicker()
+                true
+            }
         }
         header.addView(avatar)
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -323,6 +331,7 @@ class AiActivity : AppCompatActivity() {
 
     private fun refreshHeader() {
         val name = FeatureStore.aiName(this).ifBlank { "Nova" }
+        avatar.style = FeatureStore.avatarStyle(this)
         avatar.name = name
         val hex = FeatureStore.aiAvatarColor(this)
         if (hex.isNotBlank()) runCatching { avatar.accentColor = Color.parseColor(hex) }
@@ -571,6 +580,16 @@ class AiActivity : AppCompatActivity() {
             })
         }
         column.addView(colorRow)
+        column.addView(NovaUi.body(this, "Avatar style (long-press my avatar in chat to change later)"))
+        val styleRow = NovaUi.row(this)
+        listOf("ORB" to "Orb", "ROBOT" to "Robot", "SPARK" to "Spark", "GHOST" to "Ghost").forEach { (value, label) ->
+            styleRow.addView(NovaUi.smallButton(this, label) {
+                FeatureStore.setAvatarStyle(this, value)
+                avatar.style = value
+                refreshHeader()
+            })
+        }
+        column.addView(styleRow)
         val adb = MaterialAlertDialogBuilder(this)
             .setTitle(if (editing) "Rename the assistant" else "Meet your assistant")
             .setView(column)
@@ -585,6 +604,23 @@ class AiActivity : AppCompatActivity() {
             }
         if (editing) adb.setNegativeButton("Cancel", null) else adb.setCancelable(false)
         adb.create().show()
+    }
+
+    private fun showAvatarPicker() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            "Pick my avatar. I will also change it when you tell the agent to — just ask!"))
+        val row = NovaUi.row(this)
+        listOf("ORB" to "Orb", "ROBOT" to "Robot", "SPARK" to "Spark", "GHOST" to "Ghost").forEach { (value, label) ->
+            row.addView(NovaUi.smallButton(this, label) {
+                FeatureStore.setAvatarStyle(this, value)
+                refreshHeader()
+                toast("Avatar set to ${label.lowercase()}.")
+            })
+        }
+        column.addView(row)
+        column.addView(NovaUi.button(this, "Rename me") { showNameSetup(editing = true) })
+        dialog("Avatar", column)
     }
 
     private fun showChats() {

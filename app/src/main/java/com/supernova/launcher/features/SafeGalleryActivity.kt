@@ -22,7 +22,7 @@ class SafeGalleryActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = NovaUi.root(this)
-        root.addView(NovaUi.title(this, "Safe gallery"))
+        root.addView(NovaUi.title(this, "Gallery"))
         val grid = GridLayout(this).apply { columnCount = 3 }
         val scroll = ScrollView(this).apply {
             addView(grid)
@@ -43,7 +43,7 @@ class SafeGalleryActivity : AppCompatActivity() {
                 ?: emptyList()
             withContext(Dispatchers.Main) {
                 if (files.isEmpty()) {
-                    grid.addView(NovaUi.body(this@SafeGalleryActivity, "Nothing here yet. Photos and videos from the Safe camera appear here."))
+                    grid.addView(NovaUi.body(this@SafeGalleryActivity, "Nothing here yet. Photos, videos and panoramas from the Camera appear here."))
                     return@withContext
                 }
                 val cell = (resources.displayMetrics.widthPixels - NovaUi.dp(this@SafeGalleryActivity, 32)) / 3

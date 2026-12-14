@@ -704,6 +704,18 @@ class SettingsActivity : AppCompatActivity() {
                 }
             },
             editAiFeedTopic = ::promptAiFeedTopic,
+            applyAnimatedWallpaper = {
+                runCatching {
+                    startActivity(
+                        Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                            android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                            android.content.ComponentName(
+                                this, com.supernova.launcher.features.WeatherLiveWallpaperService::class.java
+                            )
+                        )
+                    )
+                }
+            },
             onFilesSearchEnabled = {
                 val wanted = if (android.os.Build.VERSION.SDK_INT >= 33) {
                     arrayOf(

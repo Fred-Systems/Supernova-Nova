@@ -231,7 +231,9 @@ class HomeEditController(
                 exit()
                 host.openWallpapers()
             }
-            // No Locked apps offer while Safe Mode is locked.
+            // No Locked apps or Wallpaper offer while Safe Mode is locked.
+            inflated.editChipWallpapers.visibility =
+                if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) View.GONE else View.VISIBLE
             inflated.editChipSettings.visibility =
                 if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) View.GONE else View.VISIBLE
             inflated.editChipSettings.onTapWhen(::isOpen) {

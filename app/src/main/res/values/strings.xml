@@ -131,6 +131,7 @@
     <string name="not_now">Not now</string>
     <string name="continue_label">Continue</string>
     <string name="accessibility_needed_title">Use the Accessibility API?</string>
+    <string name="accessibility_needed_short">Accessibility is off. Supernova needs it for Recent apps, Quick settings, locking the screen, the AI agent and app limits. Turn it on in the next screen (you can turn it off there any time).</string>
     <string name="accessibility_needed_message">Supernova uses Android\'s Accessibility API only to lock the screen, open Recent apps and open Quick settings when you use a gesture set to one of them.\n\nIt does not read what is on the screen or what you type, and it collects no data. Supernova has no internet access, so nothing leaves this phone.\n\nIf you agree, turn on Supernova on the next screen. You can turn it off there at any time.</string>
     <string name="accessibility_agree">Agree</string>
     <string name="accessibility_decline">Decline</string>

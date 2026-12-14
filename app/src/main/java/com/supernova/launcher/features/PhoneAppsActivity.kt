@@ -26,13 +26,14 @@ class PhoneAppsActivity : AppCompatActivity() {
 
     private lateinit var listColumn: LinearLayout
     private var allRows: List<Row> = emptyList()
-    private val filter = android.widget.EditText(this)
+    private lateinit var filter: android.widget.EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = NovaUi.root(this)
         root.addView(NovaUi.title(this, "Apps"))
         root.addView(NovaUi.body(this, "Visible apps only. Long-press an app for its settings."))
+        filter = android.widget.EditText(this)
         filter.hint = "Search apps..."
         filter.setSingleLine(true)
         filter.setTextColor(NovaUi.primaryText(this))

@@ -205,12 +205,12 @@ object GeoWeather {
         rightAscension /= 15.0
         val sinDec = 0.39782 * sin(deg2rad(trueLong))
         val cosDec = cos(asin(sinDec))
-        val cosH = (cos(deg2rad(depression)) - sinDec * sin(deg2rad(lat))) / (cosDec * cos(deg2rad(lat)))
+        val cosH = (sin(deg2rad(depression)) - sinDec * sin(deg2rad(lat))) / (cosDec * cos(deg2rad(lat)))
         if (cosH > 1 || cosH < -1) return midnight(cal)
         var hourAngle = if (rising) 360.0 - rad2deg(acos(cosH)) else rad2deg(acos(cosH))
         hourAngle /= 15.0
         val localTime = hourAngle + rightAscension - 0.06571 * t - 6.622
-        val utcHours = norm360(localTime * 15.0) / 15.0
+        val utcHours = norm360((localTime - lngHour) * 15.0) / 15.0
         val localHours = utcHours + tzOffsetHours
         val result = (cal.clone() as Calendar).apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)

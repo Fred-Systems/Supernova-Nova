@@ -146,6 +146,7 @@ object SettingsCatalogue {
         val editAiFeedTopic: () -> Unit = {},
         val openLockedApps: () -> Unit = {},
         val onFilesSearchEnabled: () -> Unit = {},
+        val applyAnimatedWallpaper: () -> Unit = {},
         val openAppLimits: () -> Unit = {}
     )
 
@@ -2186,7 +2187,10 @@ object SettingsCatalogue {
                 SettingItem.Toggle(
                     R.string.nova_animated_wallpaper,
                     get = { it.animatedWallpaper },
-                    set = { viewModel.set(Pref.animatedWallpaper, it) },
+                    set = { enabled ->
+                        viewModel.set(Pref.animatedWallpaper, enabled)
+                        if (enabled) actions.applyAnimatedWallpaper()
+                    },
                     subtitle = R.string.nova_animated_wallpaper_summary
                 ),
                 SettingItem.Toggle(
@@ -2282,7 +2286,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.2" },
+                    subtitle = { "Supernova Nova v0.4.3" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

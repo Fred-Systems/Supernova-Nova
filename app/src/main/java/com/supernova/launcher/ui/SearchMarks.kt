@@ -48,13 +48,15 @@ object SearchMarks {
         prefs: LauncherPrefs?,
         renderer: IconRenderer,
         accentColor: Int,
+        onLongPress: () -> Unit = {},
         onTap: (SearchChip) -> Unit
     ): List<FrequentAppsRowView.Entry> = chipsFor(prefs)
         .filter { it.name !in com.supernova.launcher.features.FeatureStore.searchHiddenProviders(context) }
         .map { chip ->
         FrequentAppsRowView.Entry(
             context.getString(labelOf(chip)),
-            markFor(context, chip, renderer, accentColor)
+            markFor(context, chip, renderer, accentColor),
+            onLongPress = { onLongPress() }
         ) { onTap(chip) }
     }
 

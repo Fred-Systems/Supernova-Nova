@@ -342,11 +342,23 @@ class LauncherViewModel(
         viewModelScope.launch {
             val ready = state.first { it.loaded && it.apps.isNotEmpty() }
             // Also convert pre-Nova smart folders (FOLDER type) to the
-            // tab categories once.
+            // tab categories once — and clear the old dismissed list, so
+            // every category the phone has apps for shows its tab.
             val groups = drawerGroups()
-            if (ready.prefs.smartFolders &&
-                (groups.none { it.smart } || groups.any { it.smart && it.type == DrawerGroupType.FOLDER })
-            ) regenerateSmartFolders()
+            val converting = groups.any { it.smart && it.type == DrawerGroupType.FOLDER }
+            val migratedKey = "smart_tabs_migrated_v2"
+            val alreadyMigrated = com.supernova.launcher.features.FeatureStore
+                .rawFlag(getApplication(), migratedKey)
+            if (ready.prefs.smartFolders && (groups.none { it.smart } || converting || !alreadyMigrated)) {
+                preferences.clearDismissedSmartGroups()
+                regenerateSmartFolders()
+            }
+            if (!alreadyMigrated) {
+                com.supernova.launcher.features.FeatureStore.setRawFlag(getApplication(), migratedKey, true)
+                if (ready.prefs.drawerTabContent == DrawerTabContent.LABEL) {
+                    preferences.set(Pref.drawerTabContent, DrawerTabContent.LABEL_AND_ICON)
+                }
+            }
             translateSmartFolders()
         }
         viewModelScope.launch(Dispatchers.Default) {
@@ -1250,8 +1262,11 @@ class LauncherViewModel(
                     }
                 }
                 ItemType.WIDGET -> {
-                    val pkg = item.widgetProvider?.substringBefore('/')
-                    pkg == null || pkg !in lockedPkgs
+                    // No widgets on the Safe Mode home screen at all.
+                    if (safeLocked) false else {
+                        val pkg = item.widgetProvider?.substringBefore('/')
+                        pkg == null || pkg !in lockedPkgs
+                    }
                 }
                 ItemType.FOLDER -> true
             }
@@ -2061,6 +2076,18 @@ class LauncherViewModel(
     // Null when the page has no free area of the requested size.
     fun firstFreeWorkspaceCell(page: Int, spanX: Int = 1, spanY: Int = 1): Pair<Int, Int>? {
         val current = state.value
+        // Widgets (and anything bigger than one cell) land centre-first,
+        // so a tapped widget sits mid-screen instead of in a corner.
+        if (spanX * spanY > 1) {
+            WorkspaceGeometry.findCenteredFreeCell(
+                model = current.model,
+                page = page,
+                spanX = spanX,
+                spanY = spanY,
+                cols = current.prefs.gridCols,
+                rows = current.prefs.gridRows
+            )?.let { return it }
+        }
         return WorkspaceGeometry.findFreeCell(
             model = current.model,
             page = page,

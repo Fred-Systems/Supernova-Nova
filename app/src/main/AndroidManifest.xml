@@ -395,7 +395,7 @@
         <activity
             android:name=".features.SafeCameraActivity"
             android:exported="false"
-            android:label="Safe Camera"
+            android:label="Camera"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
@@ -404,7 +404,7 @@
             android:targetActivity=".features.SafeCameraActivity"
             android:exported="true"
             android:icon="@drawable/ic_safe_camera_tile"
-            android:label="Safe Camera">
+            android:label="Camera">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -414,7 +414,7 @@
         <activity
             android:name=".features.SafeGalleryActivity"
             android:exported="false"
-            android:label="Safe Gallery"
+            android:label="Gallery"
             android:launchMode="singleTop" />
 
         <activity-alias
@@ -422,7 +422,7 @@
             android:targetActivity=".features.SafeGalleryActivity"
             android:exported="true"
             android:icon="@drawable/ic_safe_gallery_tile"
-            android:label="Safe Gallery">
+            android:label="Gallery">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

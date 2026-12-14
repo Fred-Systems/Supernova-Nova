@@ -49,6 +49,11 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun aiName(context: Context): String = prefs(context).getString("ai_name", null)?.takeIf { it.isNotBlank() } ?: ""
     fun setAiName(context: Context, name: String) = prefs(context).edit().putString("ai_name", name.trim()).apply()
 
+    // Avatar style: ORB, ROBOT, SPARK or GHOST.
+    fun avatarStyle(context: Context): String = prefs(context).getString("ai_avatar_style", "ORB") ?: "ORB"
+    fun setAvatarStyle(context: Context, style: String) =
+        prefs(context).edit().putString("ai_avatar_style", style.uppercase()).apply()
+
     // Avatar colours picked on first setup (ARGB hex); "" = follow accent.
     fun aiAvatarColor(context: Context): String = prefs(context).getString("ai_avatar_color", "").orEmpty()
     fun setAiAvatarColor(context: Context, hex: String) = prefs(context).edit().putString("ai_avatar_color", hex).apply()
@@ -114,6 +119,10 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     fun setSearchHiddenProviders(context: Context, providers: Set<String>) =
         prefs(context).edit().putStringSet("search_hidden_providers", providers).apply()
+
+    fun rawFlag(context: Context, key: String): Boolean = prefs(context).getBoolean(key, false)
+    fun setRawFlag(context: Context, key: String, value: Boolean) =
+        prefs(context).edit().putBoolean(key, value).apply()
 
     // -- Chats ---------------------------------------------------------------
 

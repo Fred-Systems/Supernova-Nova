@@ -475,6 +475,27 @@ class SearchController(
                 return
             }
         }
+        // The admin code typed here opens the locked-apps drawer (in Safe
+        // Mode the Safe code above always wins when both codes match).
+        if (!com.supernova.launcher.features.FeatureStore.safeLocked(queryContext)) {
+            val typedAdmin = query.trim()
+            if (typedAdmin.length >= 4 &&
+                com.supernova.launcher.features.FeatureStore.checkAdminCode(queryContext, typedAdmin) &&
+                com.supernova.launcher.features.FeatureStore.lockedApps(queryContext).isNotEmpty()
+            ) {
+                surface.orchestrator.cancel()
+                surface.dismiss()
+                binding.root.context.startActivity(
+                    android.content.Intent(
+                        binding.root.context,
+                        com.supernova.launcher.features.LockedAppsActivity::class.java
+                    ).putExtra(
+                        com.supernova.launcher.features.LockedAppsActivity.EXTRA_UNLOCKED, true
+                    )
+                )
+                return
+            }
+        }
         if (query.isBlank()) {
             surface.orchestrator.cancel()
             surface.topHitShortcuts.clear()

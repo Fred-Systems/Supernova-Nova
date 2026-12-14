@@ -9,12 +9,9 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.widget.AppCompatButton
-import com.google.android.material.button.MaterialButton
 import com.supernova.launcher.R
 import kotlin.math.cos
 import kotlin.math.sin
@@ -59,22 +56,36 @@ object NovaUi {
             setPadding(0, dp(context, 2), 0, dp(context, 2))
         }
 
-    fun button(context: Context, text: String, onClick: () -> Unit): Button =
-        MaterialButton(context).apply {
+    // Buttons are plain TextViews with drawn backgrounds: AppCompat and
+    // Material buttons throw "requires Theme.AppCompat/MaterialComponents"
+    // when created inside dialog windows, which killed every Nova dialog.
+    fun button(context: Context, text: String, onClick: () -> Unit): TextView =
+        TextView(context).apply {
             this.text = text
-            isAllCaps = false
+            gravity = Gravity.CENTER
+            textSize = 15f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(android.graphics.Color.WHITE)
+            background = context.getDrawable(R.drawable.bg_nova_primary)
+            setPadding(dp(context, 18), dp(context, 11), dp(context, 18), dp(context, 11))
+            isClickable = true
+            isFocusable = true
             setOnClickListener { onClick() }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(dp(context, 4), dp(context, 4), dp(context, 4), dp(context, 4)) }
         }
 
-    fun smallButton(context: Context, text: String, onClick: () -> Unit): Button =
-        AppCompatButton(context).apply {
+    fun smallButton(context: Context, text: String, onClick: () -> Unit): TextView =
+        TextView(context).apply {
             this.text = text
-            isAllCaps = false
-            textSize = 12f
-            setPadding(dp(context, 10), dp(context, 4), dp(context, 10), dp(context, 4))
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setTextColor(primaryText(context))
+            background = context.getDrawable(R.drawable.bg_nova_chip)
+            setPadding(dp(context, 12), dp(context, 7), dp(context, 12), dp(context, 7))
+            isClickable = true
+            isFocusable = true
             setOnClickListener { onClick() }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -82,17 +93,20 @@ object NovaUi {
         }
 
     // A chip with a leading glyph, for the modern action rows.
-    fun chip(context: Context, text: String, iconRes: Int = 0, onClick: () -> Unit): Button =
-        AppCompatButton(context).apply {
+    fun chip(context: Context, text: String, iconRes: Int = 0, onClick: () -> Unit): TextView =
+        TextView(context).apply {
             this.text = text
-            isAllCaps = false
+            gravity = Gravity.CENTER
             textSize = 12f
+            setTextColor(primaryText(context))
             if (iconRes != 0) {
                 setCompoundDrawablesRelativeWithIntrinsicBounds(iconRes, 0, 0, 0)
                 compoundDrawablePadding = dp(context, 6)
             }
-            setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
-            background = context.getDrawable(R.drawable.bg_nova_chip) ?: background
+            background = context.getDrawable(R.drawable.bg_nova_chip)
+            setPadding(dp(context, 12), dp(context, 7), dp(context, 12), dp(context, 7))
+            isClickable = true
+            isFocusable = true
             setOnClickListener { onClick() }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -161,18 +175,38 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
     var working: Boolean = false
         set(value) {
             field = value
-            if (value) startPulse() else invalidate()
+            startPulse()
+            invalidate()
         }
+
+    // ORB, ROBOT, SPARK or GHOST (FeatureStore.avatarStyle).
+    var style: String = "ORB"
+        set(value) { field = value; invalidate() }
+
+    // Tap-to-jump: a little hop whenever the avatar is tapped.
+    private var jumpPhase: Float = -1f
+
+    fun jump() {
+        jumpPhase = 0f
+        startPulse()
+    }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
     private val pulsing = object : Runnable {
         override fun run() {
-            if (!working) return
-            phase += 0.08f
+            phase += if (working) 0.08f else 0.03f
+            if (jumpPhase >= 0f) {
+                jumpPhase += 0.09f
+                if (jumpPhase >= 1f) jumpPhase = -1f
+            }
             invalidate()
             postDelayed(this, 33)
         }
+    }
+
+    init {
+        post(pulsing)
     }
 
     private fun startPulse() {
@@ -196,20 +230,30 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
     }
 
     private fun drawAvatar(canvas: Canvas) {
+        when (style.uppercase()) {
+            "ROBOT" -> drawRobot(canvas)
+            "SPARK" -> drawSpark(canvas)
+            "GHOST" -> drawGhost(canvas)
+            else -> drawOrb(canvas)
+        }
+    }
+
+    private fun jumpOffset(base: Float): Float =
+        if (jumpPhase in 0f..1f) -sin(jumpPhase * Math.PI.toFloat()) * base * 0.22f else 0f
+
+    private fun drawOrb(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        val cx = w / 2f; val cy = h / 2f
+        val cx = w / 2f; val cy = h / 2f + jumpOffset(minOf(w, h) / 2f)
         val base = minOf(w, h) / 2f
-        val breathe = if (working) sin(phase * 2.0).toFloat() * base * 0.05f else 0f
+        val breathe = sin(phase * (if (working) 2.0 else 0.7)).toFloat() * base * 0.05f
         val r = base * 0.78f + breathe
         paint.style = Paint.Style.FILL
         paint.color = accentColor
         canvas.drawCircle(cx, cy, r, paint)
-        // Inner highlight.
         paint.color = Color.WHITE
         paint.alpha = 70
         canvas.drawCircle(cx - r * 0.25f, cy - r * 0.3f, r * 0.45f, paint)
         paint.alpha = 255
-        // Orbit ring.
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = base * 0.06f
         paint.color = accentColor
@@ -231,12 +275,145 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         val fm = paint.fontMetrics
         canvas.drawText(initial, cx, cy - (fm.ascent + fm.descent) / 2f, paint)
         paint.style = Paint.Style.FILL
-        val rect = RectF(cx - r, cy - r, cx + r, cy + r)
-        paint.color = Color.WHITE
-        paint.alpha = 40
+    }
+
+    private fun drawRobot(canvas: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val bob = (if (working) sin(phase * 3.0).toFloat() * base * 0.06f else sin(phase).toFloat() * base * 0.02f) +
+            jumpOffset(base)
+        val cy = h / 2f + bob
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.5f
-        canvas.drawArc(rect, 0f, 360f, false, paint)
+        paint.strokeWidth = base * 0.07f
+        paint.color = accentColor
+        // Antenna with a wiggling ball while working.
+        val wiggle = if (working) sin(phase * 6.0).toFloat() * base * 0.16f else 0f
+        canvas.drawLine(cx, cy - base * 0.72f, cx + wiggle, cy - base * 0.95f, paint)
+        paint.style = Paint.Style.FILL
+        canvas.drawCircle(cx + wiggle, cy - base * 0.98f, base * 0.11f, paint)
+        // Head: rounded rect.
+        val headW = base * 1.15f; val headH = base * 0.92f
+        val rect = RectF(cx - headW, cy - headH * 0.62f, cx + headW, cy + headH * 0.62f)
+        paint.color = accentColor
+        canvas.drawRoundRect(rect, base * 0.34f, base * 0.34f, paint)
+        // Ears.
+        canvas.drawRoundRect(RectF(cx - headW - base * 0.16f, cy - base * 0.18f, cx - headW + base * 0.05f, cy + base * 0.18f), base * 0.08f, base * 0.08f, paint)
+        canvas.drawRoundRect(RectF(cx + headW - base * 0.05f, cy - base * 0.18f, cx + headW + base * 0.16f, cy + base * 0.18f), base * 0.08f, base * 0.08f, paint)
+        // Eyes: darting side to side while working, gentle blink otherwise.
+        val lookX = if (working) sin(phase * 1.7).toFloat() * base * 0.16f else 0f
+        val blink = (phase * 10 % 14) < 1f && !working
+        paint.color = Color.WHITE
+        if (blink) {
+            paint.strokeWidth = base * 0.09f
+            canvas.drawLine(cx - base * 0.34f + lookX, cy - base * 0.08f, cx - base * 0.12f + lookX, cy - base * 0.08f, paint)
+            canvas.drawLine(cx + base * 0.12f + lookX, cy - base * 0.08f, cx + base * 0.34f + lookX, cy - base * 0.08f, paint)
+        } else {
+            canvas.drawCircle(cx - base * 0.23f + lookX, cy - base * 0.08f, base * 0.10f, paint)
+            canvas.drawCircle(cx + base * 0.23f + lookX, cy - base * 0.08f, base * 0.10f, paint)
+        }
+        // Mouth: a typing line while working, a calm smile otherwise.
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = base * 0.07f
+        if (working) {
+            val dots = 1 + ((phase * 2) % 3).toInt()
+            for (i in 0 until dots) {
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(cx - base * 0.18f + i * base * 0.18f, cy + base * 0.30f, base * 0.045f, paint)
+                paint.style = Paint.Style.STROKE
+            }
+        } else {
+            canvas.drawArc(RectF(cx - base * 0.22f, cy + base * 0.10f, cx + base * 0.22f, cy + base * 0.44f), 20f, 140f, false, paint)
+        }
+        paint.style = Paint.Style.FILL
+    }
+
+    private fun drawSpark(canvas: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val bounce = if (working) -kotlin.math.abs(sin(phase * 2.4)).toFloat() * base * 0.14f else sin(phase).toFloat() * base * 0.03f
+        val cy = h / 2f + bounce + jumpOffset(base)
+        val rot = if (working) sin(phase * 1.6).toFloat() * 0.10f else sin(phase * 0.5).toFloat() * 0.03f
+        canvas.save()
+        canvas.rotate(Math.toDegrees(rot.toDouble()).toFloat(), cx, cy)
+        val r = base * 0.82f
+        val path = android.graphics.Path()
+        for (i in 0 until 8) {
+            val angle = Math.toRadians(i * 45.0 - 90.0)
+            val radius = if (i % 2 == 0) r else r * 0.38f
+            val px = cx + (cos(angle) * radius).toFloat()
+            val py = cy + (sin(angle) * radius).toFloat()
+            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        }
+        path.close()
+        paint.style = Paint.Style.FILL
+        paint.color = accentColor
+        canvas.drawPath(path, paint)
+        canvas.restore()
+        // Face on the spark.
+        val lookX = if (working) sin(phase * 1.9).toFloat() * base * 0.08f else 0f
+        paint.color = Color.WHITE
+        canvas.drawCircle(cx - base * 0.18f + lookX, cy - base * 0.08f, base * 0.075f, paint)
+        canvas.drawCircle(cx + base * 0.18f + lookX, cy - base * 0.08f, base * 0.075f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = base * 0.06f
+        canvas.drawArc(RectF(cx - base * 0.16f, cy + base * 0.02f, cx + base * 0.16f, cy + base * 0.30f), 25f, 130f, false, paint)
+        paint.style = Paint.Style.FILL
+    }
+
+    private fun drawGhost(canvas: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val speed = if (working) 2.6 else 0.9
+        val bob = sin(phase * speed).toFloat() * base * 0.07f
+        val cy = h / 2f + bob + jumpOffset(base)
+        val gw = base * 0.72f
+        val top = cy - base * 0.78f
+        val bottom = cy + base * 0.72f
+        val path = android.graphics.Path()
+        path.moveTo(cx - gw, bottom)
+        path.lineTo(cx - gw, cy - base * 0.1f)
+        path.quadTo(cx - gw, top, cx, top)
+        path.quadTo(cx + gw, top, cx + gw, cy - base * 0.1f)
+        path.lineTo(cx + gw, bottom)
+        val waves = 4
+        for (i in 0 until waves) {
+            val x1 = cx + gw - (2 * gw) * (i / waves.toFloat())
+            val x2 = cx + gw - (2 * gw) * ((i + 1) / waves.toFloat())
+            val midX = (x1 + x2) / 2f
+            val lift = sin(phase * (if (working) 3.0 else 1.4) + i * 1.3).toFloat() * base * 0.07f
+            path.quadTo(midX, bottom - base * 0.16f + lift, x2, bottom)
+        }
+        path.close()
+        paint.style = Paint.Style.FILL
+        paint.color = accentColor
+        paint.alpha = 235
+        canvas.drawPath(path, paint)
         paint.alpha = 255
+        // Eyes: blink cycles, dart while working.
+        val blink = (phase * 10 % 16) < 1.2f
+        val lookX = if (working) sin(phase * 2.2).toFloat() * base * 0.10f else 0f
+        paint.color = Color.WHITE
+        if (blink) {
+            paint.strokeWidth = base * 0.08f
+            paint.style = Paint.Style.STROKE
+            canvas.drawLine(cx - base * 0.26f + lookX, cy - base * 0.18f, cx - base * 0.10f + lookX, cy - base * 0.18f, paint)
+            canvas.drawLine(cx + base * 0.10f + lookX, cy - base * 0.18f, cx + base * 0.26f + lookX, cy - base * 0.18f, paint)
+        } else {
+            paint.style = Paint.Style.FILL
+            canvas.drawCircle(cx - base * 0.18f + lookX, cy - base * 0.18f, base * 0.085f, paint)
+            canvas.drawCircle(cx + base * 0.18f + lookX, cy - base * 0.18f, base * 0.085f, paint)
+        }
+        // Mouth: small o while working (thinking), smile otherwise.
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = base * 0.06f
+        if (working) {
+            canvas.drawCircle(cx, cy + base * 0.12f, base * 0.07f, paint)
+        } else {
+            canvas.drawArc(RectF(cx - base * 0.14f, cy + base * 0.02f, cx + base * 0.14f, cy + base * 0.26f), 25f, 130f, false, paint)
+        }
+        paint.style = Paint.Style.FILL
     }
 }

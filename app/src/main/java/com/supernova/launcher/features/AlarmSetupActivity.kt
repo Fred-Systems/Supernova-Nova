@@ -1,11 +1,11 @@
 package com.supernova.launcher.features
 
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.CheckBox
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.util.UUID
@@ -16,7 +16,9 @@ import java.util.UUID
 class AlarmSetupActivity : AppCompatActivity() {
 
     private var offsetMinutes: Int = -20
-    private lateinit var offsetLabel: android.widget.TextView
+    private lateinit var offsetLabel: TextView
+    private var mode: String = ZmanimAlarms.MODE_ONCE
+    private val dayChecks = mutableListOf<CheckBox>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,71 +26,110 @@ class AlarmSetupActivity : AppCompatActivity() {
         render(key)
     }
 
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        NovaUi.cardBackground(this@AlarmSetupActivity, this)
+        layoutParams = LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = NovaUi.dp(this@AlarmSetupActivity, 12) }
+    }
+
     private fun render(key: String) {
-        val root = NovaUi.root(this)
         val scroll = ScrollView(this)
-        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(column)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(NovaUi.dp(this@AlarmSetupActivity, 16), NovaUi.dp(this@AlarmSetupActivity, 16),
+                NovaUi.dp(this@AlarmSetupActivity, 16), NovaUi.dp(this@AlarmSetupActivity, 24))
+            setBackgroundColor(0xFF12141A.toInt())
+        }
+        scroll.addView(root)
         val loc = ZmanimAlarms.location(this)
         val zmanim = loc?.let { GeoWeather.zmanim(it.lat, it.lon) }
         val label = zmanim?.labelOf(key) ?: key
         val timeText = zmanim?.timeOf(key)?.let { GeoWeather.formatTime(it) } ?: "—"
-        column.addView(NovaUi.title(this, "Alarm for $label"))
-        column.addView(NovaUi.body(this, "Today at $timeText (your location)."))
-        if (loc == null) {
-            column.addView(NovaUi.body(this, "Location is off — Zmanim alarms need it. Turn it on in Features → Permissions, or open the Zmanim widget after allowing Location."))
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.gradientHeader(this@AlarmSetupActivity, this)
         }
+        header.addView(NovaUi.title(this, label, 26f).apply { setTextColor(Color.WHITE) })
+        header.addView(NovaUi.body(this, "Today at $timeText · your location", 15f, 0xE6FFFFFF.toInt()))
+        if (loc == null) {
+            header.addView(NovaUi.body(this,
+                "Location is off — allow it in Features → Permissions, or tap the Zmanim widget.", 13f,
+                0xE6FFFFFF.toInt()))
+        }
+        root.addView(header)
 
-        column.addView(NovaUi.body(this, "When", 15f, NovaUi.primaryText(this)))
-        offsetLabel = NovaUi.body(this, offsetText(), 16f, NovaUi.primaryText(this))
-        column.addView(offsetLabel)
-        val steppers = NovaUi.row(this)
-        steppers.addView(NovaUi.smallButton(this, "−5 min") {
-            offsetMinutes -= 5; offsetLabel.text = offsetText()
-        })
-        steppers.addView(NovaUi.smallButton(this, "+5 min") {
-            offsetMinutes += 5; offsetLabel.text = offsetText()
-        })
-        steppers.addView(NovaUi.smallButton(this, "At the zman") {
-            offsetMinutes = 0; offsetLabel.text = offsetText()
-        })
-        column.addView(steppers)
-        val custom = NovaUi.input(this, "Custom minutes before (e.g. 20) or after (-10)")
+        // When: big offset display with steppers.
+        val whenCard = card().apply { topMargin(this, 14) }
+        whenCard.addView(NovaUi.title(this, "When", 17f))
+        offsetLabel = TextView(this).apply {
+            text = offsetText()
+            textSize = 26f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, NovaUi.dp(this@AlarmSetupActivity, 10), 0, NovaUi.dp(this@AlarmSetupActivity, 10))
+        }
+        whenCard.addView(offsetLabel)
+        val steppers = NovaUi.row(this).apply { gravity = android.view.Gravity.CENTER }
+        steppers.addView(NovaUi.chip(this, "−5 min") { offsetMinutes -= 5; offsetLabel.text = offsetText() })
+        steppers.addView(NovaUi.chip(this, "At the zman") { offsetMinutes = 0; offsetLabel.text = offsetText() })
+        steppers.addView(NovaUi.chip(this, "+5 min") { offsetMinutes += 5; offsetLabel.text = offsetText() })
+        whenCard.addView(steppers)
+        val custom = NovaUi.input(this, "Custom minutes before (20) or after (-10)")
         custom.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_CLASS_TEXT
-        column.addView(custom)
+        whenCard.addView(custom)
+        root.addView(whenCard)
 
-        column.addView(NovaUi.body(this, "Repeat", 15f, NovaUi.primaryText(this)))
-        val repeatGroup = RadioGroup(this)
-        val once = RadioButton(this).apply { text = "Once (today)"; isChecked = true }
-        val daily = RadioButton(this).apply { text = "Every day (always follows the zman)" }
-        val weekdays = RadioButton(this).apply { text = "On these weekdays" }
-        repeatGroup.addView(once); repeatGroup.addView(daily); repeatGroup.addView(weekdays)
-        column.addView(repeatGroup)
+        // Repeat: segmented pills.
+        val repeatCard = card()
+        repeatCard.addView(NovaUi.title(this, "Repeat", 17f))
+        val pills = NovaUi.row(this)
+        val pillButtons = mutableListOf<TextView>()
+        fun pill(text: String, value: String) {
+            lateinit var btn: android.widget.TextView
+            btn = NovaUi.chip(this, text) {
+                mode = value
+                pillButtons.forEach { it.alpha = 0.55f }
+                btn.alpha = 1f
+            }
+            pillButtons += btn
+            pills.addView(btn)
+        }
+        pill("Once", ZmanimAlarms.MODE_ONCE)
+        pill("Daily", ZmanimAlarms.MODE_DAILY)
+        pill("Weekdays", ZmanimAlarms.MODE_WEEKDAYS)
+        pillButtons.firstOrNull()?.alpha = 1f
+        pillButtons.drop(1).forEach { it.alpha = 0.55f }
+        repeatCard.addView(pills)
+        repeatCard.addView(NovaUi.body(this, "Daily and weekday alarms always follow that day's zman."))
         val dayNames = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
         val todayDow = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
-        val dayChecks = dayNames.mapIndexed { index, name ->
-            CheckBox(this).apply {
+        dayChecks.clear()
+        val dayRow = NovaUi.row(this)
+        dayNames.forEachIndexed { index, name ->
+            val box = CheckBox(this).apply {
                 text = name
+                textSize = 12f
                 isChecked = index + 1 == todayDow
                 setTextColor(NovaUi.primaryText(this@AlarmSetupActivity))
             }
+            dayChecks += box
+            dayRow.addView(box)
         }
-        val dayRow = NovaUi.row(this)
-        dayChecks.forEach { dayRow.addView(it) }
-        column.addView(dayRow)
+        repeatCard.addView(dayRow)
+        root.addView(repeatCard)
 
-        column.addView(NovaUi.button(this, "Set alarm") {
+        root.addView(NovaUi.button(this, "Set alarm") {
             val typed = custom.text?.toString()?.trim()
             val offset = if (!typed.isNullOrEmpty()) {
                 val v = typed.toIntOrNull()
                 if (v == null) { toast("Custom minutes must be a number."); return@button }
                 -v
             } else offsetMinutes
-            val mode = when {
-                daily.isChecked -> ZmanimAlarms.MODE_DAILY
-                weekdays.isChecked -> ZmanimAlarms.MODE_WEEKDAYS
-                else -> ZmanimAlarms.MODE_ONCE
-            }
             val days = dayChecks.mapIndexedNotNull { i, box -> if (box.isChecked) i + 1 else null }.toSet()
             if (mode == ZmanimAlarms.MODE_WEEKDAYS && days.isEmpty()) {
                 toast("Pick at least one weekday."); return@button
@@ -105,26 +146,41 @@ class AlarmSetupActivity : AppCompatActivity() {
             ZmanimAlarms.schedule(this, alarm)
             toast("Alarm set: ${ZmanimAlarms.describe(this, alarm)}")
             finish()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         })
 
-        column.addView(NovaUi.title(this, "Your zman alarms", 16f))
+        root.addView(NovaUi.title(this, "Your zman alarms", 17f).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AlarmSetupActivity, 18) }
+        })
         val alarms = FeatureStore.zmanAlarms(this)
         if (alarms.isEmpty()) {
-            column.addView(NovaUi.body(this, "No zman alarms yet."))
+            root.addView(NovaUi.body(this, "No zman alarms yet."))
         }
         alarms.forEach { alarm ->
-            val row = NovaUi.row(this)
-            row.addView(NovaUi.body(this, ZmanimAlarms.describe(this, alarm), 14f, NovaUi.primaryText(this)),
+            val row = card()
+            val inner = NovaUi.row(this)
+            inner.addView(NovaUi.body(this, ZmanimAlarms.describe(this, alarm), 14f, NovaUi.primaryText(this)),
                 LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(NovaUi.smallButton(this, "Delete") {
+            inner.addView(NovaUi.smallButton(this, "Delete") {
                 FeatureStore.removeZmanAlarm(this, alarm.id)
                 ZmanimAlarms.cancel(this, alarm)
                 render(key)
             })
-            column.addView(row)
+            row.addView(inner)
+            root.addView(row)
         }
-        root.addView(scroll)
-        setContentView(root)
+        setContentView(scroll)
+    }
+
+    private fun topMargin(view: LinearLayout, dp: Int) {
+        (view.layoutParams as? LinearLayout.LayoutParams)?.topMargin = NovaUi.dp(this, dp)
     }
 
     private fun offsetText(): String = when {

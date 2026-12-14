@@ -203,6 +203,7 @@ object LauncherAgent {
                 }
             }
             "launcher_set_setting" -> setSetting(prefs, arg, plan)
+            "launcher_set_avatar" -> setAvatar(app, arg, plan)
             else -> "Unknown launcher action $action."
         }
     }
@@ -278,6 +279,33 @@ object LauncherAgent {
             }
             else -> "I cannot change setting $key. Try theme, grid_cols, grid_rows, icon_scale, dock_count, drawer_columns, show_labels, accent_color, drawer_tab_content or icon_shape."
         }
+    }
+
+
+    private fun setAvatar(context: Context, arg: String, plan: JSONObject): String {
+        val wanted = (arg + " " + plan.optString("style") + " " + plan.optString("name"))
+            .lowercase()
+        val style = when {
+            "robot" in wanted || "bot" in wanted -> "ROBOT"
+            "ghost" in wanted -> "GHOST"
+            "spark" in wanted || "star" in wanted -> "SPARK"
+            "orb" in wanted || "circle" in wanted || "ball" in wanted -> "ORB"
+            else -> FeatureStore.avatarStyle(context)
+        }
+        FeatureStore.setAvatarStyle(context, style)
+        val colors = mapOf(
+            "pink" to "#EF476F", "rose" to "#EF476F", "blue" to "#3D5AFE",
+            "indigo" to "#7C8CFF", "teal" to "#2EC4B6", "green" to "#8AC926",
+            "orange" to "#FF8C42", "purple" to "#9B5DE5", "red" to "#EF476F",
+            "amber" to "#FFD166", "yellow" to "#FFD166"
+        )
+        colors.entries.firstOrNull { it.key in wanted }?.let { (_, hex) ->
+            FeatureStore.setAiAvatarColor(context, hex)
+        }
+        val newName = plan.optString("name").trim()
+        if (newName.isNotBlank()) FeatureStore.setAiName(context, newName)
+        return "Avatar set to ${style.lowercase()}" +
+            if (newName.isNotBlank()) " and my name is now $newName." else "."
     }
 
     private fun firstFreeCell(

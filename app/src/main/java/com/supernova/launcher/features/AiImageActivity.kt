@@ -46,30 +46,85 @@ class AiImageActivity : AppCompatActivity() {
     private lateinit var optionsColumn: LinearLayout
 
     private fun buildUi() {
-        val root = NovaUi.root(this)
-        root.addView(NovaUi.title(this, "AI wallpapers"))
-        root.addView(NovaUi.body(this,
-            "Describe a picture and I will generate it (free, no sign-up). Then save it, set it as wallpaper, or both."))
+        val outer = ScrollView(this).apply {
+            layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(NovaUi.dp(this@AiImageActivity, 16), NovaUi.dp(this@AiImageActivity, 16),
+                NovaUi.dp(this@AiImageActivity, 16), NovaUi.dp(this@AiImageActivity, 24))
+            setBackgroundColor(NovaUi.primaryText(this@AiImageActivity).let { 0xFF12141A.toInt() })
+        }
+        outer.addView(root)
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.gradientHeader(this@AiImageActivity, this)
+        }
+        header.addView(NovaUi.title(this, "AI wallpapers", 24f).apply {
+            setTextColor(android.graphics.Color.WHITE)
+        })
+        header.addView(NovaUi.body(this,
+            "Describe a picture and generate it (free, no sign-up). Then save it, set it as wallpaper, or both.", 14f,
+            0xE6FFFFFF.toInt()))
+        root.addView(header)
+
+        val promptCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@AiImageActivity, this)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 14) }
+        }
         promptInput = NovaUi.input(this, "A quiet mountain lake at sunrise, painterly")
-        root.addView(promptInput)
-        root.addView(NovaUi.button(this, "Generate image") {
+        promptCard.addView(promptInput)
+        promptCard.addView(NovaUi.button(this, "Generate image") {
             val prompt = promptInput.text.toString().trim()
             if (prompt.isBlank()) toast("Describe the image first.") else generate(prompt)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         })
+        root.addView(promptCard)
+
+        val previewCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@AiImageActivity, this)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 14) }
+        }
         preview = ImageView(this).apply {
             adjustViewBounds = true
             setBackgroundColor(android.graphics.Color.DKGRAY)
             layoutParams = LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this@AiImageActivity, 360)
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this@AiImageActivity, 320)
             )
         }
-        root.addView(preview)
+        previewCard.addView(preview)
         val actions = NovaUi.row(this)
-        actions.addView(NovaUi.smallButton(this, "Save to wallpaper options") { saveToOptions() })
-        actions.addView(NovaUi.smallButton(this, "Save to gallery") { saveToGallery() })
-        actions.addView(NovaUi.smallButton(this, "Set as wallpaper...") { chooseTarget() })
-        root.addView(actions)
+        actions.addView(NovaUi.chip(this, "Save to options") { saveToOptions() })
+        actions.addView(NovaUi.chip(this, "Save to gallery") { saveToGallery() })
+        actions.addView(NovaUi.chip(this, "Set as wallpaper") { chooseTarget() })
+        previewCard.addView(actions)
+        root.addView(previewCard)
 
+        val dynamicCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@AiImageActivity, this)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 14) }
+        }
+        dynamicCard.addView(NovaUi.title(this, "Weather wallpapers", 17f))
         val dynamicRow = NovaUi.row(this)
         val dynamic = CheckBox(this).apply {
             text = "Match wallpaper to weather and time"
@@ -80,7 +135,29 @@ class AiImageActivity : AppCompatActivity() {
             setTextColor(NovaUi.primaryText(this@AiImageActivity))
         }
         dynamicRow.addView(dynamic); dynamicRow.addView(daily)
-        root.addView(dynamicRow)
+        dynamicCard.addView(dynamicRow)
+        dynamicCard.addView(NovaUi.button(this, "Apply a weather/time wallpaper now") { applyDynamicNow() }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        })
+        dynamicCard.addView(NovaUi.button(this, "Use the animated weather wallpaper") { applyAnimatedNow() }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        })
+        dynamicCard.addView(NovaUi.button(this, "Clear the drawer wallpaper") {
+            FeatureStore.clearDrawerWallpaper(this)
+            toast("Drawer wallpaper cleared — back to the theme surface.")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        })
+        root.addView(dynamicCard)
         val graph = (application as SupernovaApp).graph
         lifecycleScope.launch(Dispatchers.IO) {
             val prefs = graph.preferences.snapshot()
@@ -101,22 +178,16 @@ class AiImageActivity : AppCompatActivity() {
                 applyDynamicNow()
             }
         }
-        root.addView(NovaUi.button(this, "Apply a weather/time wallpaper now") { applyDynamicNow() })
-        root.addView(NovaUi.button(this, "Use the animated weather wallpaper") { applyAnimatedNow() })
-        root.addView(NovaUi.button(this, "Clear the drawer wallpaper") {
-            FeatureStore.clearDrawerWallpaper(this)
-            toast("Drawer wallpaper cleared — back to the theme surface.")
-        })
-        root.addView(NovaUi.title(this, "Saved wallpaper options", 16f))
-        optionsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply {
-            addView(optionsColumn)
+
+        root.addView(NovaUi.title(this, "Saved wallpaper options", 17f).apply {
             layoutParams = LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            )
-        }
-        root.addView(scroll)
-        setContentView(root)
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 18) }
+        })
+        optionsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(optionsColumn)
+        setContentView(outer)
     }
 
     private fun generate(prompt: String) {

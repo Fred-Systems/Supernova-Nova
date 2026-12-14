@@ -57,10 +57,11 @@ class SafeCameraActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = NovaUi.root(this)
+        val root = android.widget.FrameLayout(this)
         preview = TextureView(this).apply {
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
             )
             surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                 override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) = openCamera()
@@ -70,34 +71,95 @@ class SafeCameraActivity : AppCompatActivity() {
             }
         }
         root.addView(preview)
-        val controls = NovaUi.row(this)
-        controls.addView(NovaUi.smallButton(this, "Photo") { takePhoto() })
-        val recordButton = NovaUi.smallButton(this, "Record") {
-            if (recording) stopVideo() else startVideo()
+        val title = android.widget.TextView(this).apply {
+            text = "Camera"
+            textSize = 20f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(android.graphics.Color.WHITE)
+            setShadowLayer(6f, 0f, 2f, android.graphics.Color.BLACK)
         }
-        recordButton.tag = "record"
-        controls.addView(recordButton)
-        controls.addView(NovaUi.smallButton(this, "Panorama") { startPanorama() })
-        controls.addView(NovaUi.smallButton(this, "Flash") {
+        root.addView(title, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.TOP or android.view.Gravity.START
+        ).apply {
+            topMargin = NovaUi.dp(this@SafeCameraActivity, 22)
+            marginStart = NovaUi.dp(this@SafeCameraActivity, 18)
+        })
+
+        val bar = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            background = getDrawable(com.supernova.launcher.R.drawable.bg_nova_dialog)
+            setPadding(NovaUi.dp(this@SafeCameraActivity, 14), NovaUi.dp(this@SafeCameraActivity, 10),
+                NovaUi.dp(this@SafeCameraActivity, 14), NovaUi.dp(this@SafeCameraActivity, 12))
+        }
+        val mainRow = NovaUi.row(this).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        mainRow.addView(NovaUi.chip(this, "Gallery") {
+            startActivity(Intent(this, SafeGalleryActivity::class.java))
+        })
+        val shutter = android.widget.TextView(this).apply {
+            text = "●"
+            textSize = 30f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.graphics.Color.WHITE)
+            background = getDrawable(com.supernova.launcher.R.drawable.bg_nova_shutter)
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                NovaUi.dp(this@SafeCameraActivity, 72), NovaUi.dp(this@SafeCameraActivity, 72)
+            ).apply { marginStart = NovaUi.dp(this@SafeCameraActivity, 18); marginEnd = NovaUi.dp(this@SafeCameraActivity, 18) }
+            isClickable = true
+            setOnClickListener { takePhoto() }
+        }
+        mainRow.addView(shutter)
+        val recordButton = NovaUi.chip(this, "Record") {
+            if (previewRecordTag()) stopVideo() else startVideo()
+        }
+        mainRow.addView(recordButton)
+        bar.addView(mainRow)
+        val secondRow = NovaUi.row(this).apply { gravity = android.view.Gravity.CENTER }
+        secondRow.addView(NovaUi.chip(this, "Panorama") { startPanorama() })
+        secondRow.addView(NovaUi.chip(this, "Flash") {
             flashOn = !flashOn
             applyFlash()
             toast(if (flashOn) "Flash on" else "Flash off")
         })
-        controls.addView(NovaUi.smallButton(this, "Switch") {
+        secondRow.addView(NovaUi.chip(this, "Switch") {
             facingBack = !facingBack
             closeCamera()
             openCamera()
         })
-        controls.addView(NovaUi.smallButton(this, "Gallery") {
-            startActivity(Intent(this, SafeGalleryActivity::class.java))
-        })
-        val scroll = android.widget.HorizontalScrollView(this).apply { addView(controls) }
-        root.addView(scroll)
+        bar.addView(secondRow)
+        root.addView(bar, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM
+        ))
         setContentView(root)
         requestPermissions(
             arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO),
             REQUEST_PERMS
         )
+    }
+
+    private fun previewRecordTag(): Boolean = recording
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_PERMS &&
+            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        ) {
+            if (::preview.isInitialized && preview.isAvailable) openCamera()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::preview.isInitialized && preview.isAvailable && device == null &&
+            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        ) {
+            openCamera()
+        }
     }
 
     override fun onPause() {
@@ -149,7 +211,7 @@ class SafeCameraActivity : AppCompatActivity() {
 
     private fun bestSize(map: StreamConfigurationMap?, format: Int): Size? {
         val sizes = map?.getOutputSizes(format) ?: return null
-        return sizes.filter { it.width <= 2560 }
+        return sizes.filter { it.width <= 1920 }
             .maxByOrNull { it.width * it.height }
     }
 

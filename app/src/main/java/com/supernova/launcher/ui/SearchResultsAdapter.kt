@@ -846,9 +846,11 @@ class SearchResultsAdapter(
     ) : RecyclerView.ViewHolder(view) {
         fun bind(query: String) {
             view.bind(
-                SearchMarks.entries(view.context, prefs, renderer(view.context), accentColor) { chip ->
-                    callbacks.onChip(chip, query)
-                },
+                SearchMarks.entries(
+                    view.context, prefs, renderer(view.context), accentColor,
+                    onTap = { chip -> callbacks.onChip(chip, query) },
+                    onLongPress = { callbacks.onSearchWithLongPress() }
+                ),
                 SearchMarks.MARK_DP
             )
         }

@@ -102,7 +102,8 @@ class UsageStatsActivity : AppCompatActivity() {
                             load()
                         }
                         .setCancelable(false)
-                        .show()
+                        .create()
+                        .also { runCatching { it.show() } }
                 }
             }
         }
@@ -134,6 +135,15 @@ class UsageStatsActivity : AppCompatActivity() {
         }
         header.text = "Reading..."
         lifecycleScope.launch(Dispatchers.Default) {
+          runCatching { loadBody() }.onFailure { error ->
+            withContext(Dispatchers.Main) {
+                header.text = "Could not read usage statistics: ${error.message ?: "unknown error"}"
+            }
+          }
+        }
+    }
+
+    private suspend fun loadBody() {
             val now = System.currentTimeMillis()
             val begin = if (rangeDays == 0) now - 366L * 24 * 3600 * 1000 * 10 else now - rangeDays * 86_400_000L
             val manager = getSystemService(UsageStatsManager::class.java)
@@ -206,7 +216,6 @@ class UsageStatsActivity : AppCompatActivity() {
                         NovaUi.primaryText(this@UsageStatsActivity)))
                 }
             }
-        }
     }
 
     private fun formatMinutes(ms: Long): String {

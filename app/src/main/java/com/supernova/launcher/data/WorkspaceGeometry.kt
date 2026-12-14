@@ -221,6 +221,30 @@ object WorkspaceGeometry {
         return null
     }
 
+    // Free area whose centre is closest to the grid centre, so a tapped
+    // widget lands mid-screen instead of jammed to a corner.
+    fun findCenteredFreeCell(
+        model: LauncherModel,
+        page: Int,
+        spanX: Int,
+        spanY: Int,
+        cols: Int,
+        rows: Int,
+        excludeIds: Set<String> = emptySet()
+    ): Pair<Int, Int>? {
+        val centerX = (cols - spanX) / 2f
+        val centerY = (rows - spanY) / 2f
+        val candidates = mutableListOf<Triple<Float, Int, Int>>()
+        for (row in 0..(rows - spanY)) {
+            for (col in 0..(cols - spanX)) {
+                candidates += Triple((col - centerX) * (col - centerX) + (row - centerY) * (row - centerY), col, row)
+            }
+        }
+        return candidates.sortedBy { it.first }
+            .firstOrNull { (_, col, row) -> isAreaFree(model, page, cellRect(col, row, spanX, spanY), cols, rows, excludeIds) }
+            ?.let { it.second to it.third }
+    }
+
     // Free cell whose centre lies closest to a point (in cell units).
     fun nearestFreeCell(
         model: LauncherModel,
