@@ -333,6 +333,15 @@ class FeedController(
                     velocityTracker?.addMovement(ev)
                     val dx = ev.x - downX
                     val dy = ev.y - downY
+                    // Opened by a swipe down: swiping back up closes it, as a
+                    // sideways swipe closes one opened from the side.
+                    val swipeUpToClose = closeTracking && openedFromTop &&
+                        dy < -touchSlop && abs(dy) > abs(dx)
+                    if (swipeUpToClose) {
+                        stopTracking()
+                        close()
+                        return TouchResult.CONSUMED
+                    }
                     val opening = edgeTracking || pullTracking
                     val towards = if (opening) dx else -dx
                     // ViewPager's rule: horizontal wins only when it clearly

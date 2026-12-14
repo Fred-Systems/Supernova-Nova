@@ -9,7 +9,6 @@ import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,15 +93,15 @@ class SafeGalleryActivity : AppCompatActivity() {
             NovaUi.cardBackground(this@SafeGalleryActivity, this)
             addView(image)
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(file.name)
-            .setView(column)
-            .setPositiveButton("Delete") { _, _ ->
-                file.delete()
-                bmp.recycle()
-                recreate()
-            }
-            .setNegativeButton("Close", null)
-            .show()
+        var dlg: androidx.appcompat.app.AlertDialog? = null
+        val row = NovaUi.row(this@SafeGalleryActivity)
+        row.addView(NovaUi.smallButton(this@SafeGalleryActivity, "Delete") {
+            file.delete()
+            bmp.recycle()
+            dlg?.dismiss()
+            recreate()
+        })
+        column.addView(row)
+        dlg = NovaUi.dialog(this@SafeGalleryActivity, file.name, column)
     }
 }

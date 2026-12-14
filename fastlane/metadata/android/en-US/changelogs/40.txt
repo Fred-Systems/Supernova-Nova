@@ -1,0 +1,10 @@
+- Fixed the crashes in the restricted area, the Apps list, App limits and Usage statistics: long-press menus and Add limit open reliably, and a dialog that cannot show says so instead of taking the screen down.
+- The restricted area matches your launcher: same icon shape, size and label style, a search pill, tap to open and long-press for Open, App info, Uninstall and Unlock. Entering the admin code keeps the area open for a few minutes, so locking apps right after needs no second code.
+- The Safe and AI corner buttons can be dragged anywhere (long-press them) or removed; Add widget offers them back and Settings has a switch for each. The Locked apps button in edit mode now shows only if you turn it on - otherwise type the code in any search bar.
+- Change the restricted-area and Safe Mode codes from their own screens or from Settings: the old code, then the new one twice.
+- Safe Mode setup hides admin-locked apps, saves each app tick at once, can keep files for the Files screen inside, and offers a code change; quiet mode's status-bar hiding applies the moment you lock.
+- Weather and clock are Fahrenheit and 12-hour by default, each changeable on its own in Settings; the weather widget wears the current weather and shows the coming hours as an hourly strip.
+- Adding a built-in widget asks on a bar how much it should blend into the wallpaper.
+- Search with only offers installed providers, never a locked app; locked apps and their widgets are gone from every widget list.
+- Category tabs show only their icon by default, and a group's settings can show its name. Dropping a drawer app on a category tab moves it there, and the feed closes with a swipe back the way it opened.
+- The camera works again: the camera permission was missing, so it never saw a lens.

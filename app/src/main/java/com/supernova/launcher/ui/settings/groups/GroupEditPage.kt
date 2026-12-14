@@ -105,6 +105,9 @@ class GroupEditPage(
         wireToggle(binding.groupHideLabel, R.string.hide_label) { on ->
             named()?.let { viewModel.setGroupHideLabel(it.id, on) }
         }
+        wireToggle(binding.groupTabLabel, R.string.group_tab_label, R.string.group_tab_label_summary) { on ->
+            named()?.let { viewModel.setGroupShowTabLabel(it.id, on) }
+        }
     }
 
     // The group for a control to act on, a name still in the field saved
@@ -157,6 +160,9 @@ class GroupEditPage(
         binding.groupDefault.settingSwitch.isChecked = viewModel.state.value.prefs.drawerDefaultTab == next.id
         binding.groupHideLabel.root.isVisible = !tab
         binding.groupHideLabel.settingSwitch.isChecked = next.hideLabel
+        binding.groupTabLabel.root.isVisible = tab
+        binding.groupTabLabel.settingSwitch.isChecked = next.showTabLabel
+            ?: viewModel.state.value.prefs.drawerTabContent.showsLabel
         binding.groupDelete.setText(if (tab) R.string.delete_tab else R.string.delete_folder_group)
         syncing = false
     }

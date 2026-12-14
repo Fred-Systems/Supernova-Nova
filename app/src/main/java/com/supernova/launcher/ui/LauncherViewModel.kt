@@ -355,8 +355,14 @@ class LauncherViewModel(
             }
             if (!alreadyMigrated) {
                 com.supernova.launcher.features.FeatureStore.setRawFlag(getApplication(), migratedKey, true)
-                if (ready.prefs.drawerTabContent == DrawerTabContent.LABEL) {
-                    preferences.set(Pref.drawerTabContent, DrawerTabContent.LABEL_AND_ICON)
+            }
+            // Categories show their icon only by default now; a group can ask
+            // for its name in its own settings.
+            val iconDefaultKey = "drawer_tabs_icon_default_v3"
+            if (!com.supernova.launcher.features.FeatureStore.rawFlag(getApplication(), iconDefaultKey)) {
+                com.supernova.launcher.features.FeatureStore.setRawFlag(getApplication(), iconDefaultKey, true)
+                if (ready.prefs.drawerTabContent != DrawerTabContent.ICON) {
+                    preferences.set(Pref.drawerTabContent, DrawerTabContent.ICON)
                 }
             }
             translateSmartFolders()
@@ -1422,6 +1428,10 @@ class LauncherViewModel(
     // As a custom icon does, this makes a smart folder the user's.
     fun setGroupHideLabel(id: String, hide: Boolean) = editGroup(id) { it.copy(hideLabel = hide, smart = false) }
 
+    // A tab's own label choice in the bar; null follows the Tab content setting.
+    fun setGroupShowTabLabel(id: String, show: Boolean?) =
+        editGroup(id) { it.copy(showTabLabel = show, smart = false) }
+
     fun hiddenLabels(): HiddenLabels.Count {
         val count = HiddenLabels.count(state.value.model)
         return count.copy(folders = count.folders + drawerGroups().count { it.hideLabel })
@@ -1742,6 +1752,25 @@ class LauncherViewModel(
     fun drawerFolderApps(group: DrawerGroup): List<LaunchableApp> {
         val apps = appsInGroup(group)
         return if (workTabActive()) apps.filterNot { it.work } else apps
+    }
+
+    // A drawer app dropped on a category tab: it joins that tab, and leaves
+    // the tab it was dragged from. Dragged from All, it stays in All (that
+    // tab keeps every app) and only joins the new one.
+    fun moveAppToGroup(app: LaunchableApp, targetId: String, sourceId: String?) {
+        val key = hiddenKey(app)
+        viewModelScope.launch {
+            preferences.updateDrawerGroups { groups ->
+                groups.map { group ->
+                    when {
+                        group.id == targetId -> group.copy(members = group.members + key, smart = false)
+                        sourceId != null && group.id == sourceId && sourceId != targetId ->
+                            group.copy(members = group.members - key, smart = false)
+                        else -> group
+                    }
+                }
+            }
+        }
     }
 
     // A checklist's Save: every changed tick in one write. Picking a smart

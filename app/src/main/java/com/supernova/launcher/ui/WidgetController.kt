@@ -822,23 +822,45 @@ class WidgetController(
         )
     }
 
-    // Nova built-in widgets ask whether to blend into the wallpaper.
-    private var pendingBlend: Boolean = false
+    // Nova built-in widgets ask how much to blend into the wallpaper, on a bar.
+    private var pendingBlendAmount: Int = 0
 
     private fun askBlendThen(info: AppWidgetProviderInfo, then: () -> Unit) {
         if (info.provider.packageName != activity.packageName) {
             then()
             return
         }
+        val row = com.supernova.launcher.databinding.ItemSettingSliderBinding.inflate(activity.layoutInflater)
+        var value = 0
+        fun render() {
+            row.settingValue.text = "$value%"
+            row.settingSeek.progress = value
+        }
+        row.settingTitle.text = "Blend into the background"
+        row.settingSeek.max = 100
+        row.settingSeek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: android.widget.SeekBar, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                value = progress
+                render()
+            }
+            override fun onStartTrackingTouch(bar: android.widget.SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: android.widget.SeekBar) = Unit
+        })
+        render()
         MaterialAlertDialogBuilder(activity)
             .setTitle("Supernova widget")
-            .setMessage("Blend this widget into the home screen background, with no card behind it?")
-            .setPositiveButton("Blend in") { _, _ ->
-                pendingBlend = true
+            .setMessage(
+                "How much should it blend into the home screen background? " +
+                    "0% keeps the card, 100% leaves no background."
+            )
+            .setView(row.root)
+            .setPositiveButton("Use") { _, _ ->
+                pendingBlendAmount = value
                 then()
             }
             .setNegativeButton("Keep card") { _, _ ->
-                pendingBlend = false
+                pendingBlendAmount = 0
                 then()
             }
             .show()
@@ -871,9 +893,11 @@ class WidgetController(
         val (cellWidth, cellHeight) = host.currentCellSizePx()
         val spans = WidgetSizing.defaultSpans(activity, info, cellWidth, cellHeight, prefs.gridCols, prefs.gridRows)
         val widgetId = appWidgetHost.allocateAppWidgetId()
-        if (pendingBlend) {
-            com.supernova.launcher.features.FeatureStore.setWidgetBlend(activity, widgetId, true)
-            pendingBlend = false
+        if (pendingBlendAmount > 0) {
+            com.supernova.launcher.features.FeatureStore.setWidgetBlendAmount(
+                activity, widgetId, pendingBlendAmount
+            )
+            pendingBlendAmount = 0
         }
         pendingWidget = PendingWidget(widgetId, info.provider, target)
         WidgetAddTrail.start(widgetId, info.provider.flattenToShortString())

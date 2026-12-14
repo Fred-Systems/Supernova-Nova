@@ -2511,14 +2511,34 @@ class DrawerController(
         if (work) {
             add(WorkTab, context.getString(R.string.drawer_work)) { TabIcons.glyph(context, TabIcons.WORK) }
         }
-        groups.forEach { group ->
-            add(group, group.name) {
-                customTabIcon(group)?.let { TabIcons.Untinted(it) } ?: TabIcons.groupGlyph(context, group.name)
-            }
-        }
+        groups.forEach { addGroupTab(tabs, it, content) }
         if (private) {
             add(PrivateTab, context.getString(R.string.drawer_private)) { TabIcons.glyph(context, TabIcons.PRIVATE) }
         }
+    }
+
+    // The category tab open now, if any: All, Work and Private are not one.
+    fun currentGroup(): com.supernova.launcher.data.DrawerGroup? =
+        selectedTab as? com.supernova.launcher.data.DrawerGroup
+
+    // A category tab. A group can ask for its name in its own settings; the
+    // rest follow the Tab content setting.
+    private fun addGroupTab(
+        tabs: com.google.android.material.tabs.TabLayout,
+        group: com.supernova.launcher.data.DrawerGroup,
+        content: DrawerTabContent
+    ) {
+        val context = tabs.context
+        val groupContent = group.showTabLabel?.let {
+            if (it) DrawerTabContent.LABEL_AND_ICON else DrawerTabContent.ICON
+        } ?: content
+        val tab = tabs.newTab().also { it.tag = group }
+        labelTab(tab, group.name, groupContent)
+        if (groupContent.showsIcon) {
+            tab.icon = customTabIcon(group)?.let { TabIcons.Untinted(it) }
+                ?: TabIcons.groupGlyph(context, group.name)
+        }
+        tabs.addTab(tab, false)
     }
 
     private fun rebuildTabs(prefs: LauncherPrefs) {
@@ -2531,7 +2551,10 @@ class DrawerController(
         val privateTab = privateTabActive() && !privateSectionActive(prefs)
         val tabsOff = tabBarMode == DrawerTabBar.NONE
         val hideAll = prefs.drawerHideAllTab && groups.isNotEmpty() && !tabsOff
-        val key = "${tabBarMode.name}|${groups.joinToString { "${it.id}:${it.name}:${it.order}:${iconKey(it)}" }}|" +
+        val groupsKey = groups.joinToString {
+            "${it.id}:${it.name}:${it.order}:${it.showTabLabel}:${iconKey(it)}"
+        }
+        val key = "${tabBarMode.name}|$groupsKey|" +
             "$workTab|$privateTab|$hideAll|${prefs.drawerDefaultTab}|${prefs.drawerTabContent.name}"
         if (key == renderedTabsKey) return
         renderedTabsKey = key

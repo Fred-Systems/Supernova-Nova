@@ -267,7 +267,7 @@ data class LauncherPrefs(
     // What each tab shows (DrawerTabContent names), and where the tabs sit
     // in their row (DrawerTabAlign names). Icon and name together by
     // default, so categories read like the settings rows.
-    val drawerTabContent: DrawerTabContent = DrawerTabContent.LABEL_AND_ICON,
+    val drawerTabContent: DrawerTabContent = DrawerTabContent.ICON,
     val drawerTabAlign: DrawerTabAlign = DrawerTabAlign.START,
     // Isolate tabs: a sideways swipe on the list stays on the tab.
     val drawerTabsNoSwipe: Boolean = false,
@@ -625,6 +625,20 @@ data class LauncherPrefs(
     // home screen; hide them for a clean screen (the features stay reachable
     // from Settings and their own app icons).
     val showCornerButtons: Boolean = true,
+    // Each corner button can be removed on its own (long-press it to move or
+    // remove) and put back from the widget list or Settings. Positions are
+    // "x,y" fractions of the free space; empty means the default corner.
+    val cornerSafeShown: Boolean = true,
+    val cornerAiShown: Boolean = true,
+    val cornerSafePos: String = "",
+    val cornerAiPos: String = "",
+    // Temperature in Fahrenheit (off: Celsius) and a 24-hour clock (off:
+    // 12-hour). Each can be changed on its own.
+    val weatherFahrenheit: Boolean = true,
+    val clock24Hour: Boolean = false,
+    // The Locked apps chip in edit mode. Off: the restricted area opens only
+    // by typing the admin code into a search bar (or from Settings).
+    val showLockedAppsChip: Boolean = false,
     // The built-in AI assistant and its image generation. Either can be
     // hidden behind the Safe Mode code (features store), which also takes
     // its entry points away; defaults keep both visible.
@@ -714,7 +728,9 @@ data class DrawerGroup(
     val id: String = name,
     // A folder's Hide label, as a placed folder has (LauncherItem.hideLabel).
     // Never set on a tab.
-    val hideLabel: Boolean = false
+    val hideLabel: Boolean = false,
+    // A tab's label in the tab bar: null follows the Tab content setting.
+    val showTabLabel: Boolean? = null
 ) {
     // As LauncherItem.shownLabel.
     val shownLabel: String get() = if (hideLabel) "" else name

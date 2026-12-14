@@ -138,6 +138,69 @@ object NovaUi {
             ).apply { setMargins(0, dp(context, 6), 0, dp(context, 6)) }
         }
 
+    // -- Dialogs ---------------------------------------------------------------
+    // The theme's Material dialog (as the app's dialogs are), holding content
+    // drawn entirely by Nova: no AppCompat or Material widgets of ours can
+    // fail on a theme attribute. A dialog that cannot show says so instead
+    // of taking the screen down.
+
+    fun dialog(
+        context: Context,
+        title: String,
+        content: View,
+        onClose: (() -> Unit)? = null
+    ): androidx.appcompat.app.AlertDialog {
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setCustomTitle(this.title(context, title))
+            .setView(content)
+            .setNegativeButton("Close", null)
+            .create()
+        if (onClose != null) dialog.setOnDismissListener { onClose() }
+        showSafely(context, title, dialog)
+        return dialog
+    }
+
+    fun menu(
+        context: Context,
+        title: String,
+        items: List<String>,
+        onPick: (Int) -> Unit
+    ): androidx.appcompat.app.AlertDialog {
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setCustomTitle(this.title(context, title))
+            .setItems(items.toTypedArray()) { _, which -> onPick(which) }
+            .setNegativeButton("Cancel", null)
+            .create()
+        showSafely(context, title, dialog)
+        return dialog
+    }
+
+    fun confirm(
+        context: Context,
+        title: String,
+        message: String,
+        positive: String,
+        onYes: () -> Unit
+    ): androidx.appcompat.app.AlertDialog {
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setCustomTitle(this.title(context, title))
+            .setMessage(message)
+            .setPositiveButton(positive) { _, _ -> onYes() }
+            .setNegativeButton("Cancel", null)
+            .create()
+        showSafely(context, title, dialog)
+        return dialog
+    }
+
+    // A dialog that cannot show says so instead of taking the screen down.
+    private fun showSafely(context: Context, title: String, dialog: androidx.appcompat.app.AlertDialog) {
+        runCatching { dialog.show() }.onFailure {
+            android.widget.Toast.makeText(
+                context, "Could not open $title: ${it.message ?: ""}", android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     fun row(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL

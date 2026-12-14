@@ -10,7 +10,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.supernova.launcher.SupernovaApp
@@ -238,54 +237,24 @@ class AiImageActivity : AppCompatActivity() {
         }
     }
 
-    // Everywhere this image can go, all checked to start: tick what you
-    // want — home, lock, drawer (the app drawer's own background), or any
-    // mix, each different if you like.
+    // Set as wallpaper opens the launcher's crop screen: the image fills the
+    // screen to be moved and zoomed into place first, then Set asks where it
+    // goes (home, lock, drawer, or any mix).
     private fun chooseTarget() {
-        if (currentBytes == null) { toast("Generate an image first."); return }
-        val checked = booleanArrayOf(true, true, true)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.wallpaper_targets_title))
-            .setMultiChoiceItems(
-                arrayOf(
-                    getString(R.string.wallpaper_target_home),
-                    getString(R.string.wallpaper_target_lock),
-                    getString(R.string.wallpaper_target_drawer)
-                ),
-                checked
-            ) { _, _, _ -> }
-            .setPositiveButton(R.string.wallpaper_set) { _, _ ->
-                if (!checked[0] && !checked[1] && !checked[2]) {
-                    toast("Tick at least one place first.")
-                    return@setPositiveButton
-                }
-                applyToTargets(checked[0], checked[1], checked[2])
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun applyToTargets(home: Boolean, lock: Boolean, drawer: Boolean) {
-        val bytes = currentBytes ?: return
-        lifecycleScope.launch(Dispatchers.IO) {
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            var ok = bitmap != null
-            if (bitmap != null) {
-                if (home || lock) {
-                    var target = 0
-                    if (home) target = target or WallpaperManager.FLAG_SYSTEM
-                    if (lock) target = target or WallpaperManager.FLAG_LOCK
-                    ok = ok && runCatching {
-                        NovaMedia.setWallpaper(this@AiImageActivity, bitmap, target)
-                    }.isSuccess
-                }
-                if (drawer) {
-                    ok = ok && FeatureStore.setDrawerWallpaper(this@AiImageActivity, bitmap)
-                }
-            }
-            withContext(Dispatchers.Main) {
-                toast(if (ok) "Wallpaper set." else "Could not set the wallpaper.")
-            }
+        val bytes = currentBytes ?: run { toast("Generate an image first."); return }
+        runCatching {
+            val file = File(cacheDir, "share/nova_wallpaper.jpg").apply { parentFile?.mkdirs() }
+            file.writeBytes(bytes)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", file
+            )
+            startActivity(
+                Intent(this, com.supernova.launcher.WallpaperCropActivity::class.java)
+                    .setData(uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            )
+        }.onFailure {
+            toast("Could not open the wallpaper cropper: ${it.message ?: "unknown error"}")
         }
     }
 
@@ -339,20 +308,22 @@ class AiImageActivity : AppCompatActivity() {
     }
 
     private fun promptForSafeCode(onUnlocked: () -> Unit) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            "AI wallpapers are hidden behind your Safe Mode code. Enter it to unhide this feature. " +
+                "Use Safe Mode to hide it again."))
         val code = NovaUi.input(this, "Safe Mode code")
         code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        MaterialAlertDialogBuilder(this)
-            .setTitle("AI wallpapers are hidden behind your Safe Mode code")
-            .setMessage("Enter the code to unhide this feature. Use Safe Mode to hide it again.")
-            .setView(code)
-            .setPositiveButton("Unhide") { _, _ ->
-                if (FeatureStore.checkSafeCode(this, code.text.toString())) {
-                    FeatureStore.setLockHidesAiImage(this, false)
-                    onUnlocked()
-                } else toast("That code is not right.")
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        column.addView(code)
+        var dlg: androidx.appcompat.app.AlertDialog? = null
+        column.addView(NovaUi.button(this, "Unhide") {
+            if (FeatureStore.checkSafeCode(this, code.text.toString())) {
+                FeatureStore.setLockHidesAiImage(this, false)
+                dlg?.dismiss()
+                onUnlocked()
+            } else toast("That code is not right.")
+        })
+        dlg = NovaUi.dialog(this, "AI wallpapers are locked", column)
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()

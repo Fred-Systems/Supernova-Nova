@@ -94,12 +94,19 @@ object WidgetPickerSheet {
             // The launcher's own actions are not search widgets either. Its
             // row heads the list, so it shows at once while the apps load.
             val own = if (singleApp || filter != null) null
-            else withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons, cellWidthPx, cellHeightPx, cols, rows) }
+            else withContext(Dispatchers.Default) {
+                WidgetPickerGroups.launcherGroup(activity, icons, cellWidthPx, cellHeightPx, cols, rows,
+                    cornerButtons = prefs.showCornerButtons &&
+                        !com.supernova.launcher.features.FeatureStore.safeLocked(activity))
+            }
             own?.let { adapter.submit(listOf(it), expandAll = false) }
             val groups = withContext(Dispatchers.Default) {
                 listOfNotNull(own) + WidgetPickerGroups.build(
                     activity, cellWidthPx, cellHeightPx, cols, rows, filterPackage, filter, icons,
-                    hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(prefs.hiddenApps)
+                    hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
+                        prefs.hiddenApps,
+                        com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
+                    )
                 )
             }
             if (groups.isEmpty()) {

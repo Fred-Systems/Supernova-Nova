@@ -44,10 +44,28 @@ private fun rootTapIntent(context: Context, provider: Class<*>): PendingIntent {
     return refreshIntent(context, provider)
 }
 
-private fun applyBlend(views: RemoteViews, rootRes: Int, context: Context, widgetId: Int) {
-    if (FeatureStore.widgetBlend(context, widgetId)) {
-        views.setInt(rootRes, "setBackgroundResource", android.R.color.transparent)
+internal fun applyBlend(views: RemoteViews, rootRes: Int, context: Context, widgetId: Int) {
+    // 0 keeps the card; 100 leaves no background at all; between them the
+    // card fades out in steps (the blend bar in Add widget).
+    val amount = if (FeatureStore.widgetBlendAmount(context, widgetId) > 0) {
+        FeatureStore.widgetBlendAmount(context, widgetId)
+    } else if (FeatureStore.widgetBlend(context, widgetId)) 100 else 0
+    val level = ((amount + 5) / 10).coerceIn(0, 10)
+    if (level == 0) return
+    // Direct references, so resource shrinking keeps the faded cards.
+    val res = when (level) {
+        1 -> R.drawable.bg_nova_widget_card_1
+        2 -> R.drawable.bg_nova_widget_card_2
+        3 -> R.drawable.bg_nova_widget_card_3
+        4 -> R.drawable.bg_nova_widget_card_4
+        5 -> R.drawable.bg_nova_widget_card_5
+        6 -> R.drawable.bg_nova_widget_card_6
+        7 -> R.drawable.bg_nova_widget_card_7
+        8 -> R.drawable.bg_nova_widget_card_8
+        9 -> R.drawable.bg_nova_widget_card_9
+        else -> android.R.color.transparent
     }
+    views.setInt(rootRes, "setBackgroundResource", res)
 }
 
 private fun batteryState(context: Context): Pair<Int, String> {
@@ -80,7 +98,7 @@ class StatusBarWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_statusbar)
             views.setTextViewText(
                 R.id.widget_statusbar_clock,
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                WeatherUnits.clock(context, Date())
             )
             views.setTextViewText(
                 R.id.widget_statusbar_date,
@@ -94,7 +112,12 @@ class StatusBarWidgetProvider : AppWidgetProvider() {
             }.getOrNull()
             views.setTextViewText(
                 R.id.widget_statusbar_alarm,
-                alarmAt?.let { "Alarm ${SimpleDateFormat("EEE HH:mm", Locale.getDefault()).format(Date(it))}" }
+                alarmAt?.let {
+                    "Alarm " + SimpleDateFormat(
+                        if (WeatherUnits.clock24(context)) "EEE HH:mm" else "EEE h:mm a",
+                        Locale.getDefault()
+                    ).format(Date(it))
+                }
                     ?: "No alarm set"
             )
             val carrier = runCatching {
@@ -203,24 +226,38 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val hourly = GeoWeather.hourly(context).getOrNull().orEmpty()
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.widget_weather)
+                    views.removeAllViews(R.id.widget_weather_hours)
                     if (weather == null) {
-                        views.setTextViewText(R.id.widget_weather_temp, "--°F")
+                        views.setInt(R.id.widget_weather_root, "setBackgroundResource", R.drawable.bg_wx_cloudy)
+                        views.setTextViewText(
+                            R.id.widget_weather_temp,
+                            if (WeatherUnits.fahrenheit(context)) "--°F" else "--°C"
+                        )
                         views.setTextViewText(R.id.widget_weather_body, "Allow Location for weather")
-                        views.setTextViewText(R.id.widget_weather_hourly, "")
                     } else {
+                        views.setInt(
+                            R.id.widget_weather_root, "setBackgroundResource",
+                            weatherBackground(weather.condition)
+                        )
                         views.setImageViewResource(R.id.widget_weather_icon, iconFor(weather.condition, weather.isDay))
                         views.setTextViewText(
                             R.id.widget_weather_temp,
-                            "${"%.0f".format(weather.tempF)}°F"
+                            WeatherUnits.temp(context, weather.tempC)
                         )
-                        views.setTextViewText(
-                            R.id.widget_weather_body,
-                            "${weather.label} · ${"%.0f".format(weather.tempC)}°C"
-                        )
-                        views.setTextViewText(
-                            R.id.widget_weather_hourly,
-                            hourly.joinToString("   ") { "${it.label} ${"%.0f".format(it.tempF)}°" }
-                        )
+                        views.setTextViewText(R.id.widget_weather_body, weather.label)
+                        hourly.take(6).forEach { hour ->
+                            val cell = RemoteViews(context.packageName, R.layout.widget_weather_hour)
+                            cell.setTextViewText(
+                                R.id.widget_hour_time,
+                                WeatherUnits.hourLabel(context, hour.label)
+                            )
+                            cell.setImageViewResource(R.id.widget_hour_icon, iconFor(hour.condition, true))
+                            cell.setTextViewText(
+                                R.id.widget_hour_temp,
+                                WeatherUnits.shortTemp(context, hour.tempC)
+                            )
+                            views.addView(R.id.widget_weather_hours, cell)
+                        }
                     }
                     applyBlend(views, R.id.widget_weather_root, context, id)
                     views.setOnClickPendingIntent(
@@ -233,6 +270,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 pending.finish()
             }
         }
+    }
+
+    // The widget wears the weather it shows.
+    private fun weatherBackground(condition: GeoWeather.Condition): Int = when (condition) {
+        GeoWeather.Condition.SUNNY -> R.drawable.bg_wx_sunny
+        GeoWeather.Condition.CLEAR_NIGHT -> R.drawable.bg_wx_clear_night
+        GeoWeather.Condition.SUNSET_GLOW -> R.drawable.bg_wx_sunset
+        GeoWeather.Condition.CLOUDY, GeoWeather.Condition.OVERCAST -> R.drawable.bg_wx_cloudy
+        GeoWeather.Condition.RAIN, GeoWeather.Condition.DRIZZLE -> R.drawable.bg_wx_rain
+        GeoWeather.Condition.SNOW -> R.drawable.bg_wx_snow
+        GeoWeather.Condition.THUNDER -> R.drawable.bg_wx_thunder
+        GeoWeather.Condition.FOG -> R.drawable.bg_wx_fog
+        else -> R.drawable.bg_wx_cloudy
     }
 
     private fun iconFor(condition: GeoWeather.Condition, isDay: Boolean): Int = when (condition) {

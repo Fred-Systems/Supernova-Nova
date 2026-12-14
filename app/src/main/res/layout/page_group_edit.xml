@@ -311,6 +311,10 @@
             <include
                 android:id="@+id/groupHideLabel"
                 layout="@layout/item_setting_toggle" />
+
+            <include
+                android:id="@+id/groupTabLabel"
+                layout="@layout/item_setting_toggle" />
         </LinearLayout>
 
         <TextView

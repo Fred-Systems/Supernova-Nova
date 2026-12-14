@@ -1,17 +1,23 @@
 package com.supernova.launcher.features
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.supernova.launcher.LauncherActivity
 import com.supernova.launcher.SupernovaApp
 import com.supernova.launcher.data.Pref
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 // Safe Mode: a locked area that starts with no apps at all. The user sets a
 // code, picks the few apps allowed inside, and locks. While locked, the
@@ -22,6 +28,32 @@ class SafeModeActivity : AppCompatActivity() {
 
     private var mode: Mode = Mode.ENTER
     private enum class Mode { CREATE, ENTER, MANAGE }
+
+    // Files the admin puts in Safe Mode during setup, picked from any folder.
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.IO) {
+            val dir = FeatureStore.safeFilesDir(this@SafeModeActivity)
+            uris.forEach { uri ->
+                runCatching {
+                    val name = displayName(uri) ?: "file_${System.currentTimeMillis()}"
+                    var target = File(dir, name)
+                    var n = 1
+                    while (target.exists()) target = File(dir, "${n++}_$name")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+            }
+            withContext(Dispatchers.Main) { render() }
+        }
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +76,7 @@ class SafeModeActivity : AppCompatActivity() {
                 root.addView(NovaUi.title(this, "Set your Safe Mode code"))
                 root.addView(NovaUi.body(this,
                     "Safe Mode starts with no apps. You will choose the few apps allowed inside, then lock it. " +
-                    "Leaving Safe Mode always needs this code."))
+                        "Leaving Safe Mode always needs this code."))
                 val code = NovaUi.input(this, "New code (at least 4 characters)")
                 code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
                 val confirm = NovaUi.input(this, "Confirm code")
@@ -57,13 +89,14 @@ class SafeModeActivity : AppCompatActivity() {
                         value != confirm.text.toString() -> toast("Codes do not match.")
                         else -> {
                             FeatureStore.setSafeCode(this, value)
-                            // The built-in Safe camera and gallery start
-                            // inside Safe Mode (un tick them to remove).
+                            // The built-in Safe camera, gallery and files
+                            // start inside Safe Mode (untick them to remove).
                             FeatureStore.setSafeAllowedApps(
                                 this,
                                 setOf(
                                     "0/$packageName/com.supernova.launcher.features.SafeCameraAlias",
-                                    "0/$packageName/com.supernova.launcher.features.SafeGalleryAlias"
+                                    "0/$packageName/com.supernova.launcher.features.SafeGalleryAlias",
+                                    "0/$packageName/com.supernova.launcher.features.SafeFilesAlias"
                                 )
                             )
                             mode = Mode.MANAGE
@@ -83,6 +116,9 @@ class SafeModeActivity : AppCompatActivity() {
                         setLocked(false)
                         goHome()
                     } else toast("That code is not right.")
+                })
+                root.addView(NovaUi.smallButton(this, "Change the Safe Mode code") {
+                    Codes.change(this, Codes.Kind.SAFE)
                 })
                 // Hidden features come back here too, with the same code.
                 if (FeatureStore.lockHidesAi(this) || FeatureStore.lockHidesAiImage(this)) {
@@ -108,7 +144,21 @@ class SafeModeActivity : AppCompatActivity() {
         root.addView(NovaUi.body(this,
             if (locked) "Locked. Only the ticked apps are visible, and the home screen cannot change. Leave with your code."
             else "Pick the apps allowed inside Safe Mode. Blank means no apps at all while locked. Then lock it."))
-        // Feature hiding behind the code.
+        renderHideToggles(root)
+        renderAppChooser(root)
+        renderFilesSection(root)
+        root.addView(NovaUi.button(this, "Change Safe Mode code") {
+            Codes.change(this, Codes.Kind.SAFE)
+        })
+        if (!locked) {
+            root.addView(NovaUi.button(this, "Lock Safe Mode") { setLocked(true); goHome() })
+        } else {
+            root.addView(NovaUi.body(this, "To leave, use the code screen (Safe button, top corner) or the unlock button below."))
+            root.addView(NovaUi.button(this, "Unlock Safe Mode") { promptUnlock() })
+        }
+    }
+
+    private fun renderHideToggles(root: LinearLayout) {
         val hideAi = CheckBox(this).apply {
             text = "Hide the AI behind the code"
             isChecked = FeatureStore.lockHidesAi(this@SafeModeActivity)
@@ -122,7 +172,9 @@ class SafeModeActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, checked -> FeatureStore.setLockHidesAiImage(this@SafeModeActivity, checked) }
         }
         root.addView(hideAi); root.addView(hideImage)
+    }
 
+    private fun renderAppChooser(root: LinearLayout) {
         val apps = loadChooserApps()
         val allowed = FeatureStore.safeAllowedApps(this).toMutableSet()
         root.addView(NovaUi.body(this, "${allowed.size} app(s) allowed. Scroll to choose."))
@@ -139,8 +191,10 @@ class SafeModeActivity : AppCompatActivity() {
                 text = app.label
                 isChecked = app.key in allowed
                 setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+                // Saved at once: unticking an app takes it out of Safe Mode.
                 setOnCheckedChangeListener { _, checked ->
                     if (checked) allowed.add(app.key) else allowed.remove(app.key)
+                    FeatureStore.setSafeAllowedApps(this@SafeModeActivity, allowed)
                 }
             }
             row.addView(icon)
@@ -158,35 +212,50 @@ class SafeModeActivity : AppCompatActivity() {
             FeatureStore.setSafeAllowedApps(this, allowed)
             toast("Saved. ${allowed.size} app(s) allowed in Safe Mode.")
         })
-        if (!locked) {
-            root.addView(NovaUi.button(this, "Lock Safe Mode") {
-                FeatureStore.setSafeAllowedApps(this, allowed)
-                setLocked(true)
-                goHome()
+    }
+
+    private fun renderFilesSection(root: LinearLayout) {
+        root.addView(NovaUi.title(this, "Files inside Safe Mode", 17f))
+        val safeFiles = FeatureStore.safeFilesDir(this).listFiles()?.filter { it.isFile }
+            ?.sortedWith(com.supernova.launcher.data.LabelOrder.by { it.name }) ?: emptyList()
+        root.addView(NovaUi.body(this,
+            if (safeFiles.isEmpty()) "No files yet. Add the files the admin allows inside."
+            else "${safeFiles.size} file(s) inside."))
+        safeFiles.take(12).forEach { file ->
+            val row = NovaUi.row(this)
+            row.addView(NovaUi.body(this, file.name, 13f, NovaUi.primaryText(this)),
+                LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(NovaUi.smallButton(this, "Remove") {
+                file.delete()
+                render()
             })
-        } else {
-            root.addView(NovaUi.body(this, "To leave, use the code screen (Safe button, top corner) or the unlock button below."))
-            root.addView(NovaUi.button(this, "Unlock Safe Mode") {
-                val code = NovaUi.input(this, "Your code")
-                code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle("Enter your code to leave Safe Mode")
-                    .setView(code)
-                    .setPositiveButton("Unlock") { _, _ ->
-                        if (FeatureStore.checkSafeCode(this, code.text.toString())) {
-                            setLocked(false); goHome()
-                        } else toast("That code is not right.")
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            })
+            root.addView(row)
         }
+        root.addView(NovaUi.button(this, "Add files") { pickFiles.launch(arrayOf("*/*")) })
+    }
+
+    private fun promptUnlock() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val code = NovaUi.input(this, "Your code")
+        code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        column.addView(code)
+        var dlg: androidx.appcompat.app.AlertDialog? = null
+        column.addView(NovaUi.button(this, "Unlock") {
+            if (FeatureStore.checkSafeCode(this, code.text.toString())) {
+                dlg?.dismiss()
+                setLocked(false); goHome()
+            } else toast("That code is not right.")
+        })
+        dlg = NovaUi.dialog(this, "Enter your code to leave Safe Mode", column)
     }
 
     private data class ChooserApp(val key: String, val label: String, val icon: android.graphics.drawable.Drawable? = null)
 
+    // Apps the admin may allow inside. Apps locked by the admin (the
+    // restricted area) are not offered at all.
     private fun loadChooserApps(): List<ChooserApp> {
         val pm = packageManager
+        val locked = FeatureStore.lockedApps(this)
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)
             .map { resolve ->
@@ -197,6 +266,7 @@ class SafeModeActivity : AppCompatActivity() {
                     icon = runCatching { resolve.loadIcon(pm) }.getOrNull()
                 )
             }
+            .filter { it.key !in locked }
             .distinctBy { it.key }
             .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
     }
@@ -206,10 +276,6 @@ class SafeModeActivity : AppCompatActivity() {
         // Locked also freezes the layout, like the desktop lock.
         val preferences = (application as SupernovaApp).graph.preferences
         lifecycleScope.launch { preferences.set(Pref.desktopLocked, locked) }
-        if (!locked) {
-            // Coming out: hidden features stay as the toggles say; entry
-            // points follow the "Show AI" settings again.
-        }
     }
 
     private fun goHome() {

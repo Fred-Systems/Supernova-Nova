@@ -69,6 +69,18 @@ class ShortcutPlacer(
             }
             is ShortcutTarget.Action -> pickAction(target.action, cell)
             ShortcutTarget.Activities -> showActivitiesPicker(cell)
+            is ShortcutTarget.NovaButton -> {
+                viewModel().set(
+                    if (target.safe) com.supernova.launcher.data.Pref.cornerSafeShown
+                    else com.supernova.launcher.data.Pref.cornerAiShown, true
+                )
+                Toast.makeText(
+                    activity,
+                    if (target.safe) "Safe button is back on the home screen."
+                    else "AI button is back on the home screen.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 

@@ -215,6 +215,11 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     fun safeHasCode(context: Context): Boolean = prefs(context).contains("safe_hash")
 
+    // Files the admin adds during Safe Mode setup: private storage that
+    // only the Files screen inside Safe Mode lists.
+    fun safeFilesDir(context: Context): java.io.File =
+        java.io.File(context.filesDir, "safe_files").apply { mkdirs() }
+
     fun setSafeCode(context: Context, code: String) = setCode(context, "safe", code)
 
     fun checkSafeCode(context: Context, code: String): Boolean = checkCode(context, "safe", code)
@@ -239,8 +244,17 @@ If you change this file, tell the user. It's your soul, and they should know."""
         val p = prefs(context)
         val salt = p.getString("${prefix}_salt", null) ?: return false
         val expected = p.getString("${prefix}_hash", null) ?: return false
-        return constantTimeEquals(expected, sha256(salt + ":" + code))
+        val ok = constantTimeEquals(expected, sha256(salt + ":" + code))
+        // A right code keeps its area open for a while: locking an app right
+        // after visiting the restricted area does not ask for it again.
+        if (ok) p.edit().putLong("${prefix}_unlocked_at", System.currentTimeMillis()).apply()
+        return ok
     }
+
+    // The admin code was entered (anywhere) in the last ten minutes.
+    fun adminUnlockedRecently(context: Context): Boolean =
+        System.currentTimeMillis() - prefs(context).getLong("admin_unlocked_at", 0L) <
+            10 * 60 * 1000L
 
     // -- Admin-locked apps -----------------------------------------------------
     // Apps the admin locked per-app: hidden from home, drawer, search,
@@ -458,9 +472,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     // Whether a placed Nova widget blends into the wallpaper (no card).
     fun widgetBlend(context: Context, widgetId: Int): Boolean =
-        prefs(context).getBoolean("widget_blend_$widgetId", false)
+        widgetBlendAmount(context, widgetId) > 0 ||
+            prefs(context).getBoolean("widget_blend_$widgetId", false)
+
     fun setWidgetBlend(context: Context, widgetId: Int, blend: Boolean) =
         prefs(context).edit().putBoolean("widget_blend_$widgetId", blend).apply()
+
+    // How much a widget blends into the wallpaper, 0 (card) to 100 (none).
+    fun widgetBlendAmount(context: Context, widgetId: Int): Int =
+        prefs(context).getInt("widget_blend_amount_$widgetId", 0)
+
+    fun setWidgetBlendAmount(context: Context, widgetId: Int, amount: Int) {
+        prefs(context).edit().putInt("widget_blend_amount_$widgetId", amount.coerceIn(0, 100)).apply()
+        // An old boolean blend would override a new 0.
+        if (amount <= 0) prefs(context).edit().putBoolean("widget_blend_$widgetId", false).apply()
+    }
 
     // Last known location (so widgets/alarms keep working between fixes).
     fun saveLastLocation(context: Context, lat: Double, lon: Double) {

@@ -43,9 +43,8 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                     val views = RemoteViews(context.packageName, R.layout.widget_novahome)
                     views.setTextViewText(
                         R.id.widget_novahome_weather,
-                        weather?.let {
-                            "${it.label} · ${"%.0f".format(it.tempC)}°C (${"%.0f".format(it.tempF)}°F)"
-                        } ?: "Weather needs Location"
+                        weather?.let { "${it.label} · ${WeatherUnits.temp(context, it.tempC)}" }
+                            ?: "Weather needs Location"
                     )
                     views.setTextViewText(
                         R.id.widget_novahome_zman,
@@ -57,12 +56,7 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                         R.id.widget_novahome_event,
                         nextEvent ?: "Next event: allow Calendar to show it"
                     )
-                    if (FeatureStore.widgetBlend(context, id)) {
-                        views.setInt(
-                            R.id.widget_novahome_root, "setBackgroundResource",
-                            android.R.color.transparent
-                        )
-                    }
+                    applyBlend(views, R.id.widget_novahome_root, context, id)
                     val tapIntent = if (GeoWeather.hasLocationPermission(context)) {
                         refreshIntent(context)
                     } else {

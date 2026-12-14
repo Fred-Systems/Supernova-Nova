@@ -28,6 +28,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -73,6 +74,7 @@ import com.supernova.launcher.data.ContainerType
 import com.supernova.launcher.data.DrawerGroup
 import com.supernova.launcher.data.DrawerTarget
 import com.supernova.launcher.data.FolderToDrawer
+import com.supernova.launcher.data.Pref
 import com.supernova.launcher.data.ItemType
 import com.supernova.launcher.data.LauncherPrefs
 import com.supernova.launcher.data.LaunchableApp
@@ -1002,7 +1004,7 @@ class LauncherActivity :
                 viewModel.refreshThemedIcons()
                 // Based-on-wallpaper status icons; the guard skips it when
                 // their colour stays.
-                applySystemChrome(viewModel.state.value.prefs)
+                applySystemChrome(effectivePrefs(viewModel.state.value.prefs))
                 appliedDockChrome = null
                 // Palette-derived colors moved under everything the dock
                 // draws, and none of that is in its signature.
@@ -1132,7 +1134,9 @@ class LauncherActivity :
 
     // Nova corner buttons (see activity_launcher.xml): Safe Mode top-start,
     // AI top-end. Hidden by the Nova toggle for a clean screen, and each
-    // hidden while its feature is locked behind the Safe code.
+    // hidden while its feature is locked behind the Safe code. Long-press one
+    // to drag it anywhere on the screen (it stays there), or to remove it;
+    // Add widget and Settings put it back.
     private fun setupCornerButtons() {
         binding.cornerSafeButton.setOnClickListener {
             runCatching {
@@ -1144,7 +1148,123 @@ class LauncherActivity :
                 startActivity(Intent(this, com.supernova.launcher.features.AiActivity::class.java))
             }
         }
+        setupCornerDrag(binding.cornerSafeButton, safe = true)
+        setupCornerDrag(binding.cornerAiButton, safe = false)
         refreshCornerButtons(viewModel.state.value.prefs)
+    }
+
+    // Long-press a corner button: it scales up and follows the finger. Lifted
+    // somewhere else, that spot is kept; lifted where it started, a menu
+    // offers Remove. A short tap stays the normal click.
+    private fun setupCornerDrag(view: View, safe: Boolean) {
+        var dragging = false
+        var longFired = false
+        var moved = false
+        var downRawX = 0f
+        var downRawY = 0f
+        var startX = 0f
+        var startY = 0f
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+        val longPress = Runnable {
+            longFired = true
+            dragging = true
+            moved = false
+            startX = view.x
+            startY = view.y
+            view.animate().scaleX(1.12f).scaleY(1.12f).setDuration(120).start()
+            Toast.makeText(this, "Drag to move, or lift here to remove", Toast.LENGTH_SHORT).show()
+        }
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    startX = v.x
+                    startY = v.y
+                    moved = false
+                    longFired = false
+                    v.postDelayed(longPress, 420)
+                }
+                MotionEvent.ACTION_MOVE -> if (dragging) {
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop) moved = true
+                    val maxX = (binding.root.width - v.width).coerceAtLeast(0).toFloat()
+                    val maxY = (binding.root.height - v.height).coerceAtLeast(0).toFloat()
+                    v.x = (startX + dx).coerceIn(0f, maxX)
+                    v.y = (startY + dy).coerceIn(0f, maxY)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.removeCallbacks(longPress)
+                    if (dragging) {
+                        dragging = false
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                        if (moved) saveCornerPosition(v, safe) else showCornerButtonMenu(safe)
+                    } else if (!longFired && event.actionMasked == MotionEvent.ACTION_UP) {
+                        v.performClick()
+                    }
+                }
+            }
+            true
+        }
+    }
+
+    private fun saveCornerPosition(view: View, safe: Boolean) {
+        val maxX = (binding.root.width - view.width).coerceAtLeast(1)
+        val maxY = (binding.root.height - view.height).coerceAtLeast(1)
+        val value = String.format(
+            java.util.Locale.US, "%.4f,%.4f",
+            (view.x / maxX).coerceIn(0f, 1f), (view.y / maxY).coerceIn(0f, 1f)
+        )
+        viewModel.set(if (safe) Pref.cornerSafePos else Pref.cornerAiPos, value)
+    }
+
+    private fun showCornerButtonMenu(safe: Boolean) {
+        com.supernova.launcher.features.NovaUi.menu(
+            this, if (safe) "Safe button" else "AI button",
+            listOf("Remove from the screen", "Put it back in its corner")
+        ) { which ->
+            if (which == 0) {
+                viewModel.set(if (safe) Pref.cornerSafeShown else Pref.cornerAiShown, false)
+                Toast.makeText(this, "Removed. Add it back from widget options or Settings.",
+                    Toast.LENGTH_SHORT).show()
+            } else {
+                viewModel.set(if (safe) Pref.cornerSafePos else Pref.cornerAiPos, "")
+            }
+        }
+    }
+
+    private fun parseCornerPos(raw: String): Pair<Float, Float>? {
+        val parts = raw.split(',')
+        if (parts.size != 2) return null
+        val x = parts[0].toFloatOrNull() ?: return null
+        val y = parts[1].toFloatOrNull() ?: return null
+        return x.coerceIn(0f, 1f) to y.coerceIn(0f, 1f)
+    }
+
+    // Free placement, as margins in the root from the stored fractions of
+    // the room the button itself leaves free. Empty means the XML corner.
+    private fun applyCornerPosition(view: View, raw: String) {
+        binding.root.doOnLayout {
+            val lp = view.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+                ?: return@doOnLayout
+            view.translationX = 0f
+            view.translationY = 0f
+            val pos = parseCornerPos(raw)
+            if (pos == null) {
+                val isSafe = view === binding.cornerSafeButton
+                lp.gravity = Gravity.TOP or if (isSafe) Gravity.START else Gravity.END
+                lp.leftMargin = if (isSafe) dp(12) else 0
+                lp.rightMargin = if (isSafe) 0 else dp(12)
+                lp.topMargin = dp(44)
+            } else {
+                lp.gravity = Gravity.TOP or Gravity.START
+                lp.rightMargin = 0
+                lp.leftMargin = (pos.first * (binding.root.width - view.width).coerceAtLeast(0)).toInt()
+                lp.topMargin = (pos.second * (binding.root.height - view.height).coerceAtLeast(0)).toInt()
+            }
+            view.layoutParams = lp
+        }
     }
 
     // Safe-quiet mode: with its toggle on, Safe Mode also hides the status
@@ -1160,13 +1280,15 @@ class LauncherActivity :
         if (!::binding.isInitialized) return
         val safeContext = applicationContext
         val aiHidden = com.supernova.launcher.features.FeatureStore.aiHiddenBySafe(safeContext)
-        val showAi = prefs.showCornerButtons && prefs.aiEnabled && !aiHidden
+        val showAi = prefs.showCornerButtons && prefs.aiEnabled && !aiHidden && prefs.cornerAiShown
         binding.cornerAiButton.visibility = if (showAi) View.VISIBLE else View.GONE
         // While Safe Mode is locked there is no Safe button to tap: the
         // only way out is the code typed into search.
         val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(safeContext)
         binding.cornerSafeButton.visibility =
-            if (prefs.showCornerButtons && !safeLockedNow) View.VISIBLE else View.GONE
+            if (prefs.showCornerButtons && !safeLockedNow && prefs.cornerSafeShown) View.VISIBLE else View.GONE
+        applyCornerPosition(binding.cornerSafeButton, prefs.cornerSafePos)
+        applyCornerPosition(binding.cornerAiButton, prefs.cornerAiPos)
     }
 
     // Hardware keyboards and T9 keypads: typing on the home screen goes
@@ -1212,7 +1334,12 @@ class LauncherActivity :
 
     override fun onResume() {
         super.onResume()
-        if (::binding.isInitialized) refreshCornerButtons(viewModel.state.value.prefs)
+        if (::binding.isInitialized) {
+            refreshCornerButtons(viewModel.state.value.prefs)
+            // Safe Mode's quiet status-bar hiding is not a pref change (the
+            // safe lock is stored elsewhere), so it is applied again here.
+            applySystemChrome(effectivePrefs(viewModel.state.value.prefs))
+        }
         viewModel.applyHabitDockIfEnabled()
         // Daily weather wallpaper rotation (Nova), when turned on.
         if (viewModel.state.value.prefs.dailyWallpaper) {
@@ -2072,7 +2199,7 @@ class LauncherActivity :
         feed.setStatusBarHidden = { hidden ->
             if (feedHidesStatusBar != hidden) {
                 feedHidesStatusBar = hidden
-                applyStatusBarVisibility(hidden || viewModel.state.value.prefs.hideStatusBar)
+                applyStatusBarVisibility(hidden || effectivePrefs(viewModel.state.value.prefs).hideStatusBar)
             }
         }
         // Edge swipes flip pages rather than run system Back, while nothing
@@ -2456,7 +2583,7 @@ class LauncherActivity :
         if (hasFocus) focusGainedAt = SystemClock.uptimeMillis()
         if (!hasFocus) dialogDims.onFocusLost()
         // A launched app can restore the status bar; re-hide on return.
-        if (hasFocus && (viewModel.state.value.prefs.hideStatusBar || feedHidesStatusBar)) {
+        if (hasFocus && (effectivePrefs(viewModel.state.value.prefs).hideStatusBar || feedHidesStatusBar)) {
             applyStatusBarVisibility(true)
         }
     }
@@ -5346,6 +5473,19 @@ class LauncherActivity :
         else -> null
     }
 
+    // A drawer app let go on a category tab: it joins that category, and
+    // leaves the one it was dragged from. The All tab keeps every app, so a
+    // drag from All only adds.
+    override fun handleDropToDrawerTab(payload: DragPayload, group: com.supernova.launcher.data.DrawerGroup?): Boolean {
+        val app = (payload as? DragPayload.DrawerApp)?.app ?: return false
+        if (group == null) return true
+        val source = if (::drawer.isInitialized) drawer.currentGroup() else null
+        if (source?.id == group.id) return true
+        viewModel.moveAppToGroup(app, group.id, source?.id)
+        Toast.makeText(this, "${app.label} added to ${group.name}", Toast.LENGTH_SHORT).show()
+        return true
+    }
+
     override fun handleDropToDock(payload: DragPayload, rank: Int, merge: Boolean): Boolean {
         if (desktopLocked) return false
         if (merge && canMergeIntoDock(payload, rank)) {
@@ -5700,6 +5840,12 @@ class LauncherActivity :
             com.supernova.launcher.features.FeatureStore.lockApp(this, key)
             viewModel.refreshNovaFilters()
             Toast.makeText(this, "${app.label} — ${getString(R.string.app_locked_by_admin)}", Toast.LENGTH_LONG).show()
+        }
+        // The admin code was entered recently (the restricted area, search):
+        // locking goes ahead without asking for it again.
+        if (com.supernova.launcher.features.FeatureStore.adminUnlockedRecently(this)) {
+            doLock()
+            return
         }
         fun codeField(hint: String) = com.supernova.launcher.features.NovaUi.input(this, hint).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or

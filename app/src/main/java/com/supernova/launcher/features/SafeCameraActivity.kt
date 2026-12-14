@@ -166,6 +166,7 @@ class SafeCameraActivity : AppCompatActivity() {
         closeCamera()
         thread?.quitSafely()
         thread = null
+        handler = null
         super.onPause()
     }
 
@@ -186,7 +187,11 @@ class SafeCameraActivity : AppCompatActivity() {
         val characteristics = manager.getCameraCharacteristics(id)
         val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
         val jpegSize = bestSize(map, ImageFormat.JPEG) ?: Size(1920, 1080)
-        val previewSize = bestSize(map, ImageFormat.YUV_420_888) ?: Size(1280, 720)
+        // The TextureView is a SurfaceTexture output, so its sizes are the
+        // ones it can take (YUV sizes are for ImageReaders and often differ).
+        val previewSize = map?.getOutputSizes(SurfaceTexture::class.java)
+            ?.filter { it.width <= 1920 }
+            ?.maxByOrNull { it.width * it.height } ?: Size(1280, 720)
         reader = ImageReader.newInstance(jpegSize.width, jpegSize.height, ImageFormat.JPEG, 3).apply {
             setOnImageAvailableListener({ r ->
                 val image = r.acquireLatestImage() ?: return@setOnImageAvailableListener
@@ -202,8 +207,15 @@ class SafeCameraActivity : AppCompatActivity() {
                 device = camera
                 startPreview(camera, previewSize)
             }
-            override fun onDisconnected(camera: CameraDevice) { camera.close() }
-            override fun onError(camera: CameraDevice, error: Int) { camera.close() }
+            override fun onDisconnected(camera: CameraDevice) {
+                camera.close()
+                device = null
+            }
+            override fun onError(camera: CameraDevice, error: Int) {
+                camera.close()
+                device = null
+                toast("Camera error ($error). Tap Switch to try again.")
+            }
         }
         runCatching { manager.openCamera(id, stateCallback, handler()) }
             .onFailure { toast("Camera could not open: ${it.message ?: ""}") }
@@ -263,14 +275,16 @@ class SafeCameraActivity : AppCompatActivity() {
 
     private fun takePhoto() {
         val camera = device ?: run { toast("Camera not ready yet."); return }
+        val imageReader = reader ?: run { toast("Camera not ready yet."); return }
+        val sess = session ?: run { toast("Camera not ready yet."); return }
         captureAction = { image -> saveStill(image, "IMG") }
         val capture = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
-            addTarget(reader!!.surface)
+            addTarget(imageReader.surface)
             set(CaptureRequest.JPEG_ORIENTATION, 90)
             set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
         }
         runCatching {
-            session?.capture(capture.build(), null, handler())
+            sess.capture(capture.build(), null, handler())
         }.onFailure { toast("Capture failed: ${it.message ?: ""}") }
     }
 
@@ -289,9 +303,10 @@ class SafeCameraActivity : AppCompatActivity() {
                 if (part != null) panoramaParts += part
             }
             val camera = device ?: return
+            val imageReader = reader ?: return
             runCatching {
                 val capture = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
-                    addTarget(reader!!.surface)
+                    addTarget(imageReader.surface)
                     set(CaptureRequest.JPEG_ORIENTATION, 90)
                 }
                 session?.capture(capture.build(), null, handler())
@@ -337,6 +352,7 @@ class SafeCameraActivity : AppCompatActivity() {
 
     private fun startVideo() {
         val camera = device ?: run { toast("Camera not ready yet."); return }
+        if (session == null) { toast("Camera not ready yet."); return }
         val file = File(safeDir(), "VID_${System.currentTimeMillis()}.mp4")
         recorder = (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             MediaRecorder(this)

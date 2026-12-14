@@ -738,6 +738,12 @@ class SettingsActivity : AppCompatActivity() {
             },
             openAppLimits = {
                 startActivity(Intent(this, com.supernova.launcher.features.AppLimitsActivity::class.java))
+            },
+            changeAdminCode = {
+                com.supernova.launcher.features.Codes.change(this, com.supernova.launcher.features.Codes.Kind.ADMIN)
+            },
+            changeSafeCode = {
+                com.supernova.launcher.features.Codes.change(this, com.supernova.launcher.features.Codes.Kind.SAFE)
             }
         )
         sections = SettingsCatalogue.sections(context = this, viewModel = viewModel, actions = actions)

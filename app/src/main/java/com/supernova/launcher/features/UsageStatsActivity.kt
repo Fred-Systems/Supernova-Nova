@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.supernova.launcher.SupernovaApp
@@ -84,29 +83,36 @@ class UsageStatsActivity : AppCompatActivity() {
             val prefs = runCatching { graph.preferences.snapshot() }.getOrNull() ?: return@launch
             if (!prefs.usageStatsAsked) {
                 withContext(Dispatchers.Main) {
-                    MaterialAlertDialogBuilder(this@UsageStatsActivity)
-                        .setTitle("Share app usage statistics?")
-                        .setMessage("With your permission, Supernova can read Android's usage statistics: minutes per app, minutes per category, launches and totals, over 1 day to all time. It stays on this phone and powers the smart dock. You can say no and nothing is read.")
-                        .setPositiveButton("Allow statistics") { _, _ ->
-                            lifecycleScope.launch {
-                                graph.preferences.set(Pref.usageStatsOptIn, true)
-                                graph.preferences.set(Pref.usageStatsAsked, true)
-                            }
-                            openAccessSettings()
-                        }
-                        .setNegativeButton("No thanks") { _, _ ->
-                            lifecycleScope.launch {
-                                graph.preferences.set(Pref.usageStatsOptIn, false)
-                                graph.preferences.set(Pref.usageStatsAsked, true)
-                            }
-                            load()
-                        }
-                        .setCancelable(false)
-                        .create()
-                        .also { runCatching { it.show() } }
+                    runCatching { askOptIn(graph) }
                 }
             }
         }
+    }
+
+    private fun askOptIn(graph: com.supernova.launcher.AppGraph) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            "With your permission, Supernova can read Android's usage statistics: minutes per app, " +
+                "minutes per category, launches and totals, over 1 day to all time. It stays on this phone " +
+                "and powers the smart dock. You can say no and nothing is read."))
+        var dlg: androidx.appcompat.app.AlertDialog? = null
+        column.addView(NovaUi.button(this, "Allow statistics") {
+            lifecycleScope.launch {
+                graph.preferences.set(Pref.usageStatsOptIn, true)
+                graph.preferences.set(Pref.usageStatsAsked, true)
+            }
+            dlg?.dismiss()
+            openAccessSettings()
+        })
+        column.addView(NovaUi.smallButton(this, "No thanks") {
+            lifecycleScope.launch {
+                graph.preferences.set(Pref.usageStatsOptIn, false)
+                graph.preferences.set(Pref.usageStatsAsked, true)
+            }
+            dlg?.dismiss()
+            load()
+        })
+        dlg = NovaUi.dialog(this, "Share app usage statistics?", column)
     }
 
     private fun openAccessSettings() {

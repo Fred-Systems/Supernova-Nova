@@ -10,7 +10,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.supernova.launcher.SupernovaApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,7 +31,7 @@ class PhoneAppsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val root = NovaUi.root(this)
         root.addView(NovaUi.title(this, "Apps"))
-        root.addView(NovaUi.body(this, "Visible apps only. Long-press an app for its settings."))
+        root.addView(NovaUi.body(this, "Long-press an app for its options."))
         filter = android.widget.EditText(this)
         filter.hint = "Search apps..."
         filter.setSingleLine(true)
@@ -120,22 +119,27 @@ class PhoneAppsActivity : AppCompatActivity() {
     }
 
     private fun showAppMenu(row: Row) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(row.label)
-            .setItems(arrayOf("App settings", "Open app", "App limits")) { _, which ->
-                when (which) {
-                    0 -> openAppSettings(row.pkg)
-                    1 -> openApp(row)
-                    else -> startActivity(
-                        Intent(this, AppLimitsActivity::class.java)
-                            .putExtra(AppLimitsActivity.EXTRA_APP_KEY, row.key)
-                            .putExtra(AppLimitsActivity.EXTRA_PACKAGE, row.pkg)
-                            .putExtra(AppLimitsActivity.EXTRA_LABEL, row.label)
+        NovaUi.menu(
+            this, row.label,
+            listOf("Open app", "App info", "App limits", "Uninstall app")
+        ) { which ->
+            when (which) {
+                0 -> openApp(row)
+                1 -> openAppSettings(row.pkg)
+                2 -> startActivity(
+                    Intent(this, AppLimitsActivity::class.java)
+                        .putExtra(AppLimitsActivity.EXTRA_APP_KEY, row.key)
+                        .putExtra(AppLimitsActivity.EXTRA_PACKAGE, row.pkg)
+                        .putExtra(AppLimitsActivity.EXTRA_LABEL, row.label)
+                )
+                else -> runCatching {
+                    startActivity(
+                        Intent(Intent.ACTION_DELETE).setData(Uri.parse("package:${row.pkg}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
     }
 
     private fun openAppSettings(pkg: String) {

@@ -81,7 +81,7 @@ object GeoWeather {
         }
     }
 
-    data class HourPoint(val label: String, val tempF: Double, val condition: Condition)
+    data class HourPoint(val label: String, val tempC: Double, val condition: Condition)
 
     // The next hours from Open-Meteo (free, no key): label HH:00 local.
     suspend fun hourly(context: Context): Result<List<HourPoint>> = withContext(Dispatchers.IO) {
@@ -109,7 +109,7 @@ object GeoWeather {
                     val tempC = temps.optDouble(i)
                     val code = codes?.optInt(i) ?: 0
                     val (condition, _) = describe(code, true)
-                    out += HourPoint(label, tempC * 9.0 / 5.0 + 32.0, condition)
+                    out += HourPoint(label, tempC, condition)
                     if (out.size >= 8) break
                 }
                 out

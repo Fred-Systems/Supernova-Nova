@@ -48,6 +48,9 @@ sealed interface ShortcutTarget {
 
     // Opens the any-activity picker.
     object Activities : ShortcutTarget
+
+    // Puts the Safe or AI corner button back on the home screen.
+    data class NovaButton(val safe: Boolean) : ShortcutTarget
 }
 
 sealed interface WidgetPickerEntry {
@@ -181,7 +184,11 @@ object WidgetPickerGroups {
                 )
             }
         }
-        return (personal + workGroups(context, filterPackage, filter, grid, icons))
+        // Work widgets of hidden or locked apps are left out like personal ones.
+        val workFilter: (AppWidgetProviderInfo) -> Boolean = {
+            it.provider.packageName !in hiddenPackages && (filter?.invoke(it) ?: true)
+        }
+        return (personal + workGroups(context, filterPackage, workFilter, grid, icons))
             .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
     }
 
@@ -208,6 +215,31 @@ object WidgetPickerGroups {
             target = ShortcutTarget.Create(activity.packageName, activity.name)
         )
     }.sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
+
+    // The Safe and AI corner buttons, offered at the top of the widget list
+    // (only while they are a feature of the home screen) so a removed one
+    // can be put back.
+    private fun cornerButtonEntries(
+        context: Context,
+        cornerButtons: Boolean,
+        renderTile: (Drawable) -> Drawable
+    ): List<WidgetPickerEntry.Shortcut> {
+        if (!cornerButtons) return emptyList()
+        return listOf(
+            WidgetPickerEntry.Shortcut(
+                packageName = context.packageName,
+                label = "Safe button",
+                icon = context.getDrawable(R.mipmap.ic_nova_safe)?.let(renderTile),
+                target = ShortcutTarget.NovaButton(safe = true)
+            ),
+            WidgetPickerEntry.Shortcut(
+                packageName = context.packageName,
+                label = "AI button",
+                icon = context.getDrawable(R.mipmap.ic_nova_ai)?.let(renderTile),
+                target = ShortcutTarget.NovaButton(safe = false)
+            )
+        )
+    }
 
     // Widgets from work profiles, with the work badge on the app's name and
     // icon. Paused profiles offer none, and the private space stays out.
@@ -254,8 +286,10 @@ object WidgetPickerGroups {
         }.getOrDefault(false)
 
     // Hidden-app keys ("serial/pkg/cls") as bare packages, for the picker.
-    fun hiddenPackagesOf(hiddenApps: Set<String>): Set<String> =
-        hiddenApps.mapNotNull { it.split('/').getOrNull(1) }.toSet()
+    // Packages whose widgets must not be offered: hidden apps, and apps the
+    // admin locked (a locked app is hidden everywhere).
+    fun hiddenPackagesOf(hiddenApps: Set<String>, lockedPackages: Set<String> = emptySet()): Set<String> =
+        hiddenApps.mapNotNull { it.split('/').getOrNull(1) }.toSet() + lockedPackages
 
     // The cell size and grid a widget's starting spans are worked out on.
     private class CellGrid(val cellWidthPx: Int, val cellHeightPx: Int, val cols: Int, val rows: Int)
@@ -287,7 +321,9 @@ object WidgetPickerGroups {
         cellWidthPx: Int = 320,
         cellHeightPx: Int = 320,
         cols: Int = 4,
-        rows: Int = 6
+        rows: Int = 6,
+        // The Safe and AI corner buttons are on (they can be added back here).
+        cornerButtons: Boolean = false
     ): WidgetPickerGroup {
         val ownInfos = runCatching {
             AppWidgetManager.getInstance(context)
@@ -322,7 +358,7 @@ object WidgetPickerGroups {
             label = context.getString(R.string.app_name),
             icon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile),
             widgetCount = orderedInfos.size,
-            shortcutCount = offered.size + 1,
+            shortcutCount = offered.size + 1 + (if (cornerButtons) 2 else 0),
         ) {
             val actions = offered.map { action ->
                 WidgetPickerEntry.Shortcut(
@@ -338,12 +374,13 @@ object WidgetPickerGroups {
                 icon = context.getDrawable(R.drawable.ic_action_drawer)?.let(renderTile),
                 target = ShortcutTarget.Activities
             )
+            val buttons = cornerButtonEntries(context, cornerButtons, renderTile)
             val grid = CellGrid(cellWidthPx, cellHeightPx, cols, rows)
             val appLabel = context.getString(R.string.app_name)
             val appIcon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile)
             WidgetPickerContents(
                 widgetEntries(context, orderedInfos, appLabel, appIcon, grid),
-                actions + activities
+                buttons + actions + activities
             )
         }
     }

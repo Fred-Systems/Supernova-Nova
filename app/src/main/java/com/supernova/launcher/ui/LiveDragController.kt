@@ -147,6 +147,10 @@ class LiveDragController(
         // Whether the payload could go into a folder with the dock slot's item.
         fun canMergeIntoDock(payload: DragPayload, rank: Int): Boolean
 
+        // A drawer app dropped on a category tab: true when the drop was
+        // taken (it joins that category, leaving the tab it came from).
+        fun handleDropToDrawerTab(payload: DragPayload, group: com.supernova.launcher.data.DrawerGroup?): Boolean
+
     }
 
     // A drag that stays in the window its item was pressed in for as long as
@@ -325,6 +329,9 @@ class LiveDragController(
         data class Zone(val view: View) : DragTarget
         data class Dock(val slot: View, val rank: Int) : DragTarget
         data class Workspace(val canvas: ViewGroup, val page: Int) : DragTarget
+        // A drawer app let go on a category tab: the tab view, and the group
+        // it stands for (null for All).
+        data class DrawerTab(val view: View, val group: com.supernova.launcher.data.DrawerGroup?) : DragTarget
     }
 
 
@@ -1027,6 +1034,9 @@ class LiveDragController(
         // Nor does a shortcut row from the add sheet.
         val dockable = activeDragPayload?.let(::dockable) != false
         if (dockable) dockHit(x, y)?.let { return it }
+        // A drawer app dragged onto a category tab joins it (checked before
+        // the workspace behind the open drawer takes the drop).
+        drawerTabHit(x, y)?.let { return it }
         binding.workspacePager.currentWorkspaceCanvas()?.let { canvas ->
             val page = canvas.getTag(R.id.tag_page) as? Int ?: return@let
             val rect = canvas.screenRect().apply { offset(-pageSlideX(canvas), 0) }
@@ -1039,6 +1049,21 @@ class LiveDragController(
             if (rect.contains(x, y)) return DragTarget.Workspace(canvas, page)
         }
         return DragTarget.None
+    }
+
+    // The category tab under the point, for a drawer app being dragged.
+    private fun drawerTabHit(x: Int, y: Int): DragTarget.DrawerTab? {
+        if (!host.drawerExpanded || activeDragPayload !is DragPayload.DrawerApp) return null
+        val tabs = binding.drawerTabs
+        if (!tabs.isShown) return null
+        for (i in 0 until tabs.tabCount) {
+            val tab = tabs.getTabAt(i) ?: continue
+            val tabView = tab.view
+            if (tabView.isShown && tabView.screenRect().contains(x, y)) {
+                return DragTarget.DrawerTab(tabView, tab.tag as? com.supernova.launcher.data.DrawerGroup)
+            }
+        }
+        return null
     }
 
     // Whether a drop here is aimed at the dock. Two things count: the picture
@@ -1314,6 +1339,14 @@ class LiveDragController(
                         }
                         return
                     }
+                }
+            }
+            is DragTarget.DrawerTab -> {
+                if (host.handleDropToDrawerTab(payload, target.group)) {
+                    dropHaptic(landed = true)
+                    markSettling(payload)
+                    dragLayer.settle(RectF(target.view.screenRect()), settleMs) { finishDrag(accepted = true) }
+                    return
                 }
             }
             DragTarget.None -> Unit

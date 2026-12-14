@@ -147,7 +147,9 @@ object SettingsCatalogue {
         val openLockedApps: () -> Unit = {},
         val onFilesSearchEnabled: () -> Unit = {},
         val applyAnimatedWallpaper: () -> Unit = {},
-        val openAppLimits: () -> Unit = {}
+        val openAppLimits: () -> Unit = {},
+        val changeAdminCode: () -> Unit = {},
+        val changeSafeCode: () -> Unit = {}
     )
 
     // Builds the rows whose tap offers one value out of a list. The pick
@@ -2144,6 +2146,18 @@ object SettingsCatalogue {
                     look = SettingItem.RowLook(R.drawable.ic_padlock)
                 ),
                 SettingItem.Row(
+                    R.string.nova_admin_code_title,
+                    subtitle = { context.getString(R.string.nova_admin_code_summary) },
+                    onClick = actions.changeAdminCode,
+                    look = SettingItem.RowLook(R.drawable.ic_padlock)
+                ),
+                SettingItem.Row(
+                    R.string.nova_safe_code_title,
+                    subtitle = { context.getString(R.string.nova_safe_code_summary) },
+                    onClick = actions.changeSafeCode,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_safe)
+                ),
+                SettingItem.Row(
                     R.string.nova_app_limits,
                     subtitle = { context.getString(R.string.nova_app_limits_summary) },
                     onClick = actions.openAppLimits,
@@ -2154,6 +2168,38 @@ object SettingsCatalogue {
                     get = { it.showCornerButtons },
                     set = { viewModel.set(Pref.showCornerButtons, it) },
                     subtitle = R.string.nova_corner_buttons_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_corner_safe_button,
+                    get = { it.cornerSafeShown },
+                    set = { viewModel.set(Pref.cornerSafeShown, it) },
+                    subtitle = R.string.nova_corner_safe_button_summary,
+                    visibleIf = { it.showCornerButtons }
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_corner_ai_button,
+                    get = { it.cornerAiShown },
+                    set = { viewModel.set(Pref.cornerAiShown, it) },
+                    subtitle = R.string.nova_corner_ai_button_summary,
+                    visibleIf = { it.showCornerButtons }
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_locked_chip,
+                    get = { it.showLockedAppsChip },
+                    set = { viewModel.set(Pref.showLockedAppsChip, it) },
+                    subtitle = R.string.nova_locked_chip_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_fahrenheit,
+                    get = { it.weatherFahrenheit },
+                    set = { viewModel.set(Pref.weatherFahrenheit, it) },
+                    subtitle = R.string.nova_fahrenheit_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_clock_24,
+                    get = { it.clock24Hour },
+                    set = { viewModel.set(Pref.clock24Hour, it) },
+                    subtitle = R.string.nova_clock_24_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_ai_enabled,
@@ -2286,7 +2332,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.3" },
+                    subtitle = { "Supernova Nova v0.4.4" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

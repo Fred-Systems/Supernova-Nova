@@ -28,7 +28,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -544,14 +543,9 @@ class AiActivity : AppCompatActivity() {
         }
     }
 
-    private fun dialog(title: String, view: View): AlertDialog {
+    private fun dialog(title: String, view: View): androidx.appcompat.app.AlertDialog {
         NovaUi.darkCard(this, view)
-        return MaterialAlertDialogBuilder(this).setTitle(title).setView(view)
-            .setNegativeButton("Close", null).create().also { dialog ->
-                runCatching { dialog.show() }.onFailure {
-                    toast("Could not open $title: ${it.message ?: ""}")
-                }
-            }
+        return NovaUi.dialog(this, title, view)
     }
 
     private fun showNameSetup(editing: Boolean = false) {
@@ -590,20 +584,21 @@ class AiActivity : AppCompatActivity() {
             })
         }
         column.addView(styleRow)
-        val adb = MaterialAlertDialogBuilder(this)
-            .setTitle(if (editing) "Rename the assistant" else "Meet your assistant")
-            .setView(column)
-            .setPositiveButton("Save name") { _, _ ->
-                val value = nameInput.text.toString().trim()
-                if (value.isNotBlank()) {
-                    FeatureStore.setAiName(this, value)
-                    if (chosen.isNotBlank()) FeatureStore.setAiAvatarColor(this, chosen)
-                    refreshHeader(); refreshMessages()
-                    toast("I am $value now.")
-                }
-            }
-        if (editing) adb.setNegativeButton("Cancel", null) else adb.setCancelable(false)
-        adb.create().show()
+        var dlg: androidx.appcompat.app.AlertDialog? = null
+        column.addView(NovaUi.button(this, "Save name") {
+            val value = nameInput.text.toString().trim()
+            if (value.isNotBlank()) {
+                FeatureStore.setAiName(this, value)
+                if (chosen.isNotBlank()) FeatureStore.setAiAvatarColor(this, chosen)
+                dlg?.dismiss()
+                refreshHeader(); refreshMessages()
+                toast("I am $value now.")
+            } else toast("Write a name first.")
+        })
+        dlg = NovaUi.dialog(
+            this, if (editing) "Rename the assistant" else "Meet your assistant", column
+        )
+        dlg?.setCancelable(editing)
     }
 
     private fun showAvatarPicker() {
@@ -901,14 +896,14 @@ class AiActivity : AppCompatActivity() {
 
     private fun takeScreenshotNow() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !SupernovaAccessibilityService.isConnected()) {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Accessibility needed")
-                .setMessage("Screenshots and phone control need Supernova turned on in Accessibility settings. Nothing else changes.")
-                .setPositiveButton("Open Accessibility settings") { _, _ ->
-                    runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                }
-                .setNegativeButton("Not now", null)
-                .show()
+            NovaUi.confirm(
+                this, "Accessibility needed",
+                "Screenshots and phone control need Supernova turned on in Accessibility " +
+                    "settings. Nothing else changes.",
+                "Open Accessibility settings"
+            ) {
+                runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            }
             return
         }
         livePanel.visibility = View.VISIBLE

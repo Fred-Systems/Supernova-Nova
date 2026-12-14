@@ -235,7 +235,9 @@ class HomeEditController(
             inflated.editChipWallpapers.visibility =
                 if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) View.GONE else View.VISIBLE
             inflated.editChipSettings.visibility =
-                if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) View.GONE else View.VISIBLE
+                if (com.supernova.launcher.features.FeatureStore.safeLocked(activity) ||
+                    !viewModel.state.value.prefs.showLockedAppsChip
+                ) View.GONE else View.VISIBLE
             inflated.editChipSettings.onTapWhen(::isOpen) {
                 exit()
                 host.openLockedApps()
@@ -329,13 +331,20 @@ class HomeEditController(
             // apps follow. Later the last list stays until the new one is
             // ready: cut to one row, the sheet lost its place and came back
             // at the top every time.
-            val own = withContext(Dispatchers.Default) { WidgetPickerGroups.launcherGroup(activity, icons, cellWidth, cellHeight, cols, rows) }
+            val own = withContext(Dispatchers.Default) {
+                WidgetPickerGroups.launcherGroup(
+                    activity, icons, cellWidth, cellHeight, cols, rows,
+                    cornerButtons = viewModel.state.value.prefs.showCornerButtons &&
+                        !com.supernova.launcher.features.FeatureStore.safeLocked(activity)
+                )
+            }
             if (isOpen && adapter.isEmpty) adapter.submit(listOf(own), expandAll = false)
             val apps = withContext(Dispatchers.Default) {
                 WidgetPickerGroups.build(
                     activity, cellWidth, cellHeight, cols, rows, icons = icons,
                     hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
-                        viewModel.state.value.prefs.hiddenApps
+                        viewModel.state.value.prefs.hiddenApps,
+                        com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
                     )
                 )
             }

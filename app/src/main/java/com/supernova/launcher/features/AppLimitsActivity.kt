@@ -8,7 +8,6 @@ import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.supernova.launcher.SupernovaApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -138,15 +137,12 @@ class AppLimitsActivity : AppCompatActivity() {
                 .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.third })
             withContext(Dispatchers.Main) {
                 if (apps.isEmpty()) { toast("No apps to limit."); return@withContext }
-                val names = apps.map { it.third }.toTypedArray()
-                MaterialAlertDialogBuilder(this@AppLimitsActivity)
-                    .setTitle("Choose an app")
-                    .setItems(names) { _, which ->
-                        val (key, pkg, label) = apps[which]
-                        showAddForm(key, pkg, label)
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                NovaUi.menu(
+                    this@AppLimitsActivity, "Choose an app", apps.map { it.third }
+                ) { which ->
+                    val (key, pkg, label) = apps[which]
+                    showAddForm(key, pkg, label)
+                }
             }
         }
     }
@@ -194,44 +190,42 @@ class AppLimitsActivity : AppCompatActivity() {
         column.addView(start); column.addView(end); column.addView(minutes); column.addView(notify)
 
         NovaUi.darkCard(this, column)
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Add limit — $label")
-            .setView(column)
-            .setPositiveButton("Save limit") { _, _ ->
-                val startMin = parseTime(start.text?.toString())
-                val endMin = parseTime(end.text?.toString())
-                val mins = minutes.text?.toString()?.toIntOrNull() ?: 60
-                if ((type == AppLimits.TYPE_SCHEDULE || type == AppLimits.TYPE_BEDTIME) &&
-                    (startMin == null || endMin == null)
-                ) {
-                    toast("Enter times like 09:00 and 17:00.")
-                    return@setPositiveButton
-                }
-                val days = dayChecks.mapIndexedNotNull { index, box -> if (box.isChecked) index + 1 else null }.toSet()
-                if (type == AppLimits.TYPE_SCHEDULE && days.isEmpty()) {
-                    toast("Pick at least one day.")
-                    return@setPositiveButton
-                }
-                FeatureStore.addAppLimit(
-                    this,
-                    FeatureStore.AppLimit(
-                        id = "limit-" + UUID.randomUUID().toString().take(8),
-                        appKey = appKey,
-                        packageName = pkg,
-                        label = label,
-                        type = type,
-                        days = days,
-                        startMinuteOfDay = startMin ?: 0,
-                        endMinuteOfDay = endMin ?: 0,
-                        minutes = mins.coerceAtLeast(1),
-                        notifyOnBlock = notify.isChecked
-                    )
-                )
-                toast("Limit saved for $label.")
-                render()
+        var dlg: androidx.appcompat.app.AlertDialog? = null
+        column.addView(NovaUi.button(this, "Save limit") {
+            val startMin = parseTime(start.text?.toString())
+            val endMin = parseTime(end.text?.toString())
+            val mins = minutes.text?.toString()?.toIntOrNull() ?: 60
+            if ((type == AppLimits.TYPE_SCHEDULE || type == AppLimits.TYPE_BEDTIME) &&
+                (startMin == null || endMin == null)
+            ) {
+                toast("Enter times like 09:00 and 17:00.")
+                return@button
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val days = dayChecks.mapIndexedNotNull { index, box -> if (box.isChecked) index + 1 else null }.toSet()
+            if (type == AppLimits.TYPE_SCHEDULE && days.isEmpty()) {
+                toast("Pick at least one day.")
+                return@button
+            }
+            FeatureStore.addAppLimit(
+                this,
+                FeatureStore.AppLimit(
+                    id = "limit-" + UUID.randomUUID().toString().take(8),
+                    appKey = appKey,
+                    packageName = pkg,
+                    label = label,
+                    type = type,
+                    days = days,
+                    startMinuteOfDay = startMin ?: 0,
+                    endMinuteOfDay = endMin ?: 0,
+                    minutes = mins.coerceAtLeast(1),
+                    notifyOnBlock = notify.isChecked
+                )
+            )
+            toast("Limit saved for $label.")
+            dlg?.dismiss()
+            render()
+        })
+        dlg = NovaUi.dialog(this, "Add limit — $label", column)
     }
 
     private fun parseTime(text: String?): Int? {

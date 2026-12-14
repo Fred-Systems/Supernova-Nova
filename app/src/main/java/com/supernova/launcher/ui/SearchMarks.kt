@@ -43,6 +43,17 @@ object SearchMarks {
         return (listOfNotNull(engine) + configured).distinct()
     }
 
+    // Only providers whose app is installed and not locked by the admin:
+    // a restricted app is offered nowhere, and an absent one has nothing to
+    // open.
+    fun visibleChips(context: Context, prefs: LauncherPrefs?): List<SearchChip> {
+        val locked = com.supernova.launcher.features.FeatureStore.lockedPackages(context)
+        return chipsFor(prefs).filter { chip ->
+            val pkg = chip.iconPackage ?: return@filter true
+            pkg !in locked && runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+        }
+    }
+
     fun entries(
         context: Context,
         prefs: LauncherPrefs?,
@@ -50,7 +61,7 @@ object SearchMarks {
         accentColor: Int,
         onLongPress: () -> Unit = {},
         onTap: (SearchChip) -> Unit
-    ): List<FrequentAppsRowView.Entry> = chipsFor(prefs)
+    ): List<FrequentAppsRowView.Entry> = visibleChips(context, prefs)
         .filter { it.name !in com.supernova.launcher.features.FeatureStore.searchHiddenProviders(context) }
         .map { chip ->
         FrequentAppsRowView.Entry(
