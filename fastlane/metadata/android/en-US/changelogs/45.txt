@@ -1,0 +1,3 @@
+- Search bar: long-press it and pick Move the search bar to drag it anywhere on the screen (a dark catchers covers the page), or Reset the search bar's place to put it back.
+- AI images: an Image engine card picks a provider of its own (not the chat one) and fetches that provider's live models to choose from.
+- Usage statistics redesigned: a summary (range, total screen time, most used app and category, launches, unlocks), per-app rows with a share bar, launches and category, and a category section with its own bars.

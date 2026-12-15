@@ -42,6 +42,7 @@ class AiImageActivity : AppCompatActivity() {
 
     private lateinit var promptInput: android.widget.EditText
     private lateinit var optionsColumn: LinearLayout
+    private lateinit var engineRow: LinearLayout
 
     private fun buildUi() {
         val outer = ScrollView(this).apply {
@@ -122,6 +123,20 @@ class AiImageActivity : AppCompatActivity() {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 14) }
         }
+        val engineCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@AiImageActivity, this)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 14) }
+        }
+        engineCard.addView(NovaUi.title(this, "Image engine", 17f))
+        engineRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        engineCard.addView(engineRow)
+        root.addView(engineCard)
+        refreshEngineRow()
+
         dynamicCard.addView(NovaUi.title(this, "Weather wallpapers", 17f))
         val dynamicRow = NovaUi.row(this)
         val dynamic = CheckBox(this).apply {
@@ -186,6 +201,58 @@ class AiImageActivity : AppCompatActivity() {
         optionsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(optionsColumn)
         setContentView(outer)
+    }
+
+    // Which provider and model AI images use: its own, not the chat one,
+    // with the provider's live model list to pick from.
+    private fun refreshEngineRow() {
+        if (!::engineRow.isInitialized) return
+        engineRow.removeAllViews()
+        val provider = AiProvider.of(
+            FeatureStore.imageProviderId(this).ifBlank { FeatureStore.providerId(this) }
+        )
+        engineRow.addView(NovaUi.body(this, "Provider: ${provider.label}", 14f, NovaUi.primaryText(this)))
+        val model = FeatureStore.imageModel(this, provider.name)
+        engineRow.addView(NovaUi.body(
+            this,
+            if (model.isBlank()) "Model: the provider's default" else "Model: $model", 13f
+        ))
+        val row = NovaUi.row(this)
+        row.addView(NovaUi.smallButton(this, "Choose provider") { chooseImageProvider() })
+        row.addView(NovaUi.smallButton(this, "Fetch live models") { fetchImageModels(provider) })
+        engineRow.addView(row)
+    }
+
+    private fun chooseImageProvider() {
+        val providers = AiProvider.entries
+        NovaUi.menu(this, "Image provider", providers.map { it.label }) { which ->
+            FeatureStore.setImageProviderId(this, providers[which].name)
+            refreshEngineRow()
+        }
+    }
+
+    private fun fetchImageModels(provider: AiProvider) {
+        val key = FeatureStore.apiKey(this, provider.name)
+        if (provider.needsKey && key.isBlank()) {
+            toast("Add a key for ${provider.label} in the AI area first.")
+            return
+        }
+        toast("Fetching ${provider.label} models...")
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = AiClient.fetchModels(this@AiImageActivity, provider, key)
+            withContext(Dispatchers.Main) {
+                result.onSuccess { models ->
+                    if (models.isEmpty()) {
+                        toast("No models returned.")
+                    } else {
+                        NovaUi.menu(this@AiImageActivity, "${provider.label} models", models) { which ->
+                            FeatureStore.setImageModel(this@AiImageActivity, provider.name, models[which])
+                            refreshEngineRow()
+                        }
+                    }
+                }.onFailure { toast("Could not fetch models: ${it.message ?: ""}") }
+            }
+        }
     }
 
     private fun generate(prompt: String) {

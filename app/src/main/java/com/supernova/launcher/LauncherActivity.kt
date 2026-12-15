@@ -3133,6 +3133,15 @@ class LauncherActivity :
         barParams.width = barWidth
         (barParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams)
             ?.gravity = barGravity
+        // A bar the user dragged somewhere keeps that spot ("x,y" in dp),
+        // whatever slot it would take; Reset in its menu clears it.
+        parseBarPos(prefs.searchBarPos)?.let { (x, y) ->
+            barParams.leftMargin = dp(x)
+            barParams.topMargin = dp(y)
+            barParams.bottomMargin = 0
+            (barParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams)
+                ?.gravity = Gravity.TOP or Gravity.START
+        }
         binding.desktopSearchBar.layoutParams = barParams
         binding.desktopSearchWidget.layoutParams =
             (binding.desktopSearchWidget.layoutParams as ViewGroup.MarginLayoutParams).apply {
@@ -3716,6 +3725,55 @@ class LauncherActivity :
     // that re-runs it - "make shortcuts from my recent searches".
     // The search-bar long press: swap the bar for a search widget, or jump
     // to the bar's own settings.
+    private fun parseBarPos(raw: String): Pair<Int, Int>? {
+        val parts = raw.split(',')
+        val x = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val y = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        return x to y
+    }
+
+    // Drag the search bar anywhere with a full-screen catcher over the home
+    // screen, so the bar's own taps and text field are untouched.
+    private fun startSearchBarMove() {
+        val bar = binding.desktopSearchBar
+        if (!bar.isShown) {
+            Toast.makeText(this, "The search bar is not on screen.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val overlay = android.view.View(this).apply {
+            setBackgroundColor(0x33000000)
+            isClickable = true
+        }
+        binding.root.addView(overlay, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        var downRawY = 0f
+        overlay.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> downRawY = event.rawY
+                MotionEvent.ACTION_MOVE -> {
+                    val maxShift = binding.root.height - bar.height - bar.top
+                    val minShift = -bar.top
+                    bar.translationY = (event.rawY - downRawY).coerceIn(
+                        minShift.toFloat(), maxShift.coerceAtLeast(0).toFloat()
+                    )
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val density = resources.displayMetrics.density
+                    val finalTop = (bar.top + bar.translationY).coerceAtLeast(0f)
+                    val value = "${(bar.left / density).toInt()},${(finalTop / density).toInt()}"
+                    bar.translationY = 0f
+                    binding.root.removeView(overlay)
+                    viewModel.set(Pref.searchBarPos, value)
+                    Toast.makeText(
+                        this, "Search bar placed. Long-press it to reset.", Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            true
+        }
+    }
+
     private fun showSearchBarMenu(anchor: View) {
         // No search-bar settings (or paste) while Safe Mode is locked.
         if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) return
@@ -3727,6 +3785,12 @@ class LauncherActivity :
         if (viewModel.state.value.prefs.searchBarWidgetId != 0) {
             menu.addRow(getString(R.string.search_bar_restore), R.drawable.ic_menu_remove) {
                 widgets.restoreBuiltInSearchBar()
+            }
+        }
+        menu.addRow("Move the search bar", R.drawable.ic_menu_resize) { startSearchBarMove() }
+        if (viewModel.state.value.prefs.searchBarPos.isNotEmpty()) {
+            menu.addRow("Reset the search bar's place", R.drawable.ic_menu_remove) {
+                viewModel.set(Pref.searchBarPos, "")
             }
         }
         menu.addRow(getString(R.string.search_bar_settings), R.drawable.ic_menu_settings) {
@@ -3760,6 +3824,12 @@ class LauncherActivity :
                 val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
                     ?.getItemAt(0)?.coerceToText(this)
                 if (!text.isNullOrBlank()) drawer.pasteIntoSearch(text)
+            }
+        }
+        menu.addRow("Move the search bar", R.drawable.ic_menu_resize) { startSearchBarMove() }
+        if (viewModel.state.value.prefs.searchBarPos.isNotEmpty()) {
+            menu.addRow("Reset the search bar's place", R.drawable.ic_menu_remove) {
+                viewModel.set(Pref.searchBarPos, "")
             }
         }
         menu.addRow(getString(R.string.search_bar_settings), R.drawable.ic_menu_settings) {

@@ -303,6 +303,7 @@
     <ID>MagicNumber:AiEngine.kt$AiEngine$5</ID>
     <ID>MagicNumber:AiEngine.kt$AiEngine$6</ID>
     <ID>MagicNumber:AiEngine.kt$AiEngine$800</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$13f</ID>
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$14</ID>
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$14f</ID>
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$16</ID>
@@ -591,6 +592,7 @@
     <ID>MagicNumber:LaunchPrelude.kt$IconLift$450f</ID>
     <ID>MagicNumber:LaunchPrelude.kt$IconLift$50f</ID>
     <ID>MagicNumber:LaunchPrelude.kt$LaunchPrelude$255</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$0x33000000</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$1.12f</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$10</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$100</ID>
@@ -1024,7 +1026,11 @@
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$10</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$100</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$1000</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$11f</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$12f</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$13f</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$14f</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$15f</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$16f</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$24</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$30</ID>
@@ -1032,6 +1038,7 @@
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$365</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$366L</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$40</ID>
+    <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$6</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$60</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$60_000</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$7</ID>
@@ -1490,6 +1497,7 @@
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun feedPullAllowed(x: Float, y: Float): Boolean</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun launchSwipeAction(item: LauncherItem, action: String?, label: String?)</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun launchWithAnimation(item: View?, launch: (Rect?, android.os.Bundle?) -&gt; Boolean)</ID>
+    <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun parseBarPos(raw: String): Pair&lt;Int, Int&gt;?</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun parseCornerPos(raw: String): Pair&lt;Float, Float&gt;?</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun pressOnItem(rawX: Float, rawY: Float): Boolean</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun trackDrawerPull(ev: MotionEvent): Boolean</ID>

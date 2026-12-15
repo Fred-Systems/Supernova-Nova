@@ -209,7 +209,10 @@ object AiClient {
     suspend fun generateImageBytes(
         context: Context, prompt: String, onStatus: (String) -> Unit = {}
     ): Result<ByteArray> {
-        val provider = AiProvider.of(FeatureStore.providerId(context))
+        // Images can use a provider of their own; the chat one otherwise.
+        val provider = AiProvider.of(
+            FeatureStore.imageProviderId(context).ifBlank { FeatureStore.providerId(context) }
+        )
         val key = FeatureStore.apiKey(context, provider.name)
         if (provider.needsKey && key.isNotBlank() && provider.style == AiProvider.Style.OPENAI) {
             val model = FeatureStore.imageModel(context, provider.name)

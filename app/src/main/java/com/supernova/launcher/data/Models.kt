@@ -639,6 +639,9 @@ data class LauncherPrefs(
     // 12-hour). Each can be changed on its own.
     val weatherFahrenheit: Boolean = true,
     val clock24Hour: Boolean = false,
+    // Where the user dragged the desktop search bar, "x,y" in dp from the
+    // top-left; empty is its normal slot.
+    val searchBarPos: String = "",
     // The Locked apps chip in edit mode. Off: the restricted area opens only
     // by typing the admin code into a search bar (or from Settings).
     val showLockedAppsChip: Boolean = false,

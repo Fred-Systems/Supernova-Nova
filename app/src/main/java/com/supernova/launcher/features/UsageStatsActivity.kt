@@ -148,79 +148,127 @@ class UsageStatsActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun loadBody() {
-            val now = System.currentTimeMillis()
-            val begin = if (rangeDays == 0) now - 366L * 24 * 3600 * 1000 * 10 else now - rangeDays * 86_400_000L
-            val manager = getSystemService(UsageStatsManager::class.java)
-            val stats = runCatching {
-                manager?.queryUsageStats(UsageStatsManager.INTERVAL_BEST, begin, now)
-            }.getOrNull().orEmpty()
-            val perPackage = HashMap<String, Long>()
-            stats.forEach { s ->
-                if (s.totalTimeInForeground > 0) {
-                    perPackage[s.packageName] = (perPackage[s.packageName] ?: 0L) + s.totalTimeInForeground
-                }
-            }
-            // Launch counts from events (resumed activities).
-            val launches = HashMap<String, Int>()
-            val events = runCatching { manager?.queryEvents(begin, now) }.getOrNull()
-            val event = UsageEvents.Event()
-            var unlocks = 0
-            while (events != null && events.hasNextEvent()) {
-                events.getNextEvent(event)
-                when (event.eventType) {
-                    UsageEvents.Event.ACTIVITY_RESUMED -> {
-                        val pkg = event.packageName ?: continue
-                        launches[pkg] = (launches[pkg] ?: 0) + 1
-                    }
-                    UsageEvents.Event.KEYGUARD_HIDDEN -> unlocks++
-                }
-            }
-            val pm = packageManager
-            data class Row(val label: String, val pkg: String, val ms: Long, val count: Int, val category: String)
-            val rows = perPackage.entries.map { (pkg, ms) ->
-                val label = runCatching {
-                    val info = pm.getApplicationInfo(pkg, 0)
-                    pm.getApplicationLabel(info).toString()
-                }.getOrDefault(pkg)
-                val category = runCatching {
-                    categoryName(pm.getApplicationInfo(pkg, 0).category)
-                }.getOrDefault("Other")
-                Row(label, pkg, ms, launches[pkg] ?: 0, category)
-            }.sortedByDescending { it.ms }
-            val totalMs = rows.sumOf { it.ms }
-            val byCategory = rows.groupBy({ it.category }, { it.ms })
-                .mapValues { (_, values) -> values.sum() }
-                .entries.sortedByDescending { it.value }
-            val topCategory = byCategory.firstOrNull()?.key ?: "Other"
+    private data class UsageRow(
+        val label: String,
+        val pkg: String,
+        val ms: Long,
+        val count: Int,
+        val category: String
+    )
 
-            withContext(Dispatchers.Main) {
-                header.text = buildString {
-                    append("Range: ").append(if (rangeDays == 0) "All time" else "$rangeDays day(s)").append("\n")
-                    append("Total screen time: ").append(formatMinutes(totalMs)).append("\n")
-                    append("Most used category: ").append(topCategory).append("\n")
-                    append("Unlocks: ").append(unlocks)
-                }
-                listColumn.removeAllViews()
-                listColumn.addView(NovaUi.title(this@UsageStatsActivity, "By app", 16f))
-                if (rows.isEmpty()) {
-                    listColumn.addView(NovaUi.body(this@UsageStatsActivity, "No usage recorded in this range yet."))
-                }
-                rows.take(40).forEach { row ->
-                    val minutes = formatMinutes(row.ms)
-                    val share = if (totalMs > 0) row.ms * 100 / totalMs else 0L
-                    listColumn.addView(NovaUi.body(this@UsageStatsActivity,
-                        "${row.label}  ·  $minutes  ·  $share%  ·  ${row.count} launches  ·  ${row.category}",
-                        14f, NovaUi.primaryText(this@UsageStatsActivity)))
-                }
-                listColumn.addView(NovaUi.title(this@UsageStatsActivity, "By category", 16f))
-                byCategory.forEach { (category, ms) ->
-                    val share = if (totalMs > 0) ms * 100 / totalMs else 0L
-                    listColumn.addView(NovaUi.body(this@UsageStatsActivity,
-                        "$category  ·  ${formatMinutes(ms)}  ·  $share%", 14f,
-                        NovaUi.primaryText(this@UsageStatsActivity)))
-                }
+    private suspend fun loadBody() {
+        val now = System.currentTimeMillis()
+        val begin = if (rangeDays == 0) now - 366L * 24 * 3600 * 1000 * 10 else now - rangeDays * 86_400_000L
+        val manager = getSystemService(UsageStatsManager::class.java)
+        val stats = runCatching {
+            manager?.queryUsageStats(UsageStatsManager.INTERVAL_BEST, begin, now)
+        }.getOrNull().orEmpty()
+        val perPackage = HashMap<String, Long>()
+        stats.forEach { s ->
+            if (s.totalTimeInForeground > 0) {
+                perPackage[s.packageName] = (perPackage[s.packageName] ?: 0L) + s.totalTimeInForeground
             }
+        }
+        // Launch counts from events (resumed activities).
+        val launches = HashMap<String, Int>()
+        val events = runCatching { manager?.queryEvents(begin, now) }.getOrNull()
+        val event = UsageEvents.Event()
+        var unlocks = 0
+        while (events != null && events.hasNextEvent()) {
+            events.getNextEvent(event)
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    val pkg = event.packageName ?: continue
+                    launches[pkg] = (launches[pkg] ?: 0) + 1
+                }
+                UsageEvents.Event.KEYGUARD_HIDDEN -> unlocks++
+            }
+        }
+        val pm = packageManager
+        val rows = perPackage.entries.map { (pkg, ms) ->
+            val label = runCatching {
+                val info = pm.getApplicationInfo(pkg, 0)
+                pm.getApplicationLabel(info).toString()
+            }.getOrDefault(pkg)
+            val category = runCatching {
+                categoryName(pm.getApplicationInfo(pkg, 0).category)
+            }.getOrDefault("Other")
+            UsageRow(label, pkg, ms, launches[pkg] ?: 0, category)
+        }.sortedByDescending { it.ms }
+        val totalMs = rows.sumOf { it.ms }
+        val totalLaunches = rows.sumOf { it.count }
+        val byCategory = rows.groupBy({ it.category }, { it.ms })
+            .mapValues { (_, values) -> values.sum() }
+            .entries.sortedByDescending { it.value }
+        val topCategory = byCategory.firstOrNull()?.key ?: "Other"
+
+        withContext(Dispatchers.Main) {
+            header.text = buildString {
+                append("Range: ").append(if (rangeDays == 0) "All time" else "$rangeDays day(s)").append("\n")
+                append("Total screen time: ").append(formatMinutes(totalMs)).append("\n")
+                append("Most used: ").append(rows.firstOrNull()?.label ?: "nothing yet")
+                append(" · ").append(topCategory).append("\n")
+                append("Launches: ").append(totalLaunches).append("   Unlocks: ").append(unlocks)
+            }
+            listColumn.removeAllViews()
+            if (rows.isEmpty()) {
+                listColumn.addView(NovaUi.body(this@UsageStatsActivity, "No usage recorded in this range yet."))
+                return@withContext
+            }
+            listColumn.addView(NovaUi.title(this@UsageStatsActivity, "By app", 16f))
+            rows.take(40).forEach { row -> listColumn.addView(appRow(row, totalMs)) }
+            listColumn.addView(NovaUi.title(this@UsageStatsActivity, "By category", 16f))
+            byCategory.forEach { (category, ms) -> listColumn.addView(categoryRow(category, ms, totalMs)) }
+        }
+    }
+
+    private fun accentColor(): Int = runCatching {
+        val prefs = (application as SupernovaApp).graph.preferences.latest
+        com.supernova.launcher.ui.theme.ThemeEngine.accentColor(
+            this, prefs?.accentColor ?: com.supernova.launcher.ui.theme.AccentColor.BLUE
+        )
+    }.getOrDefault(getColor(com.supernova.launcher.R.color.accent))
+
+    // A share bar: the filled part in the accent, the rest faint.
+    private fun shareBar(share: Long, color: Int): LinearLayout = NovaUi.row(this).apply {
+        val height = NovaUi.dp(this@UsageStatsActivity, 6)
+        addView(android.view.View(this@UsageStatsActivity).apply { setBackgroundColor(color) },
+            LinearLayout.LayoutParams(0, height, share.coerceAtLeast(1).toFloat()))
+        if (share < 100) {
+            addView(android.view.View(this@UsageStatsActivity),
+                LinearLayout.LayoutParams(0, height, (100 - share).toFloat()))
+        }
+    }
+
+    private fun appRow(row: UsageRow, totalMs: Long): LinearLayout {
+        val share = if (totalMs > 0) row.ms * 100 / totalMs else 0L
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, NovaUi.dp(this@UsageStatsActivity, 6), 0, NovaUi.dp(this@UsageStatsActivity, 6))
+        }
+        val line = NovaUi.row(this)
+        line.addView(NovaUi.body(this, row.label, 15f, NovaUi.primaryText(this)),
+            LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(NovaUi.body(this, "${formatMinutes(row.ms)} · $share%", 13f))
+        column.addView(line)
+        column.addView(shareBar(share, accentColor()))
+        column.addView(NovaUi.body(this, "${row.count} launches · ${row.category}", 11f))
+        return column
+    }
+
+    private fun categoryRow(category: String, ms: Long, totalMs: Long): LinearLayout {
+        val share = if (totalMs > 0) ms * 100 / totalMs else 0L
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, NovaUi.dp(this@UsageStatsActivity, 6), 0, NovaUi.dp(this@UsageStatsActivity, 6))
+        }
+        val line = NovaUi.row(this)
+        line.addView(NovaUi.body(this, category, 14f, NovaUi.primaryText(this)),
+            LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(NovaUi.body(this, "${formatMinutes(ms)} · $share%", 12f))
+        column.addView(line)
+        column.addView(shareBar(share, accentColor()))
+        return column
     }
 
     private fun formatMinutes(ms: Long): String {

@@ -98,6 +98,13 @@ If you change this file, tell the user. It's your soul, and they should know."""
         if (index in keys.indices) { keys.removeAt(index); setApiKeys(context, provider, keys) }
     }
 
+    // The provider AI images use, apart from the chat and agent one: "" means
+    // the same provider.
+    fun imageProviderId(context: Context): String =
+        prefs(context).getString("ai_image_provider", "") ?: ""
+    fun setImageProviderId(context: Context, provider: String) =
+        prefs(context).edit().putString("ai_image_provider", provider).apply()
+
     // Per-provider image model (used when generating with that provider).
     fun imageModel(context: Context, provider: String): String {
         val raw = prefs(context).getString("ai_image_models", null) ?: return ""
