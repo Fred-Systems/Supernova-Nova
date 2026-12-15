@@ -195,18 +195,11 @@ class AiActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
             addView(actions)
         }
+        // Only the everyday three; everything else lives in one menu, so the
+        // screen stays calm but no feature goes away.
         actions.addView(NovaUi.chip(this, "Chats", R.drawable.ic_menu_drawer_groups) { safeAction("Chats") { showChats() } })
         actions.addView(NovaUi.chip(this, "Providers", R.drawable.ic_menu_settings) { safeAction("Providers") { showProviders() } })
-        actions.addView(NovaUi.chip(this, "Memory", R.drawable.ic_menu_save) { safeAction("Memory") { showMemory() } })
-        actions.addView(NovaUi.chip(this, "Soul", R.drawable.ic_menu_edit) { safeAction("Soul") { showSoul() } })
-        actions.addView(NovaUi.chip(this, "Tasks", R.drawable.ic_menu_limits) { safeAction("Tasks") { showTasks() } })
-        actions.addView(NovaUi.chip(this, "Feed posts", R.drawable.ic_settings_feed) { safeAction("Feed posts") { showPosts() } })
-        actions.addView(NovaUi.chip(this, "AI images", R.drawable.ic_feat_image) {
-            safeAction("AI images") { startActivity(Intent(this, AiImageActivity::class.java)) }
-        })
-        actions.addView(NovaUi.chip(this, "Screenshot", R.drawable.ic_menu_save) { safeAction("Screenshot") { takeScreenshotNow() } })
-        actions.addView(NovaUi.chip(this, "Record", R.drawable.ic_menu_limits) { safeAction("Record") { toggleRecording() } })
-        actions.addView(NovaUi.chip(this, "Rename", R.drawable.ic_menu_edit) { safeAction("Rename") { showNameSetup(editing = true) } })
+        actions.addView(NovaUi.chip(this, "More", R.drawable.ic_menu_settings) { showMoreMenu() })
         root.addView(scrollActions)
 
         inputMode = runCatching {
@@ -247,6 +240,9 @@ class AiActivity : AppCompatActivity() {
             )
         }
         val liveRow = NovaUi.row(this)
+        liveRow.addView(NovaUi.smallButton(this, "Hide") {
+            liveImage.visibility = if (liveImage.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        })
         liveRow.addView(NovaUi.smallButton(this, "Stop") {
             AgentControl.stopRequested = true
             agentJob?.cancel()
@@ -320,7 +316,12 @@ class AiActivity : AppCompatActivity() {
             )
         }
         messagesColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(messagesColumn)
+        // The agent's live screen scrolls with the chat (past it, back to the
+        // messages) instead of pinning the top of the screen.
+        val messagesStack = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        messagesStack.addView(livePanel)
+        messagesStack.addView(messagesColumn)
+        scroll.addView(messagesStack)
         root.addView(scroll)
         messagesScroll = scroll
 
@@ -707,6 +708,28 @@ class AiActivity : AppCompatActivity() {
         dialog("Avatar", column)
     }
 
+    private fun showMoreMenu() {
+        NovaUi.menu(
+            this, "Nova",
+            listOf(
+                "Memory", "Soul", "Scheduled tasks", "Feed posts", "AI images",
+                "Screenshot", "Record the screen", "Rename me", "Avatar"
+            )
+        ) { which ->
+            when (which) {
+                0 -> safeAction("Memory") { showMemory() }
+                1 -> safeAction("Soul") { showSoul() }
+                2 -> safeAction("Tasks") { showTasks() }
+                3 -> safeAction("Feed posts") { showPosts() }
+                4 -> safeAction("AI images") { startActivity(Intent(this, AiImageActivity::class.java)) }
+                5 -> safeAction("Screenshot") { takeScreenshotNow() }
+                6 -> safeAction("Record") { toggleRecording() }
+                7 -> safeAction("Rename") { showNameSetup(editing = true) }
+                else -> safeAction("Avatar") { showAvatarPicker() }
+            }
+        }
+    }
+
     private fun showChats() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         var dlg: android.app.Dialog? = null
@@ -1050,7 +1073,12 @@ class AiActivity : AppCompatActivity() {
         livePanel.visibility = View.VISIBLE
         liveStatus.text = "Taking a screenshot..."
         SupernovaAccessibilityService.takeScreenshot { bitmap ->
-            if (bitmap == null) { liveStatus.text = "Screenshot failed."; return@takeScreenshot }
+            if (bitmap == null) {
+                liveStatus.text = "Screenshot failed."
+                liveImage.visibility = View.GONE
+                return@takeScreenshot
+            }
+            liveImage.visibility = View.VISIBLE
             liveImage.setImageBitmap(bitmap)
             liveStatus.text = "Screenshot. Use Save in AI images to keep it, or it is in your gallery."
             lifecycleScope.launch(Dispatchers.IO) {

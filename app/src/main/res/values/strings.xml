@@ -132,6 +132,9 @@
     <string name="continue_label">Continue</string>
     <string name="accessibility_needed_title">Use the Accessibility API?</string>
     <string name="nova_button_row_subtitle">Puts the button back on the home screen</string>
+    <string name="widget_notifications_desc">Your notifications, all of them, scrollable</string>
+    <string name="widget_notifications_empty">No notifications right now</string>
+    <string name="widget_notifications_access">Allow notification access to see notifications here. Tap to open it</string>
     <string name="group_tab_label">Show the category name</string>
     <string name="nova_fahrenheit">Temperature in Fahrenheit</string>
     <string name="nova_fahrenheit_summary">Off shows Celsius. The weather widget, the home widget and the feed follow this</string>

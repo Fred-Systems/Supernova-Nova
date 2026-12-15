@@ -1,0 +1,5 @@
+- New Notifications widget: every active notification, newest first, scrollable, each row opening its app. Without notification access its empty row opens the setting.
+- AI area calmer: Chats, Providers and one More menu (memory, soul, tasks, feed posts, AI images, screenshot, record, rename, avatar).
+- The agent's live screen now scrolls with the chat (scroll past it back to the messages) and can be hidden with one tap.
+- A failed screenshot no longer leaves a blank panel.
+- Gallery videos get playback controls (play, pause, seek) and pinch zoom.

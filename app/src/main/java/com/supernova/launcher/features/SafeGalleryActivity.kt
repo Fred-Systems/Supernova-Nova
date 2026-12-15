@@ -90,6 +90,24 @@ class SafeGalleryActivity : AppCompatActivity() {
             column.addView(video, LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 320)
             ))
+            val controller = android.widget.MediaController(this).apply { setAnchorView(video) }
+            video.setMediaController(controller)
+            // Pinch to zoom the video, without taking taps from its controls.
+            val zoomer = android.view.ScaleGestureDetector(this,
+                object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    private var scale = 1f
+                    override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                        scale = (scale * detector.scaleFactor).coerceIn(1f, 4f)
+                        video.scaleX = scale
+                        video.scaleY = scale
+                        return true
+                    }
+                })
+            video.setOnTouchListener { view, event ->
+                zoomer.onTouchEvent(event)
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP) view.performClick()
+                false
+            }
             runCatching {
                 video.setVideoURI(
                     androidx.core.content.FileProvider.getUriForFile(

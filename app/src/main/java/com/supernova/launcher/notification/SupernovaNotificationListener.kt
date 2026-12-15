@@ -1,6 +1,7 @@
 package com.supernova.launcher.notification
 
 import android.app.Notification
+import android.appwidget.AppWidgetManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +13,8 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
+import com.supernova.launcher.R
+import com.supernova.launcher.features.NotificationWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -25,6 +28,19 @@ data class NotificationPreview(
     // For a swipe in the popup to clear it (#424); null when the app
     // marked it ongoing or not clearable, as the shade won't clear it.
     val clearKey: String? = null
+)
+
+// One line of the Notifications widget: an active notification's app,
+// title, text, icon and tap intent.
+data class NotificationRow(
+    val key: String,
+    val packageName: String,
+    val appLabel: String,
+    val title: String,
+    val text: String,
+    val postTime: Long,
+    val contentIntent: PendingIntent?,
+    val icon: Icon?
 )
 
 // What a Dynamic badge shows for an app: its newest badged notification's
@@ -92,6 +108,7 @@ class SupernovaNotificationListener : NotificationListenerService() {
         state.value = BadgeState()
         seen = emptyList()
         previews = emptyMap()
+        rows = emptyList()
         super.onListenerDisconnected()
     }
 
@@ -162,6 +179,40 @@ class SupernovaNotificationListener : NotificationListenerService() {
                     .take(PREVIEWS_PER_APP)
             }
             .filterValues { it.isNotEmpty() }
+        // Every active notification, newest first, for the Notifications widget.
+        val labels = HashMap<String, String>()
+        rows = active.sortedByDescending { it.postTime }.mapNotNull { sbn ->
+            val extras = sbn.notification.extras
+            val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+            val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            if (title.isBlank() && text.isBlank()) return@mapNotNull null
+            val label = labels.getOrPut(sbn.packageName) {
+                runCatching {
+                    val pm = packageManager
+                    pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString()
+                }.getOrDefault(sbn.packageName)
+            }
+            NotificationRow(
+                key = sbn.key,
+                packageName = sbn.packageName,
+                appLabel = label,
+                title = title.ifBlank { text },
+                text = if (title.isBlank()) "" else text,
+                postTime = sbn.postTime,
+                contentIntent = sbn.notification.contentIntent,
+                icon = sbn.notification.smallIcon
+            )
+        }.take(MAX_ROWS)
+        notifyWidgets()
+    }
+
+    // The widget lists the rows; tell it they changed (no-op with none placed).
+    private fun notifyWidgets() {
+        runCatching {
+            val manager = AppWidgetManager.getInstance(this)
+            val ids = manager.getAppWidgetIds(ComponentName(this, NotificationWidgetProvider::class.java))
+            if (ids.isNotEmpty()) manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_notifications_list)
+        }
     }
 
     private fun appKey(sbn: StatusBarNotification): String = "${sbn.user.hashCode()}/${sbn.packageName}"
@@ -283,6 +334,13 @@ class SupernovaNotificationListener : NotificationListenerService() {
 
         @Volatile
         private var previews: Map<String, List<NotificationPreview>> = emptyMap()
+
+        private const val MAX_ROWS = 60
+
+        @Volatile
+        private var rows: List<NotificationRow> = emptyList()
+
+        fun notificationRows(): List<NotificationRow> = rows
 
         fun isEnabled(context: Context): Boolean {
             val flat = Settings.Secure.getString(
