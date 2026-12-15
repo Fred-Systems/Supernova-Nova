@@ -1,7 +1,6 @@
 package com.supernova.launcher.features
 
 import android.content.Intent
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -28,9 +27,8 @@ import kotlinx.coroutines.withContext
 
 // The restricted area: before the admin code it shows the kashris message
 // and a code field — nothing about what (or whether anything) is locked.
-// With the code it opens as a drawer identical to the regular app drawer
-// (same surface, icons, search pill and grid), holding only the locked
-// apps. Leaving closes it; coming back needs the code again.
+// With the code it opens as the app drawer, identical in look, holding only
+// the locked apps. Leaving closes it; coming back needs the code again.
 class LockedAppsActivity : AppCompatActivity() {
 
     private var unlocked: Boolean = false
@@ -44,21 +42,19 @@ class LockedAppsActivity : AppCompatActivity() {
         val pkg: String,
         val cls: String,
         val label: String,
-        val icon: Drawable?
+        val icon: android.graphics.drawable.Drawable?
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getBooleanExtra(EXTRA_UNLOCKED, false)) unlocked = true
+        // One render, after the prefs are in: two of them left the second
+        // grid's load racing the first's.
         lifecycleScope.launch(Dispatchers.IO) {
-            val latest = runCatching { (application as SupernovaApp).graph.preferences.snapshot() }.getOrNull()
-            withContext(Dispatchers.Main) {
-                if (latest != null) prefs = latest
-                render()
-            }
+            prefs = runCatching { (application as SupernovaApp).graph.preferences.snapshot() }
+                .getOrDefault(LauncherPrefs())
+            withContext(Dispatchers.Main) { render() }
         }
-        // Draw at once with the defaults, then again when prefs arrive.
-        render()
     }
 
     override fun onDestroy() {
@@ -67,9 +63,8 @@ class LockedAppsActivity : AppCompatActivity() {
     }
 
     private fun drawerSurface(): Int = runCatching {
-        com.supernova.launcher.ui.theme.Styles.resolve(
-            this, prefs
-        ).of(com.supernova.launcher.ui.theme.SurfaceId.DRAWER).surface
+        com.supernova.launcher.ui.theme.Styles.resolve(this, prefs)
+            .of(com.supernova.launcher.ui.theme.SurfaceId.DRAWER).surface
     }.getOrDefault(0xFF1A1C22.toInt())
 
     private fun render() {
@@ -77,10 +72,10 @@ class LockedAppsActivity : AppCompatActivity() {
         root.setBackgroundColor(drawerSurface())
         if (!unlocked) {
             renderGate(root)
-            setContentView(root)
-            return
+        } else {
+            renderDrawer(root)
         }
-        renderDrawer(root)
+        setContentView(root)
     }
 
     private fun renderGate(root: LinearLayout) {
@@ -115,26 +110,10 @@ class LockedAppsActivity : AppCompatActivity() {
     }
 
     private fun renderDrawer(root: LinearLayout) {
-        // Search pill, like the drawer's own.
+        // The drawer's own search pill at the top.
         val pill = NovaUi.input(this, "Search locked apps")
         pill.setText(query)
         root.addView(pill)
-        val graph = (application as SupernovaApp).graph
-        val visibleBox = android.widget.CheckBox(this).apply {
-            text = "Keep locked apps visible (tapping one asks for the code)"
-            setTextColor(NovaUi.primaryText(this@LockedAppsActivity))
-            setOnCheckedChangeListener { _, checked ->
-                lifecycleScope.launch { graph.preferences.set(Pref.lockedAppsVisible, checked) }
-            }
-        }
-        root.addView(visibleBox)
-        lifecycleScope.launch(Dispatchers.IO) {
-            val nowVisible = runCatching { graph.preferences.snapshot().lockedAppsVisible }.getOrDefault(false)
-            withContext(Dispatchers.Main) { visibleBox.isChecked = nowVisible }
-        }
-        root.addView(NovaUi.smallButton(this, "Change the admin code") {
-            Codes.change(this, Codes.Kind.ADMIN)
-        })
         val grid = GridLayout(this).apply { columnCount = columns() }
         this.grid = grid
         val scroll = ScrollView(this).apply {
@@ -144,6 +123,12 @@ class LockedAppsActivity : AppCompatActivity() {
             )
         }
         root.addView(scroll)
+        val footer = NovaUi.row(this)
+        footer.addView(NovaUi.smallButton(this, "Change the admin code") {
+            Codes.change(this, Codes.Kind.ADMIN)
+        })
+        footer.addView(NovaUi.smallButton(this, "Options") { showOptions() })
+        root.addView(footer)
         pill.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
@@ -155,58 +140,86 @@ class LockedAppsActivity : AppCompatActivity() {
         loadGrid()
     }
 
+    private fun showOptions() {
+        val visible = (application as SupernovaApp).graph.preferences.latest
+            ?.lockedAppsVisible ?: false
+        NovaUi.menu(
+            this, "Restricted area",
+            listOf(
+                if (visible) "Hide locked apps from the home screen"
+                else "Keep locked apps visible on the home screen"
+            )
+        ) {
+            lifecycleScope.launch {
+                (application as SupernovaApp).graph.preferences.set(Pref.lockedAppsVisible, !visible)
+            }
+            toast(if (visible) "Locked apps will be hidden." else "Locked apps stay visible behind the code.")
+        }
+    }
+
     private fun columns(): Int = prefs.drawerColumns.takeIf { it > 0 } ?: 4
 
     private fun loadGrid() {
         val grid = grid ?: return
         val q = query.trim().lowercase()
         lifecycleScope.launch(Dispatchers.IO) {
-            renderer.reshapeLegacy = ReshapeLegacy.fromPrefs(prefs)
-            renderer.normalizeSize = prefs.iconNormalization
-            renderer.resolutionScale = prefs.iconScale.coerceIn(1f, 2f)
-            val customShape = CustomShapeSpec.decode(prefs.iconShapeCustom)
-            val glass = GlassPrefs.icons(prefs)
-            val locked = FeatureStore.lockedApps(this@LockedAppsActivity)
-            val pm = packageManager
-            // From the locked keys themselves, so every locked app shows
-            // whatever its activity is called (an alias, a retarget).
-            val rows = locked.mapNotNull { key ->
-                val parts = key.split('/')
-                val pkg = parts.getOrNull(1) ?: return@mapNotNull null
-                val cls = parts.getOrNull(2) ?: return@mapNotNull null
-                val component = android.content.ComponentName(pkg, cls)
-                val resolve = runCatching {
-                    pm.resolveActivity(Intent().setComponent(component), 0)
-                }.getOrNull()
-                val label = resolve?.loadLabel(pm)?.toString()
-                    ?: runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
-                    ?: return@mapNotNull null
-                if (q.isNotEmpty() && !label.lowercase().contains(q)) return@mapNotNull null
-                val source = resolve?.loadIcon(pm)
-                    ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
-                val icon = runCatching {
-                    renderer.render(
-                        source ?: return@runCatching null,
-                        shape = prefs.iconShape,
-                        customShape = customShape,
-                        glass = glass
-                    )
-                }.getOrNull()
-                LockedRow(key, pkg, cls, label, icon)
-            }
-                .distinctBy { it.key }
-                .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
+            val rows = runCatching { lockedRows(q) }
             withContext(Dispatchers.Main) {
                 if (grid !== this@LockedAppsActivity.grid) return@withContext
-                fillGrid(grid, rows)
+                rows.onSuccess { fillGrid(grid, it) }
+                .onFailure {
+                    grid.removeAllViews()
+                    grid.addView(NovaUi.body(this@LockedAppsActivity,
+                        "Could not read the locked apps: ${it.message ?: "unknown error"}", 14f,
+                        NovaUi.primaryText(this@LockedAppsActivity)))
+                }
             }
         }
+    }
+
+    private fun lockedRows(q: String): List<LockedRow> {
+        renderer.reshapeLegacy = ReshapeLegacy.fromPrefs(prefs)
+        renderer.normalizeSize = prefs.iconNormalization
+        renderer.resolutionScale = prefs.iconScale.coerceIn(1f, 2f)
+        val customShape = CustomShapeSpec.decode(prefs.iconShapeCustom)
+        val glass = GlassPrefs.icons(prefs)
+        val locked = FeatureStore.lockedApps(this)
+        val pm = packageManager
+        // From the locked keys themselves, so every locked app shows
+        // whatever its activity is called (an alias, a retarget).
+        return locked.mapNotNull { key ->
+            val parts = key.split('/')
+            val pkg = parts.getOrNull(1) ?: return@mapNotNull null
+            val cls = parts.getOrNull(2).orEmpty()
+            val component = android.content.ComponentName(pkg, cls)
+            val resolve = runCatching {
+                pm.resolveActivity(Intent().setComponent(component), 0)
+            }.getOrNull()
+            val label = resolve?.loadLabel(pm)?.toString()
+                ?: runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+                ?: return@mapNotNull null
+            if (q.isNotEmpty() && !label.lowercase().contains(q)) return@mapNotNull null
+            val source = resolve?.loadIcon(pm)
+                ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+            val icon = runCatching {
+                if (source == null) null
+                else renderer.render(
+                    source,
+                    shape = prefs.iconShape,
+                    customShape = customShape,
+                    glass = glass
+                )
+            }.getOrNull()
+            LockedRow(key, pkg, cls, label, icon)
+        }
+            .distinctBy { it.key }
+            .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
     }
 
     private fun iconBoxPx(cellW: Int): Int {
         val scale = if (prefs.drawerMatchDesktop) prefs.iconScale else prefs.drawerIconScale
         val base = (48 * resources.displayMetrics.density).toInt()
-        return (base * scale).toInt().coerceAtMost(cellW - NovaUi.dp(this, 8))
+        return (base * scale).toInt().coerceIn(NovaUi.dp(this, 16), cellW - NovaUi.dp(this, 8))
     }
 
     private fun fillGrid(grid: GridLayout, rows: List<LockedRow>) {

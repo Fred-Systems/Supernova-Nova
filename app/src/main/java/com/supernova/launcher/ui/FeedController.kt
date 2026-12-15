@@ -157,7 +157,11 @@ class FeedController(
         pane.visibility = View.VISIBLE
         pane.doOnLayout {
             if (!isOpen) return@doOnLayout
+            // Both axes start at rest: a feed last closed from the top kept
+            // its upward offset, and one opened from the side then slid in
+            // sideways off screen (a blank page with the home faded out).
             pane.translationX = 0f
+            pane.translationY = 0f
             if (Animations.enabled(viewModel.state.value.prefs)) {
                 val duration = Animations.duration(viewModel.state.value.prefs, OPEN_MS)
                 if (fromTop) {
@@ -223,6 +227,7 @@ class FeedController(
         }
         if (Animations.enabled(viewModel.state.value.prefs)) {
             val duration = Animations.duration(viewModel.state.value.prefs, CLOSE_MS)
+            pane.translationY = 0f
             // Said outright: the view's animator keeps whichever interpolator
             // it was last given, and that may be a swipe's settle.
             pane.animate()
@@ -333,11 +338,12 @@ class FeedController(
                     velocityTracker?.addMovement(ev)
                     val dx = ev.x - downX
                     val dy = ev.y - downY
-                    // Opened by a swipe down: swiping back up closes it, as a
-                    // sideways swipe closes one opened from the side.
-                    val swipeUpToClose = closeTracking && openedFromTop &&
-                        dy < -touchSlop && abs(dy) > abs(dx)
-                    if (swipeUpToClose) {
+                    // Back with a swipe up (either way it opened), or a
+                    // swipe left for one opened from the top: the sideways
+                    // one already follows the finger left.
+                    val swipeUp = dy < -touchSlop && abs(dy) > abs(dx)
+                    val swipeLeft = dx < -touchSlop && abs(dx) > abs(dy)
+                    if (closeTracking && (swipeUp || (swipeLeft && openedFromTop))) {
                         stopTracking()
                         close()
                         return TouchResult.CONSUMED

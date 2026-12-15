@@ -139,6 +139,10 @@
     <string name="nova_admin_code_summary">Change the code that opens the restricted area and locks apps</string>
     <string name="nova_safe_code_title">Safe Mode code</string>
     <string name="nova_safe_code_summary">Change the code that locks and leaves Safe Mode</string>
+    <string name="drawer_wallpaper_reset">Reset the drawer background</string>
+    <string name="drawer_wallpaper_pick">Use an image...</string>
+    <string name="drawer_tab_auto_space">Evenly space the tabs</string>
+    <string name="drawer_tab_auto_space_summary">Tabs share the bar and fill it, first at one end and last at the other. Off keeps their own size with equal gaps</string>
     <string name="nova_clock_24">24-hour clock</string>
     <string name="nova_clock_24_summary">Off uses 12-hour times with AM/PM in the widgets</string>
     <string name="group_tab_label_summary">In the tab bar; off shows only the icon</string>

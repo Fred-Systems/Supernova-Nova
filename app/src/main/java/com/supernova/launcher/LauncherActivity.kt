@@ -619,6 +619,30 @@ class LauncherActivity :
             if (uri != null) openWallpaperCrop(uri)
         }
 
+    // The drawer's own background image, from any folder.
+    private val pickDrawerWallpaperLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            android.graphics.BitmapFactory.decodeStream(input)
+                        }?.let { bitmap ->
+                            com.supernova.launcher.features.FeatureStore
+                                .setDrawerWallpaper(this@LauncherActivity, bitmap)
+                        } ?: false
+                    }.getOrDefault(false)
+                }
+                if (ok) {
+                    if (::drawer.isInitialized) drawer.invalidateStyle()
+                    Toast.makeText(this@LauncherActivity, "Drawer wallpaper set.", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@LauncherActivity, "Could not read that image.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
     private val saveApkLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")
     ) { uri ->
@@ -1339,6 +1363,9 @@ class LauncherActivity :
             // Safe Mode's quiet status-bar hiding is not a pref change (the
             // safe lock is stored elsewhere), so it is applied again here.
             applySystemChrome(effectivePrefs(viewModel.state.value.prefs))
+            // A drawer wallpaper set or cleared elsewhere (AI wallpapers,
+            // the drawer's menu) is read again on return.
+            if (::drawer.isInitialized) drawer.invalidateStyle()
         }
         viewModel.applyHabitDockIfEnabled()
         // Daily weather wallpaper rotation (Nova), when turned on.
@@ -5337,6 +5364,7 @@ class LauncherActivity :
                 menu.addRow(getString(R.string.show_hidden_apps), R.drawable.ic_menu_show) { drawer.toggleHiddenApps() }
             }
             menu.addRow(getString(R.string.hide_apps), R.drawable.ic_menu_hide) { showHiddenAppsChecklist() }
+            menu.addRow(getString(R.string.home_action_wallpaper), R.drawable.ic_feat_image) { showDrawerWallpaperMenu() }
         } else {
             // Same rows, same order as a drawer folder's menu (#241).
             addGroupToHomeRow(menu, group, viewModel.appsInGroup(group))
@@ -5350,6 +5378,27 @@ class LauncherActivity :
         drag.activeItemPopup = menu
         menu.show(anchor)
         return menu
+    }
+
+    // The All tab's Wallpaper row: the drawer's background back to the theme,
+    // an image of the user's, or AI wallpapers.
+    private fun showDrawerWallpaperMenu() {
+        val menu = newItemPopup()
+        menu.addRow(getString(R.string.drawer_wallpaper_reset), R.drawable.ic_menu_remove) {
+            com.supernova.launcher.features.FeatureStore.clearDrawerWallpaper(this)
+            if (::drawer.isInitialized) drawer.invalidateStyle()
+            Toast.makeText(this, "Drawer background back to the theme.", Toast.LENGTH_SHORT).show()
+        }
+        menu.addRow(getString(R.string.drawer_wallpaper_pick), R.drawable.ic_feat_image) {
+            runCatching { pickDrawerWallpaperLauncher.launch(arrayOf("image/*")) }
+        }
+        menu.addRow(getString(R.string.wallpaper_ai_generated), R.drawable.ic_feat_ai) {
+            runCatching {
+                startActivity(Intent(this, com.supernova.launcher.features.AiImageActivity::class.java))
+            }
+        }
+        drag.activeItemPopup = menu
+        menu.show(binding.drawerSearch)
     }
 
     // Settings > Drawer groups, on the group's own page (by its id), or the list.

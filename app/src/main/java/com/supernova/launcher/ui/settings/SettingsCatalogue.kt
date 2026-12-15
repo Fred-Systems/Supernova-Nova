@@ -1048,6 +1048,13 @@ object SettingsCatalogue {
                     visibleIf = { viewModel.drawerTabGroups().isNotEmpty() || viewModel.hasWorkApps() }
                 ) { viewModel.set(Pref.drawerTabAlign, it) }.waitsOn(R.string.drawer_tab_bar, tabsOff),
                 SettingItem.Toggle(
+                    R.string.drawer_tab_auto_space,
+                    get = { it.drawerTabAutoSpace },
+                    set = { viewModel.set(Pref.drawerTabAutoSpace, it) },
+                    subtitle = R.string.drawer_tab_auto_space_summary,
+                    visibleIf = { it.drawerTabAlign == DrawerTabAlign.START }
+                ).waitsOn(R.string.drawer_tab_bar, tabsOff),
+                SettingItem.Toggle(
                     R.string.drawer_work_tab,
                     get = { it.drawerWorkTab },
                     set = { viewModel.set(Pref.drawerWorkTab, it) },
@@ -2332,7 +2339,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.5" },
+                    subtitle = { "Supernova Nova v0.4.6" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

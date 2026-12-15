@@ -1,0 +1,8 @@
+- Every Nova dialog is now a plain framework dialog with Nova-drawn content: the Theme.AppCompat failures are gone, Change code included.
+- Restricted area: search-bar entry opens the drawer with the locked apps (the list is read from the locked keys themselves), launcher-style icons, App info, Uninstall and Unlock on long-press, and admin-code changes that cannot crash.
+- Safe camera: the CAMERA permission is declared now (it never opened a lens before), pinch to zoom, and shots and clips also land in the regular gallery.
+- Safe Mode: no Search with row; Files opens images, videos and text inside the app; a new Notes app; the zmanim widget scrolls with a day switcher; weather widget humidity and a tighter layout.
+- Drawer categories: evenly spaced across the bar (switchable), switch tabs by sliding a finger along them, icon-only by default with a per-group name switch, and dragging an app onto a tab moves it into it.
+- Feed: opens correctly from both the swipe down and the swipe right, and closes with a swipe up or left.
+- Drawer background: long-press the All tab for Wallpaper (reset to the theme, your own image, or AI), and a cleared wallpaper now really goes back to the theme.
+- Weather wallpaper asks for Home, Lock and Drawer; auto mode in the AI area; the AI's live screen works (the accessibility service can take screenshots now, which also fixes the Screenshot button).

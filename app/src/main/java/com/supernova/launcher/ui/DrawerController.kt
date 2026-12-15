@@ -2751,9 +2751,31 @@ class DrawerController(
             intArrayOf(resolvedForBar.text, withAlpha(resolvedForBar.text, TAB_TEXT_ALPHA))
         )
         tabs.isInlineLabel = true
-        tabs.tabGravity = when (prefs.drawerTabAlign) {
-            DrawerTabAlign.START -> TabLayout.GRAVITY_START
-            DrawerTabAlign.CENTER -> TabLayout.GRAVITY_CENTER
+        // Left-aligned with Evenly space on: fixed tabs filling the bar, so
+        // the first starts at one end and the last ends at the other. Off (or
+        // centred): each tab keeps its size, with the same gap between them.
+        val autoSpace = prefs.drawerTabAutoSpace && prefs.drawerTabAlign == DrawerTabAlign.START
+        tabs.tabMode = if (autoSpace) TabLayout.MODE_FIXED else TabLayout.MODE_SCROLLABLE
+        tabs.tabGravity = when {
+            autoSpace -> TabLayout.GRAVITY_FILL
+            prefs.drawerTabAlign == DrawerTabAlign.START -> TabLayout.GRAVITY_START
+            else -> TabLayout.GRAVITY_CENTER
+        }
+        // Sliding a finger along the bar switches tabs as it passes them.
+        tabs.setOnTouchListener { _, event ->
+            if (event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
+                val rect = android.graphics.Rect()
+                for (i in 0 until tabs.tabCount) {
+                    val tab = tabs.getTabAt(i) ?: continue
+                    if (tab.view.getGlobalVisibleRect(rect) &&
+                        rect.contains(event.rawX.toInt(), event.rawY.toInt())
+                    ) {
+                        if (!tab.isSelected) tab.select()
+                        break
+                    }
+                }
+            }
+            false
         }
         // The paused Work tab's card and the pause button, on the drawer's colours.
         binding.drawerWorkPausedTitle.setTextColor(resolvedForBar.text)
@@ -2874,19 +2896,25 @@ class DrawerController(
         // the colour entirely while it is set.
         val resolvedDrawer = Styles.resolve(context, prefs).of(SurfaceId.DRAWER)
         val drawerWallpaper = com.supernova.launcher.features.FeatureStore.drawerWallpaperFile(context)
-        if (drawerWallpaper.exists()) {
-            val bitmap = android.graphics.BitmapFactory.decodeFile(drawerWallpaper.absolutePath)
-            if (bitmap != null) {
-                val metrics = context.resources.displayMetrics
-                val cropped = com.supernova.launcher.features.NovaMedia.centerCrop(
-                    bitmap, metrics.widthPixels, metrics.heightPixels
-                )
+        val wallpaperBitmap = if (drawerWallpaper.exists()) {
+            android.graphics.BitmapFactory.decodeFile(drawerWallpaper.absolutePath)
+        } else null
+        if (wallpaperBitmap != null) {
+            val metrics = context.resources.displayMetrics
+            val cropped = com.supernova.launcher.features.NovaMedia.centerCrop(
+                wallpaperBitmap, metrics.widthPixels, metrics.heightPixels
+            )
+            binding.drawerSheet.background =
+                android.graphics.drawable.BitmapDrawable(context.resources, cropped)
+            binding.drawerSheet.elevation = 0f
+        } else {
+            // No wallpaper (or it was just cleared): back to the theme's own
+            // drawer plate, not the old picture left in the background.
+            if (binding.drawerSheet.background !is GradientDrawable) {
                 binding.drawerSheet.background =
-                    android.graphics.drawable.BitmapDrawable(context.resources, cropped)
-                binding.drawerSheet.elevation = 0f
-            } else {
-                (binding.drawerSheet.background?.mutate() as? GradientDrawable)?.setColor(resolvedDrawer.surface)
+                    androidx.core.content.ContextCompat.getDrawable(context, R.drawable.bg_drawer)?.mutate()
             }
+            (binding.drawerSheet.background?.mutate() as? GradientDrawable)?.setColor(resolvedDrawer.surface)
         }
         // Fast scrollbar: the thumb and its letter bubble follow the accent
         // (or a fixed color from the pref, "Scroll accent color"), the

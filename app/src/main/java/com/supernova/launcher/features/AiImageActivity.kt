@@ -134,13 +134,13 @@ class AiImageActivity : AppCompatActivity() {
         }
         dynamicRow.addView(dynamic); dynamicRow.addView(daily)
         dynamicCard.addView(dynamicRow)
-        dynamicCard.addView(NovaUi.button(this, "Apply a weather/time wallpaper now") { applyDynamicNow() }.apply {
+        dynamicCard.addView(NovaUi.button(this, "Apply a weather/time wallpaper now") { chooseDynamicTargets(animated = false) }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             )
         })
-        dynamicCard.addView(NovaUi.button(this, "Use the animated weather wallpaper") { applyAnimatedNow() }.apply {
+        dynamicCard.addView(NovaUi.button(this, "Use the animated weather wallpaper") { chooseDynamicTargets(animated = true) }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -257,6 +257,40 @@ class AiImageActivity : AppCompatActivity() {
         }
     }
 
+    // Where the weather wallpaper goes: home, lock, drawer (any mix).
+    private fun chooseDynamicTargets(animated: Boolean) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            if (animated)
+                "The animated weather wallpaper covers the home and lock screens together; the app drawer can get the matching still."
+            else "Where should the weather wallpaper go?"))
+        fun box(label: String, checked: Boolean) = CheckBox(this).apply {
+            text = label
+            isChecked = checked
+            setTextColor(NovaUi.primaryText(this@AiImageActivity))
+        }
+        val home = box("Home screen", true)
+        val lock = box("Lock screen", !animated)
+        val drawerBox = box("App drawer", false)
+        column.addView(home); column.addView(lock); column.addView(drawerBox)
+        var dlg: android.app.Dialog? = null
+        column.addView(NovaUi.button(this, "Apply") {
+            dlg?.dismiss()
+            if (animated) {
+                if (home.isChecked || lock.isChecked) applyAnimatedNow()
+                if (drawerBox.isChecked) applyDynamicTo(home = false, lock = false, drawer = true)
+                if (!home.isChecked && !lock.isChecked && !drawerBox.isChecked) {
+                    toast("Tick at least one place first.")
+                }
+            } else if (!home.isChecked && !lock.isChecked && !drawerBox.isChecked) {
+                toast("Tick at least one place first.")
+            } else {
+                applyDynamicTo(home.isChecked, lock.isChecked, drawerBox.isChecked)
+            }
+        })
+        dlg = NovaUi.dialog(this, "Weather wallpaper", column)
+    }
+
     private fun applyAnimatedNow() {
         val graph = (application as SupernovaApp).graph
         lifecycleScope.launch { graph.preferences.set(Pref.animatedWallpaper, true) }
@@ -274,16 +308,18 @@ class AiImageActivity : AppCompatActivity() {
         toast(if (ok) "Animated weather wallpaper on." else "Could not start the animated wallpaper.")
     }
 
-    private fun applyDynamicNow() {
+    private fun applyDynamicTo(home: Boolean, lock: Boolean, drawer: Boolean) {
         toast("Reading the weather and time...")
         lifecycleScope.launch(Dispatchers.IO) {
-            val result = DynamicWallpaper.applyForNow(this@AiImageActivity)
+            val result = DynamicWallpaper.applyForNow(this@AiImageActivity, home = home, lock = lock, drawer = drawer)
             withContext(Dispatchers.Main) {
                 toast(result.getOrElse { "Could not apply: ${it.message ?: ""}" })
                 FeatureStore.setDynamicLastDay(this@AiImageActivity, GeoWeather.todayKey())
             }
         }
     }
+
+    private fun applyDynamicNow() = applyDynamicTo(home = true, lock = false, drawer = false)
 
     private fun refreshOptions() {
         if (!::optionsColumn.isInitialized) return

@@ -121,6 +121,10 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).edit().putStringSet("search_hidden_providers", providers).apply()
 
     fun rawFlag(context: Context, key: String): Boolean = prefs(context).getBoolean(key, false)
+    fun rawString(context: Context, key: String, fallback: String = ""): String =
+        prefs(context).getString(key, fallback) ?: fallback
+    fun setRawString(context: Context, key: String, value: String) =
+        prefs(context).edit().putString(key, value).apply()
     fun setRawFlag(context: Context, key: String, value: Boolean) =
         prefs(context).edit().putBoolean(key, value).apply()
 
@@ -219,6 +223,11 @@ If you change this file, tell the user. It's your soul, and they should know."""
     // only the Files screen inside Safe Mode lists.
     fun safeFilesDir(context: Context): java.io.File =
         java.io.File(context.filesDir, "safe_files").apply { mkdirs() }
+
+    // The day the Zmanim widget shows: 0 is today, ± for another day.
+    fun zmanimDayOffset(context: Context): Int = prefs(context).getInt("zmanim_day_offset", 0)
+    fun setZmanimDayOffset(context: Context, offset: Int) =
+        prefs(context).edit().putInt("zmanim_day_offset", offset.coerceIn(-30, 30)).apply()
 
     fun setSafeCode(context: Context, code: String) = setCode(context, "safe", code)
 

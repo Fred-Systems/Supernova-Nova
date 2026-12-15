@@ -50,7 +50,14 @@ class AiActivity : AppCompatActivity() {
     private var chatId: String = FeatureStore.MAIN_ID
     private var tempChat: FeatureStore.Chat? = null
     private var tempPersonalized: Boolean = false
-    private var agentMode: Boolean = false
+    // Auto decides per message: a task goes to the agent, anything else to
+    // the chat. Chat and Agent force one.
+    private enum class InputMode { AUTO, CHAT, AGENT }
+    private var inputMode: InputMode = InputMode.AUTO
+    private val agentMode: Boolean get() = inputMode == InputMode.AGENT
+    private lateinit var agentToggleView: TextView
+    private lateinit var dotsView: TextView
+    private var dotsAnimator: android.animation.ObjectAnimator? = null
     private var agentJob: Job? = null
     private var resumed: Boolean = false
 
@@ -66,7 +73,6 @@ class AiActivity : AppCompatActivity() {
     private lateinit var confirmLabelView: TextView
     private lateinit var liveStatus: TextView
     private lateinit var liveImage: ImageView
-    private lateinit var agentToggle: TextView
 
     private val recorder = ScreenRecorder()
     // Registered in onCreate (not a field initializer) so the registry is
@@ -199,8 +205,10 @@ class AiActivity : AppCompatActivity() {
         actions.addView(NovaUi.chip(this, "Rename", R.drawable.ic_menu_edit) { safeAction("Rename") { showNameSetup(editing = true) } })
         root.addView(scrollActions)
 
-        agentToggle = TextView(this).apply {
-            text = "Mode: Chat  (tap to switch to Agent)"
+        inputMode = runCatching {
+            InputMode.valueOf(FeatureStore.rawString(this, "ai_input_mode", "AUTO"))
+        }.getOrDefault(InputMode.AUTO)
+        agentToggleView = TextView(this).apply {
             textSize = 13f
             gravity = android.view.Gravity.CENTER
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -208,14 +216,17 @@ class AiActivity : AppCompatActivity() {
             background = getDrawable(R.drawable.bg_nova_chip)
             setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8))
             setOnClickListener {
-                agentMode = !agentMode
-                text = if (agentMode) "Mode: Agent  (tap to switch to Chat)" else "Mode: Chat  (tap to switch to Agent)"
-                modeLabel.text = if (agentMode)
-                    "The agent will work on the phone live. Watch the screen panel, stop anytime, minimize to keep watching."
-                else "Ask anything. Try \"remember ...\" or \"what do you remember\"."
+                inputMode = when (inputMode) {
+                    InputMode.AUTO -> InputMode.CHAT
+                    InputMode.CHAT -> InputMode.AGENT
+                    InputMode.AGENT -> InputMode.AUTO
+                }
+                FeatureStore.setRawString(this@AiActivity, "ai_input_mode", inputMode.name)
+                refreshMode()
             }
         }
-        root.addView(agentToggle)
+        root.addView(agentToggleView)
+        refreshMode()
 
         // Live agent panel
         livePanel = LinearLayout(this).apply {
@@ -251,9 +262,14 @@ class AiActivity : AppCompatActivity() {
         liveRow.addView(NovaUi.smallButton(this, "Send") {
             val text = instructionInput.text.toString().trim()
             if (text.isNotBlank()) {
-                AgentControl.nextInstruction = text
                 instructionInput.text = null
-                toast("Instruction queued for the agent.")
+                // Only a running agent has a queue: otherwise it starts now.
+                if (agentJob?.isActive == true) {
+                    AgentControl.nextInstruction = text
+                    toast("Instruction queued for the agent.")
+                } else {
+                    runAgent(text)
+                }
             }
         })
         confirmRow = LinearLayout(this).apply {
@@ -274,7 +290,15 @@ class AiActivity : AppCompatActivity() {
         confirmRow.addView(NovaUi.smallButton(this, "Don't allow") {
             AgentControl.pendingConfirm?.complete(false)
         })
-        livePanel.addView(liveStatus); livePanel.addView(confirmRow); livePanel.addView(liveImage); livePanel.addView(liveRow)
+        dotsView = TextView(this).apply {
+            text = "● ● ●"
+            textSize = 12f
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            visibility = View.GONE
+            setPadding(0, 0, 0, NovaUi.dp(this@AiActivity, 4))
+        }
+        livePanel.addView(liveStatus); livePanel.addView(dotsView)
+        livePanel.addView(confirmRow); livePanel.addView(liveImage); livePanel.addView(liveRow)
         root.addView(livePanel)
 
         // Temporary chat strip
@@ -417,11 +441,52 @@ class AiActivity : AppCompatActivity() {
 
     // -- Sending --------------------------------------------------------------
 
+    private fun refreshMode() {
+        if (!::agentToggleView.isInitialized) return
+        agentToggleView.text = when (inputMode) {
+            InputMode.AUTO -> "Mode: Auto  (tap for Chat)"
+            InputMode.CHAT -> "Mode: Chat  (tap for Agent)"
+            InputMode.AGENT -> "Mode: Agent  (tap for Auto)"
+        }
+        if (::modeLabel.isInitialized) {
+            modeLabel.text = when (inputMode) {
+                InputMode.AUTO ->
+                    "Auto: I answer questions, and do tasks on the phone by myself. Try \"open the clock\"."
+                InputMode.AGENT ->
+                    "The agent will work on the phone live. Watch the screen panel, stop anytime, minimize to keep watching."
+                InputMode.CHAT -> "Ask anything. Try \"remember ...\" or \"what do you remember\"."
+            }
+        }
+        if (::input.isInitialized) {
+            input.hint = when (inputMode) {
+                InputMode.AGENT -> "Tell the agent what to do..."
+                else -> "Message ${FeatureStore.aiName(this).ifBlank { "Nova" }}..."
+            }
+        }
+    }
+
+    // A message that asks for something to be done on the phone (Auto mode
+    // sends these to the agent).
+    private fun looksLikeTask(text: String): Boolean {
+        val words = text.trim().lowercase().split(Regex("\\s+")).take(3)
+        val starters = setOf(
+            "open", "launch", "start", "set", "turn", "enable", "disable", "call", "text", "send",
+            "message", "search", "find", "play", "install", "uninstall", "lock", "unlock", "hide",
+            "show", "add", "remove", "delete", "create", "schedule", "remind", "take", "screenshot",
+            "record", "go", "navigate", "order", "book", "check", "change", "move", "rename",
+            "toggle", "switch", "put", "make", "do", "close", "stop", "restart", "reboot"
+        )
+        return words.firstOrNull() in starters
+    }
+
     private fun sendText(raw: String) {
         val text = raw.trim()
         if (text.isEmpty()) return
         input.text = null
-        if (agentMode) { runAgent(text); return }
+        val mode = if (inputMode == InputMode.AUTO) {
+            if (looksLikeTask(text)) InputMode.AGENT else InputMode.CHAT
+        } else inputMode
+        if (mode == InputMode.AGENT) { runAgent(text); return }
         val temp = tempChat
         if (temp != null) {
             val updated = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("user", text))
@@ -448,9 +513,26 @@ class AiActivity : AppCompatActivity() {
         if (local.lastOrNull()?.text != text) refreshMessages() else refreshMessages()
     }
 
+    private fun setThinking(on: Boolean) {
+        if (!::dotsView.isInitialized) return
+        dotsAnimator?.cancel()
+        if (!on) {
+            dotsView.visibility = View.GONE
+            return
+        }
+        dotsView.visibility = View.VISIBLE
+        dotsAnimator = android.animation.ObjectAnimator.ofFloat(dotsView, "alpha", 1f, 0.2f).apply {
+            duration = 450
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            start()
+        }
+    }
+
     private fun runAgent(instruction: String) {
         livePanel.visibility = View.VISIBLE
         liveStatus.text = "Starting agent..."
+        setThinking(true)
         val temp = tempChat
         if (temp != null) {
             tempChat = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("user", instruction))
@@ -473,6 +555,7 @@ class AiActivity : AppCompatActivity() {
                     }
                 }
             }
+            runOnUiThread { setThinking(false) }
             if (result.isFailure) {
                 runOnUiThread { appendAssistant("The agent could not finish: ${result.exceptionOrNull()?.message ?: ""}") }
             }

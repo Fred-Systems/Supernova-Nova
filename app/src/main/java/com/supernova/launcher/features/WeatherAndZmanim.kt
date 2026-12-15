@@ -59,16 +59,22 @@ object GeoWeather {
         val condition: Condition,
         val label: String,
         val latLon: LatLon,
-        val humidity: Int = 0
+        val humidity: Int = 0,
+        val feelsC: Double = tempC,
+        val windKmh: Double = 0.0
     ) {
         val tempF: Double get() = tempC * 9.0 / 5.0 + 32.0
     }
 
     suspend fun weather(context: Context): Result<Weather> = withContext(Dispatchers.IO) {
         runCatching {
-            val loc = lastLocation(context) ?: throw IllegalStateException("Location permission or a location fix is missing")
+            // The last fix the launcher kept stands in when the phone has no
+            // fresh one: the widgets keep working between fixes.
+            val loc = lastLocation(context) ?: FeatureStore.cachedLocation(context)
+                ?: throw IllegalStateException("Location permission or a location fix is missing")
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}" +
-                "&current=temperature_2m,weather_code,is_day,relative_humidity_2m&timezone=auto"
+                "&current=temperature_2m,weather_code,is_day,relative_humidity_2m," +
+                "apparent_temperature,wind_speed_10m&timezone=auto"
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 15_000; conn.readTimeout = 20_000
             try {
@@ -79,7 +85,9 @@ object GeoWeather {
                 val (condition, label) = describe(code, isDay)
                 Weather(
                     current.optDouble("temperature_2m"), code, isDay, condition, label, loc,
-                    humidity = current.optInt("relative_humidity_2m")
+                    humidity = current.optInt("relative_humidity_2m"),
+                    feelsC = current.optDouble("apparent_temperature", current.optDouble("temperature_2m")),
+                    windKmh = current.optDouble("wind_speed_10m")
                 )
             } finally { conn.disconnect() }
         }
@@ -90,7 +98,8 @@ object GeoWeather {
     // The next hours from Open-Meteo (free, no key): label HH:00 local.
     suspend fun hourly(context: Context): Result<List<HourPoint>> = withContext(Dispatchers.IO) {
         runCatching {
-            val loc = lastLocation(context) ?: throw IllegalStateException("No location")
+            val loc = lastLocation(context) ?: FeatureStore.cachedLocation(context)
+                ?: throw IllegalStateException("No location")
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}" +
                 "&hourly=temperature_2m,weather_code&forecast_days=2&timezone=auto"
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -249,21 +258,38 @@ object GeoWeather {
 // drawn fresh each time so a daily rotation always looks new.
 object DynamicWallpaper {
 
-    suspend fun applyForNow(context: Context, alsoLock: Boolean = false): Result<String> =
-        withContext(Dispatchers.IO) {
-            val weather = GeoWeather.weather(context).getOrNull()
-            apply(context, weather?.condition ?: GeoWeather.Condition.UNKNOWN, weather?.isDay ?: isDaytime(), alsoLock)
-        }
+    suspend fun applyForNow(
+        context: Context,
+        home: Boolean = true,
+        lock: Boolean = false,
+        drawer: Boolean = false
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val weather = GeoWeather.weather(context).getOrNull()
+        apply(
+            context, weather?.condition ?: GeoWeather.Condition.UNKNOWN,
+            weather?.isDay ?: isDaytime(), home, lock, drawer
+        )
+    }
 
     fun isDaytime(): Boolean = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 6..18
 
-    fun apply(context: Context, condition: GeoWeather.Condition, isDay: Boolean, alsoLock: Boolean): Result<String> {
+    fun apply(
+        context: Context,
+        condition: GeoWeather.Condition,
+        isDay: Boolean,
+        home: Boolean = true,
+        lock: Boolean = false,
+        drawer: Boolean = false
+    ): Result<String> {
         val (top, bottom, label) = palette(condition, isDay)
         val bitmap = render(condition, isDay, top, bottom)
         return runCatching {
             val manager = WallpaperManager.getInstance(context)
-            manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
-            if (alsoLock) manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+            var flags = 0
+            if (home) flags = flags or WallpaperManager.FLAG_SYSTEM
+            if (lock) flags = flags or WallpaperManager.FLAG_LOCK
+            if (flags != 0) manager.setBitmap(bitmap, null, true, flags)
+            if (drawer) FeatureStore.setDrawerWallpaper(context, bitmap)
             val dir = FeatureStore.wallpaperOptionsDir(context)
             val file = File(dir, "dynamic_${GeoWeather.todayKey()}_${condition.name}.jpg")
             FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }

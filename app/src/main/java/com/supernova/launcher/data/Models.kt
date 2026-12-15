@@ -269,6 +269,9 @@ data class LauncherPrefs(
     // default, so categories read like the settings rows.
     val drawerTabContent: DrawerTabContent = DrawerTabContent.ICON,
     val drawerTabAlign: DrawerTabAlign = DrawerTabAlign.START,
+    // Tabs share the bar evenly and fill it (left-aligned). Off keeps their
+    // own size with the same gap between them.
+    val drawerTabAutoSpace: Boolean = true,
     // Isolate tabs: a sideways swipe on the list stays on the tab.
     val drawerTabsNoSwipe: Boolean = false,
     val drawerTabsLoop: Boolean = false,

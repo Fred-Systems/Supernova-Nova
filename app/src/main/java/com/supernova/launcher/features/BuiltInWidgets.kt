@@ -140,14 +140,24 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == REFRESH_ACTION) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, ZmanimWidgetProvider::class.java))
-            onUpdate(context, manager, ids)
+        when (intent.action) {
+            REFRESH_ACTION -> Unit
+            DAY_PREV -> FeatureStore.setZmanimDayOffset(
+                context, FeatureStore.zmanimDayOffset(context) - 1
+            )
+            DAY_NEXT -> FeatureStore.setZmanimDayOffset(
+                context, FeatureStore.zmanimDayOffset(context) + 1
+            )
+            else -> return
         }
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, ZmanimWidgetProvider::class.java))
+        onUpdate(context, manager, ids)
     }
 
     companion object {
+        private const val DAY_PREV = "com.supernova.launcher.features.ZMAN_DAY_PREV"
+        private const val DAY_NEXT = "com.supernova.launcher.features.ZMAN_DAY_NEXT"
         private val ROW_IDS = intArrayOf(
             R.id.zman_row_0, R.id.zman_row_1, R.id.zman_row_2, R.id.zman_row_3,
             R.id.zman_row_4, R.id.zman_row_5, R.id.zman_row_6, R.id.zman_row_7,
@@ -168,12 +178,31 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_zmanim)
             val loc = GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
             if (loc != null) FeatureStore.saveLastLocation(context, loc.lat, loc.lon)
-            val zmanim = loc?.let { GeoWeather.zmanim(it.lat, it.lon) }
+            // The day shown: today by default, with < and > for another one.
+            val offset = FeatureStore.zmanimDayOffset(context)
+            val day = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, offset) }.time
+            val zmanim = loc?.let { GeoWeather.zmanim(it.lat, it.lon, day) }
+            val dateFormat = SimpleDateFormat(if (offset == 0) "'Today' · EEE d MMM" else "EEE d MMM", Locale.getDefault())
+            views.setTextViewText(R.id.widget_zmanim_date, dateFormat.format(day))
+            val prev = Intent(context, ZmanimWidgetProvider::class.java).setAction(DAY_PREV)
+            val next = Intent(context, ZmanimWidgetProvider::class.java).setAction(DAY_NEXT)
+            views.setOnClickPendingIntent(
+                R.id.widget_zmanim_prev,
+                PendingIntent.getBroadcast(context, 8101, prev,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+            views.setOnClickPendingIntent(
+                R.id.widget_zmanim_next,
+                PendingIntent.getBroadcast(context, 8102, next,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
             val now = Date()
             val all = zmanim?.all().orEmpty()
             var nextIndex = -1
-            all.forEachIndexed { index, (_, pair) ->
-                if (nextIndex < 0 && pair.second.after(now)) nextIndex = index
+            if (offset == 0) {
+                all.forEachIndexed { index, (_, pair) ->
+                    if (nextIndex < 0 && pair.second.after(now)) nextIndex = index
+                }
             }
             all.forEachIndexed { index, (_, pair) ->
                 val isNext = index == nextIndex
@@ -234,6 +263,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                             if (WeatherUnits.fahrenheit(context)) "--°F" else "--°C"
                         )
                         views.setTextViewText(R.id.widget_weather_body, "Allow Location for weather")
+                        views.setTextViewText(R.id.widget_weather_extra, "")
                     } else {
                         views.setInt(
                             R.id.widget_weather_root, "setBackgroundResource",
@@ -244,10 +274,23 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                             R.id.widget_weather_temp,
                             WeatherUnits.temp(context, weather.tempC)
                         )
+                        views.setTextViewText(R.id.widget_weather_body, weather.label)
                         views.setTextViewText(
-                            R.id.widget_weather_body,
-                            if (weather.humidity > 0) "${weather.label} · ${weather.humidity}% humidity"
-                            else weather.label
+                            R.id.widget_weather_extra,
+                            buildString {
+                                if (weather.humidity > 0) append("Humidity ").append(weather.humidity).append("%")
+                                if (weather.feelsC != weather.tempC) {
+                                    if (isNotEmpty()) append("  ·  ")
+                                    append("Feels ").append(WeatherUnits.temp(context, weather.feelsC))
+                                }
+                                if (weather.windKmh > 0) {
+                                    if (isNotEmpty()) append("  ·  ")
+                                    val wind = if (WeatherUnits.fahrenheit(context)) {
+                                        "${(weather.windKmh * 0.621371).toInt()} mph"
+                                    } else "${weather.windKmh.toInt()} km/h"
+                                    append("Wind ").append(wind)
+                                }
+                            }
                         )
                         hourly.take(6).forEach { hour ->
                             val cell = RemoteViews(context.packageName, R.layout.widget_weather_hour)

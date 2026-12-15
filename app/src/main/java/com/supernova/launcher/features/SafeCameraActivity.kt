@@ -54,9 +54,14 @@ class SafeCameraActivity : AppCompatActivity() {
     private var flashOn = false
     private var previewRequest: CaptureRequest.Builder? = null
     private var captureAction: ((Image) -> Unit)? = null
+    private var videoFile: File? = null
     // One open at a time: the surface callback, onResume and the permission
     // answer can all ask, and a second open while the first runs failed.
     private var opening = false
+    // Pinch zoom, kept as a crop region on the sensor.
+    private var zoom = 1f
+    private var maxZoom = 1f
+    private var activeArray: android.graphics.Rect? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +82,20 @@ class SafeCameraActivity : AppCompatActivity() {
             }
         }
         root.addView(preview)
+        val scaleDetector = android.view.ScaleGestureDetector(
+            this, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                    zoom = (zoom * detector.scaleFactor).coerceIn(1f, maxZoom)
+                    applyZoom()
+                    return true
+                }
+            }
+        )
+        preview.setOnTouchListener { view, event ->
+            scaleDetector.onTouchEvent(event)
+            if (event.actionMasked == android.view.MotionEvent.ACTION_UP) view.performClick()
+            true
+        }
         val title = android.widget.TextView(this).apply {
             text = "Camera"
             textSize = 20f
@@ -196,6 +215,9 @@ class SafeCameraActivity : AppCompatActivity() {
         val manager = getSystemService(CameraManager::class.java) ?: return
         opening = true
         val characteristics = manager.getCameraCharacteristics(id)
+        activeArray = characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+        maxZoom = characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f
+        zoom = zoom.coerceIn(1f, maxZoom)
         val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
         val jpegSize = bestSize(map, ImageFormat.JPEG) ?: Size(1920, 1080)
         // The TextureView is a SurfaceTexture output, so its sizes are the
@@ -264,6 +286,7 @@ class SafeCameraActivity : AppCompatActivity() {
         }
         previewRequest = builder
         applyFlashTo(builder)
+        applyCrop(builder)
         val imageReader = reader ?: return
         val surfaces = listOf(surface, imageReader.surface)
         camera.createCaptureSession(surfaces, object : CameraCaptureSession.StateCallback() {
@@ -275,6 +298,26 @@ class SafeCameraActivity : AppCompatActivity() {
                 toast("Camera session failed.")
             }
         }, handler())
+    }
+
+    // The crop region for the current zoom, on any request builder.
+    private fun applyCrop(builder: CaptureRequest.Builder) {
+        val array = activeArray ?: return
+        if (zoom <= 1f) {
+            builder.set(CaptureRequest.SCALER_CROP_REGION, array)
+            return
+        }
+        val w = (array.width() / zoom).toInt().coerceAtLeast(1)
+        val h = (array.height() / zoom).toInt().coerceAtLeast(1)
+        val x = (array.width() - w) / 2
+        val y = (array.height() - h) / 2
+        builder.set(CaptureRequest.SCALER_CROP_REGION, android.graphics.Rect(x, y, x + w, y + h))
+    }
+
+    private fun applyZoom() {
+        val builder = previewRequest ?: return
+        applyCrop(builder)
+        runCatching { session?.setRepeatingRequest(builder.build(), null, handler()) }
     }
 
     private fun applyFlash() {
@@ -301,6 +344,7 @@ class SafeCameraActivity : AppCompatActivity() {
             addTarget(imageReader.surface)
             set(CaptureRequest.JPEG_ORIENTATION, 90)
             set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+            applyCrop(this)
         }
         runCatching {
             sess.capture(capture.build(), null, handler())
@@ -373,6 +417,7 @@ class SafeCameraActivity : AppCompatActivity() {
         val camera = device ?: run { toast("Camera not ready yet."); return }
         if (session == null) { toast("Camera not ready yet."); return }
         val file = File(safeDir(), "VID_${System.currentTimeMillis()}.mp4")
+        videoFile = file
         recorder = (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             MediaRecorder(this)
         } else {
@@ -425,6 +470,11 @@ class SafeCameraActivity : AppCompatActivity() {
         runCatching { recorder?.release() }
         recorder = null
         recording = false
+        // The clip is in the regular gallery too.
+        videoFile?.let { file ->
+            if (file.exists()) runCatching { NovaMedia.saveVideoToGallery(this, file) }
+        }
+        videoFile = null
         val camera = device ?: return
         val pc = preview.surfaceTexture ?: return
         pc.setDefaultBufferSize(1280, 720)
@@ -456,6 +506,11 @@ class SafeCameraActivity : AppCompatActivity() {
         val cleaned = cleanUp(bitmap)
         val file = File(safeDir(), "${prefix}_${System.currentTimeMillis()}.jpg")
         file.outputStream().use { cleaned.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        // Also in the regular gallery (Q+ needs no permission; older
+        // versions without storage permission just keep the private copy).
+        if (prefix == "IMG" || prefix == "PANO_PART") {
+            runCatching { NovaMedia.saveBitmapToGallery(this, cleaned, file.name) }
+        }
         if (cleaned !== bitmap) cleaned.recycle()
         bitmap.recycle()
         handler().post {

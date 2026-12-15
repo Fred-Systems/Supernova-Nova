@@ -7,4 +7,7 @@
     <files-path
         name="safe_files"
         path="safe_files/" />
+    <files-path
+        name="safe_camera"
+        path="safe_camera/" />
 </paths>

@@ -2,6 +2,7 @@ package com.supernova.launcher.features
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -127,6 +128,29 @@ class UpdatesActivity : AppCompatActivity() {
     }
 
     private fun installFile(file: File) {
+        // Android 8+ refuses the installer without "install unknown apps"
+        // for this app: ask for it instead of opening a screen that does
+        // nothing.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            NovaUi.confirm(
+                this, "Allow installs",
+                "Android needs your permission to install updates from Supernova. " +
+                    "Turn on \"Allow from this source\" on the next screen, then tap Install again.",
+                "Open the setting"
+            ) {
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                            .setData(android.net.Uri.parse("package:$packageName"))
+                    )
+                }.onFailure {
+                    toast("Open Settings > Apps > Supernova > Install unknown apps.")
+                }
+            }
+            return
+        }
         val uri = runCatching { FileProvider.getUriForFile(this, "$packageName.fileprovider", file) }
             .getOrElse {
                 toast("Could not open the installer for this file.")

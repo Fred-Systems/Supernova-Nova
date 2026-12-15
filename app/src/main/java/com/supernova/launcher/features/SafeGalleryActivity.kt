@@ -79,29 +79,44 @@ class SafeGalleryActivity : AppCompatActivity() {
     }
 
     private fun showFull(file: File) {
-        if (file.name.endsWith(".mp4", true)) {
-            Toast.makeText(this, "Video: ${file.name}", Toast.LENGTH_LONG).show()
-            return
-        }
-        val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return
-        val image = ImageView(this).apply {
-            setImageBitmap(bmp)
-            adjustViewBounds = true
-        }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             NovaUi.cardBackground(this@SafeGalleryActivity, this)
-            addView(image)
+        }
+        var player: android.widget.VideoView? = null
+        if (file.name.endsWith(".mp4", true)) {
+            val video = android.widget.VideoView(this)
+            player = video
+            column.addView(video, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 320)
+            ))
+            runCatching {
+                video.setVideoURI(
+                    androidx.core.content.FileProvider.getUriForFile(
+                        this, "$packageName.fileprovider", file
+                    )
+                )
+                video.setOnPreparedListener {
+                    it.setVolume(1f, 1f)
+                    video.start()
+                }
+            }
+        } else {
+            val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return
+            column.addView(ImageView(this).apply {
+                setImageBitmap(bmp)
+                adjustViewBounds = true
+            })
         }
         var dlg: android.app.Dialog? = null
-        val row = NovaUi.row(this@SafeGalleryActivity)
-        row.addView(NovaUi.smallButton(this@SafeGalleryActivity, "Delete") {
-            file.delete()
-            bmp.recycle()
-            dlg?.dismiss()
-            recreate()
+        val row = NovaUi.row(this)
+        row.addView(NovaUi.smallButton(this, "Delete") {
+            if (file.delete()) {
+                dlg?.dismiss()
+                recreate()
+            }
         })
         column.addView(row)
-        dlg = NovaUi.dialog(this@SafeGalleryActivity, file.name, column)
+        dlg = NovaUi.dialog(this, file.name, column, onClose = { player?.stopPlayback() })
     }
 }
