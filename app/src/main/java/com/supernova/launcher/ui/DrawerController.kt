@@ -89,7 +89,8 @@ class DrawerController(
     private val tabReorder = TabReorder(
         binding.drawerTabs,
         indicatorColor = { tabIndicatorColor },
-        animationMs = { Animations.duration(viewModel.state.value.prefs, it) }
+        animationMs = { Animations.duration(viewModel.state.value.prefs, it) },
+        onSlide = { tab -> if (!tab.isSelected && !rebuildingTabs) tab.select() }
     ) { names ->
         viewModel.setGroupOrder(com.supernova.launcher.data.DrawerGroupType.TAB, names)
     }
@@ -2761,22 +2762,7 @@ class DrawerController(
             prefs.drawerTabAlign == DrawerTabAlign.START -> TabLayout.GRAVITY_START
             else -> TabLayout.GRAVITY_CENTER
         }
-        // Sliding a finger along the bar switches tabs as it passes them.
-        tabs.setOnTouchListener { _, event ->
-            if (event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
-                val rect = android.graphics.Rect()
-                for (i in 0 until tabs.tabCount) {
-                    val tab = tabs.getTabAt(i) ?: continue
-                    if (tab.view.getGlobalVisibleRect(rect) &&
-                        rect.contains(event.rawX.toInt(), event.rawY.toInt())
-                    ) {
-                        if (!tab.isSelected) tab.select()
-                        break
-                    }
-                }
-            }
-            false
-        }
+
         // The paused Work tab's card and the pause button, on the drawer's colours.
         binding.drawerWorkPausedTitle.setTextColor(resolvedForBar.text)
         binding.drawerWorkPausedBody.setTextColor(withAlpha(resolvedForBar.text, TAB_TEXT_ALPHA))

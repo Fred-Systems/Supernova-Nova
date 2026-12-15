@@ -220,7 +220,13 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
                 )
             }
             if (zmanim == null) {
-                views.setTextViewText(R.id.widget_zmanim_title, "Zmanim — tap to allow Location")
+                views.setTextViewText(
+                    R.id.widget_zmanim_title,
+                    if (GeoWeather.hasLocationPermission(context)) "Zmanim — tap to find your location"
+                    else "Zmanim — tap to allow Location"
+                )
+            } else {
+                views.setTextViewText(R.id.widget_zmanim_title, "Zmanim — tap a zman for an alarm")
             }
             all.forEachIndexed { index, (key, _) ->
                 val tap = Intent(context, ZmanTapReceiver::class.java)

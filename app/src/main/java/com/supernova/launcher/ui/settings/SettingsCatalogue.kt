@@ -2339,7 +2339,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.6" },
+                    subtitle = { "Supernova Nova v0.4.7" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

@@ -25,6 +25,8 @@ class TabReorder(
     private val indicatorColor: () -> Int,
     // A duration under the launcher's animation settings (Animations.duration).
     private val animationMs: (Long) -> Long,
+    // A finger slid across the bar: the tab under it switches, as a tap would.
+    private val onSlide: (TabLayout.Tab) -> Unit = {},
     // The group tabs' ids in their new order.
     private val onMoved: (List<String>) -> Unit
 ) {
@@ -89,6 +91,15 @@ class TabReorder(
         dragging = null
     }
 
+    private fun tabAt(rawX: Float, rawY: Float): TabLayout.Tab? {
+        val rect = android.graphics.Rect()
+        for (i in 0 until tabs.tabCount) {
+            val tab = tabs.getTabAt(i) ?: continue
+            if (tab.view.getGlobalVisibleRect(rect) && rect.contains(rawX.toInt(), rawY.toInt())) return tab
+        }
+        return null
+    }
+
     private fun groupTabs(): List<TabLayout.Tab> =
         (0 until tabs.tabCount).mapNotNull { tabs.getTabAt(it) }.filter { it.tag is DrawerGroup }
 
@@ -102,6 +113,8 @@ class TabReorder(
                 closeMenu = null
             }
             MotionEvent.ACTION_MOVE -> {
+                // Sliding along the bar switches tabs under the finger.
+                if (dragging == null && armedView == null) tabAt(ev.rawX, ev.rawY)?.let(onSlide)
                 if (dragging == null && armedView === view && abs(ev.rawX - downRawX) > slop) start(view)
                 if (dragging === view) move(ev.rawX)
             }

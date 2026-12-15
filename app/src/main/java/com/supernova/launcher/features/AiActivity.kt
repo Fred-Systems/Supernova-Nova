@@ -85,9 +85,13 @@ class AiActivity : AppCompatActivity() {
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
             if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-                val manager = getSystemService(MediaProjectionManager::class.java)
-                val projection = manager.getMediaProjection(result.resultCode, result.data!!)
-                val ok = projection != null && recorder.start(this, projection)
+                // A projection can only be used once, and the manager throws
+                // if the answer was already spent: a message, not a crash.
+                val ok = runCatching {
+                    val manager = getSystemService(MediaProjectionManager::class.java)
+                    val projection = manager.getMediaProjection(result.resultCode, result.data!!)
+                    projection != null && recorder.start(this, projection)
+                }.getOrDefault(false)
                 toast(if (ok) "Recording screen. Tap Record again to stop and save." else "Recording could not start.")
             } else {
                 toast("Screen recording cancelled.")
@@ -506,7 +510,10 @@ class AiActivity : AppCompatActivity() {
             return
         }
         AiEngine.sendChatMessage(this, chatId, text, useMemory = true, saveMemory = true) {
-            runOnUiThread { if (resumed) refreshMessages() }
+            runOnUiThread {
+                if (resumed) refreshMessages()
+                maybeNameChat(chatId)
+            }
         }
         // Show the user's bubble at once, then the stored reply lands via onDone.
         val local = (FeatureStore.chats(this).firstOrNull { it.id == chatId }?.messages.orEmpty())
@@ -702,6 +709,7 @@ class AiActivity : AppCompatActivity() {
 
     private fun showChats() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dlg: android.app.Dialog? = null
         val chats = FeatureStore.chats(this)
         val ordered = listOfNotNull(chats.firstOrNull { it.id == FeatureStore.MAIN_ID }) +
             chats.filter { it.id != FeatureStore.MAIN_ID }
@@ -709,14 +717,19 @@ class AiActivity : AppCompatActivity() {
             val row = NovaUi.row(this)
             row.addView(NovaUi.smallButton(this, chat.title.ifBlank { "Chat" }) {
                 tempChat = null; chatId = chat.id; refreshHeader(); refreshMessages()
-            }, )
+                dlg?.dismiss()
+            })
+            row.addView(NovaUi.smallButton(this, "Rename") { renameChat(chat.id) })
             if (chat.id == FeatureStore.MAIN_ID) {
                 row.addView(NovaUi.smallButton(this, "Clear") {
                     FeatureStore.clearChat(this, chat.id); refreshMessages(); toast("Main chat cleared.")
                 })
             } else {
                 row.addView(NovaUi.smallButton(this, "Delete") {
-                    FeatureStore.deleteChat(this, chat.id); toast("Side chat deleted.")
+                    FeatureStore.deleteChat(this, chat.id)
+                    if (chatId == chat.id) chatId = FeatureStore.MAIN_ID
+                    refreshHeader(); refreshMessages()
+                    dlg?.dismiss(); toast("Chat deleted.")
                 })
             }
             column.addView(row)
@@ -724,13 +737,59 @@ class AiActivity : AppCompatActivity() {
         column.addView(NovaUi.button(this, "New side chat") {
             val chat = FeatureStore.newSideChat(this)
             tempChat = null; chatId = chat.id; refreshHeader(); refreshMessages()
+            dlg?.dismiss()
             toast("Side chat started.")
         })
         column.addView(NovaUi.button(this, "Temporary chat (not saved)") {
             tempChat = FeatureStore.Chat("temp", "Temporary"); tempPersonalized = false
             refreshHeader(); refreshMessages()
+            dlg?.dismiss()
         })
-        dialog("Chats", column)
+        dlg = dialog("Chats", column)
+    }
+
+    private fun renameChat(id: String) {
+        val chat = FeatureStore.chats(this).firstOrNull { it.id == id } ?: return
+        val field = NovaUi.input(this, "Chat name")
+        field.setText(chat.title)
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(field)
+        var dlg: android.app.Dialog? = null
+        column.addView(NovaUi.button(this, "Save name") {
+            val name = field.text?.toString()?.trim().orEmpty()
+            if (name.isNotBlank()) {
+                FeatureStore.putChat(this, chat.copy(title = name))
+                dlg?.dismiss()
+                refreshHeader()
+                toast("Chat renamed.")
+            }
+        })
+        dlg = NovaUi.dialog(this, "Rename chat", column)
+    }
+
+    // A side chat with a few messages gets a name the assistant writes,
+    // instead of staying "Side chat". The user can rename it after.
+    private fun maybeNameChat(id: String) {
+        if (id == FeatureStore.MAIN_ID) return
+        val chat = FeatureStore.chats(this).firstOrNull { it.id == id } ?: return
+        if (chat.title.isNotBlank() && chat.title != "Side chat") return
+        if (chat.messages.size < 3) return
+        val firstUser = chat.messages.firstOrNull { it.role == "user" }?.text ?: return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val title = AiEngine.askOnce(
+                this@AiActivity,
+                "Give this conversation a short title of at most five words. " +
+                    "Reply with the title only, no quotes.\n\nUser: ${firstUser.take(400)}"
+            ).getOrNull()?.trim()?.lineSequence()?.firstOrNull()?.take(48)
+            if (title.isNullOrBlank()) return@launch
+            withContext(Dispatchers.Main) {
+                val current = FeatureStore.chats(this@AiActivity).firstOrNull { it.id == id } ?: return@withContext
+                if (current.title.isBlank() || current.title == "Side chat") {
+                    FeatureStore.putChat(this@AiActivity, current.copy(title = title))
+                    refreshHeader()
+                }
+            }
+        }
     }
 
     private fun showMemory() {
@@ -1036,12 +1095,14 @@ class ScreenRecorder {
             val file = File(context.cacheDir, "nova_recording_${System.currentTimeMillis()}.mp4")
             outputFile = file
             val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
-            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            val hasAudio = context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (hasAudio) rec.setAudioSource(MediaRecorder.AudioSource.MIC)
             rec.setVideoSource(MediaRecorder.VideoSource.SURFACE)
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             rec.setOutputFile(file.absolutePath)
             rec.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
-            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            if (hasAudio) rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             rec.setVideoSize(metrics.widthPixels, metrics.heightPixels)
             rec.setVideoFrameRate(30)
             rec.setVideoEncodingBitRate(8 * 1024 * 1024)

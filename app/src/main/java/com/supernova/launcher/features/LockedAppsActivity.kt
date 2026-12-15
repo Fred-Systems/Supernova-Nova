@@ -228,7 +228,9 @@ class LockedAppsActivity : AppCompatActivity() {
             grid.addView(NovaUi.body(this, "No locked apps match."))
             return
         }
-        val cellW = resources.displayMetrics.widthPixels / columns()
+        // The root's side padding is not part of the grid: without taking
+        // it off, the last column runs off the screen.
+        val cellW = (resources.displayMetrics.widthPixels - NovaUi.dp(this, 32)) / columns()
         val box = iconBoxPx(cellW)
         rows.forEach { row ->
             val cell = LinearLayout(this).apply {

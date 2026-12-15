@@ -41,10 +41,13 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                 val nextEvent = nextCalendarEvent(context)
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.widget_novahome)
+                    // The launcher's own 12/24-hour choice, not the system's.
+                    views.setTextViewText(R.id.widget_novahome_clock, WeatherUnits.clock(context, Date()))
                     views.setTextViewText(
                         R.id.widget_novahome_weather,
                         weather?.let { "${it.label} · ${WeatherUnits.temp(context, it.tempC)}" }
-                            ?: "Weather needs Location"
+                            ?: if (GeoWeather.hasLocationPermission(context)) "Weather: tap to find your location"
+                            else "Weather needs Location"
                     )
                     views.setTextViewText(
                         R.id.widget_novahome_zman,

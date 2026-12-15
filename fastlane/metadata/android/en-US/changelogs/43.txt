@@ -1,0 +1,6 @@
+- Weather and Zmanim widgets are back: the scrolling containers that broke them are gone (a home-screen widget only scrolls as a collection widget), and the clock widget now follows your 12/24-hour setting.
+- Zmanim and weather say "tap to find your location" when the permission is there but no fix yet; tapping asks the phone for one fix (20 seconds at most) and saves it.
+- Restricted area: the right column is no longer cut off (the grid counts the screen padding).
+- Chats: picking a chat now switches to it (the list closes), any chat can be renamed, and a side chat that has a few messages is named by the assistant.
+- Sliding a finger along the drawer tab bar switches tabs in every alignment, not only centered.
+- Screen recording: a projection answer already used, or a missing microphone permission, shows a message instead of crashing.

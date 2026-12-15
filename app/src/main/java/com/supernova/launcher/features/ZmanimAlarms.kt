@@ -150,19 +150,72 @@ class ZmanTapReceiver : BroadcastReceiver() {
 
 // Widget tap with no location yet: asks for it, then refreshes widgets.
 class LocationTrampolineActivity : androidx.appcompat.app.AppCompatActivity() {
+    private var listener: android.location.LocationListener? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (GeoWeather.hasLocationPermission(this)) {
+        if (!GeoWeather.hasLocationPermission(this)) {
+            requestPermissions(
+                arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                ),
+                77
+            )
+            return
+        }
+        requestFixOrFinish()
+    }
+
+    // A permission is not a place: with none known yet, ask the phone for
+    // one fix (20 seconds at most), keep it, then refresh the widgets.
+    private fun requestFixOrFinish() {
+        if (GeoWeather.lastLocation(this) != null) {
             finishWithRefresh()
             return
         }
-        requestPermissions(
-            arrayOf(
-                android.Manifest.permission.ACCESS_FINE_LOCATION,
-                android.Manifest.permission.ACCESS_COARSE_LOCATION
-            ),
-            77
-        )
+        val manager = getSystemService(android.location.LocationManager::class.java)
+        val provider = when {
+            manager == null -> null
+            manager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ->
+                android.location.LocationManager.GPS_PROVIDER
+            manager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER) ->
+                android.location.LocationManager.NETWORK_PROVIDER
+            else -> null
+        }
+        if (manager == null || provider == null) {
+            finishWithRefresh()
+            return
+        }
+        val message = android.widget.TextView(this).apply {
+            text = "Finding your location..."
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 16f
+            setBackgroundColor(0xCC000000.toInt())
+        }
+        setContentView(message)
+        val done = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun finishOnce() {
+            if (!done.compareAndSet(false, true)) return
+            listener?.let { runCatching { manager.removeUpdates(it) } }
+            listener = null
+            finishWithRefresh()
+        }
+        listener = object : android.location.LocationListener {
+            override fun onLocationChanged(location: android.location.Location) {
+                FeatureStore.saveLastLocation(this@LocationTrampolineActivity, location.latitude, location.longitude)
+                finishOnce()
+            }
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+        }
+        runCatching {
+            manager.requestLocationUpdates(provider, 0L, 0f, listener!!, mainLooper)
+        }.onFailure { finishWithRefresh(); return }
+        android.os.Handler(mainLooper).postDelayed({ finishOnce() }, 20_000)
     }
 
     override fun onRequestPermissionsResult(
