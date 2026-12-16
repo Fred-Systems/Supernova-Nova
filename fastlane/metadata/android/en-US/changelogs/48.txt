@@ -1,0 +1,7 @@
+- Widgets redraw after an app update or a reboot instead of staying blank, and list widgets reload their rows, so the next zman lights up again.
+- No feed in Safe Mode unless it is ticked in setup (an open one closes on return), the feed closes with the swipe's own direction (up or left), and a swipe down from the very top stays the status bar's.
+- Quick tiles: tile taps run through a receiver that falls back when a panel is missing (Bluetooth now works on phones without the Bluetooth panel), with many more tiles: flashlight, NFC, Nova AI, Safe Mode, Usage statistics, Camera, Notes, Alarm and clock.
+- AI wallpapers use the model you picked, also on the free image service.
+- The clock widget shows the English date too.
+- Usage statistics can pin a shortcut to the home screen and is offered as a shortcut in the widget list under Supernova.
+- The notification widget refreshes when its background is tapped.

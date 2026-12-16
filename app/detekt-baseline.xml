@@ -10,10 +10,10 @@
     <ID>ComplexCondition:AppMatcher.kt$AppMatcher$s + max &lt; l.length &amp;&amp; qi + max &lt; q.length &amp;&amp; l[s + max] == q[qi + max] &amp;&amp; (max == 0 || !isSeparator(l[s + max]))</ID>
     <ID>ComplexCondition:DragGridView.kt$DragGridView$slideTo.left != left || slideTo.top != top || slideTo.right != right || slideTo.bottom != bottom</ID>
     <ID>ComplexCondition:DrawerController.kt$DrawerController$pagerAdapter.infinite &amp;&amp; pages.size &gt; 1 &amp;&amp; (wasEmpty || pager.currentItem == 0)</ID>
-    <ID>ComplexCondition:FeedController.kt$FeedController$closeTracking &amp;&amp; (swipeUp || (swipeLeft &amp;&amp; openedFromTop))</ID>
     <ID>ComplexCondition:HomeGestureDetector.kt$HomeGestureDetector$twoFingerTracking &amp;&amp; event.pointerCount == 2 &amp;&amp; !rotateHandled &amp;&amp; !pinchHandled</ID>
     <ID>ComplexCondition:HomeGestureDetector.kt$HomeGestureDetector$twoFingerTracking &amp;&amp; event.pointerCount &gt;= 2 &amp;&amp; !scaleDetector.isInProgress &amp;&amp; !rotateHandled &amp;&amp; !pinchHandled</ID>
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$(::drawer.isInitialized &amp;&amp; drawer.isVisible &amp;&amp; !drawer.isClosing) || (::search.isInitialized &amp;&amp; search.isOpen) || // Edit mode: sheet drags and chip taps must not read as gestures. (::editMode.isInitialized &amp;&amp; editMode.isOpen) || // Desktop previews: its thumbnails take their own taps and // drags; a swipe there pulled the shade or opened the drawer // behind them, and a double tap ran the double-tap action. desktopPreviews.isShowing</ID>
+    <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$::feed.isInitialized &amp;&amp; feed.isOpen &amp;&amp; com.supernova.launcher.features.FeatureStore.safeLocked(this) &amp;&amp; !com.supernova.launcher.features.FeatureStore.safeFeedEnabled(this)</ID>
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$onHome &amp;&amp; reachedHome &amp;&amp; !closed &amp;&amp; !drag.isActive</ID>
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$prefs.iconSwipeIndicator &amp;&amp; (item.swipeAction != null || item.swipeActionDown != null || item.swipeToOpen)</ID>
     <ID>ComplexCondition:LauncherViewModel.kt$LauncherViewModel$ready.prefs.smartFolders &amp;&amp; (groups.none { it.smart } || converting || !alreadyMigrated)</ID>
@@ -64,6 +64,7 @@
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun dispatchTouchEvent(ev: MotionEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun handleDropToDock(payload: DragPayload, rank: Int, merge: Boolean): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean</ID>
+    <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun onResume()</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun viewForItem(item: LauncherItem): View</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun applyDockChrome(prefs: LauncherPrefs)</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun feedPullAllowed(x: Float, y: Float): Boolean</ID>
@@ -151,6 +152,7 @@
     <ID>LongMethod:LauncherAgent.kt$LauncherAgent$suspend fun execute(context: Context, action: String, arg: String, plan: JSONObject): String</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
+    <ID>LongMethod:NovaHomeWidget.kt$NovaHomeWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>LongMethod:SafeCameraActivity.kt$SafeCameraActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SafeModeActivity.kt$SafeModeActivity$private fun render()</ID>
     <ID>LongMethod:SearchController.kt$SearchController$private fun adapterCallbacks(surface: Surface)</ID>
@@ -160,6 +162,7 @@
     <ID>LongMethod:SupernovaNotificationListener.kt$SupernovaNotificationListener$private fun refresh()</ID>
     <ID>LongMethod:UsageStatsActivity.kt$UsageStatsActivity$private suspend fun loadBody()</ID>
     <ID>LongMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun whenambient(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
+    <ID>LongMethod:WidgetPickerGroups.kt$WidgetPickerGroups$fun launcherGroup( context: Context, icons: WidgetPickerIcons, cellWidthPx: Int = 320, cellHeightPx: Int = 320, cols: Int = 4, rows: Int = 6, // The Safe and AI corner buttons are on (they can be added back here). cornerButtons: Boolean = false ): WidgetPickerGroup</ID>
     <ID>LongMethod:WidgetPickerSheet.kt$WidgetPickerSheet$fun show( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>LongMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>LongMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
@@ -661,6 +664,7 @@
     <ID>MagicNumber:NotesActivity.kt$NotesActivity$16f</ID>
     <ID>MagicNumber:NotificationWidget.kt$NotificationWidgetProvider$9401</ID>
     <ID>MagicNumber:NotificationWidget.kt$NotificationWidgetProvider$9402</ID>
+    <ID>MagicNumber:NotificationWidget.kt$NotificationWidgetProvider$9403</ID>
     <ID>MagicNumber:NotificationWidget.kt$NotificationWidgetService.Factory$48</ID>
     <ID>MagicNumber:NovaHomeWidget.kt$NovaHomeWidgetProvider$991</ID>
     <ID>MagicNumber:NovaUi.kt$NovaAvatarView$0.02f</ID>
@@ -1367,6 +1371,7 @@
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (cellWidth, cellHeight) = estimatedCellSizePx(prefs.gridCols, prefs.gridRows, prefs.desktopPaddingH, prefs.desktopPaddingV)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (spanX, spanY) = WidgetSizing.defaultSpans(this, info, cellWidth, cellHeight, prefs.gridCols, prefs.gridRows)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val options = WidgetSizing.initialBindOptions(spanX, spanY, cellWidth, cellHeight, resources.displayMetrics.density)</ID>
+    <ID>MaxLineLength:QuickTiles.kt$QuickTiles$android.widget.Toast.makeText(context, "No flashlight on this phone.", android.widget.Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$"Pick the switches the widget shows, and put them in order. You can change them any time with Edit tiles on the widget or from its settings."</ID>
     <ID>MaxLineLength:SafeCameraActivity.kt$SafeCameraActivity$)</ID>
     <ID>MaxLineLength:SafeCameraActivity.kt$SafeCameraActivity$val resized = bitmaps.map { if (it.height == height) it else Bitmap.createScaledBitmap(it, (it.width * height / it.height), height, true) }</ID>
@@ -1401,6 +1406,7 @@
     <ID>MaxLineLength:TaskScheduler.kt$TaskReceiver$val answer = AiEngine.askOnce(app, task.prompt).getOrElse { it.message ?: "The scheduled task failed." }</ID>
     <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")</ID>
     <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection</ID>
+    <ID>MaxLineLength:UsageStatsActivity.kt$UsageStatsActivity$.</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$if (isDay) Triple(0xFF54677D.toInt(), 0xFFA7B8C6.toInt(), "Cloudy") else Triple(0xFF141C26.toInt(), 0xFF33414F.toInt(), "Cloudy night")</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$private</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$Condition</ID>
@@ -1477,7 +1483,7 @@
     <ID>ReturnCount:FeatureStore.kt$FeatureStore$private fun checkCode(context: Context, prefix: String, code: String): Boolean</ID>
     <ID>ReturnCount:FeedCardRoutes.kt$FeedCardRoutes$private fun iconForCardTarget(target: String): Drawable?</ID>
     <ID>ReturnCount:FeedCardRoutes.kt$FeedCardRoutes$private fun labelForCardTarget(target: String): String?</ID>
-    <ID>ReturnCount:FeedController.kt$FeedController$fun close()</ID>
+    <ID>ReturnCount:FeedController.kt$FeedController$fun close(towardsTop: Boolean = openedFromTop)</ID>
     <ID>ReturnCount:FeedController.kt$FeedController$fun onTouch(ev: MotionEvent): TouchResult</ID>
     <ID>ReturnCount:GalleryIconCodec.kt$GalleryIconCodec$fun encode(context: Context, uri: Uri): String?</ID>
     <ID>ReturnCount:GalleryIconCodec.kt$GalleryIconCodec$fun encode(drawable: android.graphics.drawable.Drawable): String?</ID>
@@ -1624,7 +1630,6 @@
     <ID>TooManyFunctions:WorkspacePagerAdapter.kt$WorkspacePagerAdapter : Adapter</ID>
     <ID>UnusedParameter:LauncherViewModel.kt$LauncherViewModel$freshInstall: Boolean = false</ID>
     <ID>UnusedParameter:NovaUi.kt$NovaUi$context: Context</ID>
-    <ID>UnusedParameter:QuickTiles.kt$QuickTiles$context: Context</ID>
     <ID>UnusedPrivateProperty:LauncherActivity.kt$LauncherActivity.Companion$// The dim behind a dialog that previews on the home screen. private const val PREVIEW_DIALOG_DIM = 0.15f</ID>
     <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address first")</ID>
     <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address in provider settings")</ID>

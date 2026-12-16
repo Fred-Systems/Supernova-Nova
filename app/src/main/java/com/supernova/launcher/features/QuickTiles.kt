@@ -3,57 +3,175 @@ package com.supernova.launcher.features
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.RemoteViews
 import com.supernova.launcher.R
 
-// One switch of the Quick tiles widget: what it says, its icon, and the
-// screen (or panel) it opens.
+// One switch of the Quick tiles widget: what it says, its icon and what it
+// opens when tapped.
 data class QuickTile(
     val id: String,
     val label: String,
     val icon: Int,
-    val action: String
+    val open: (Context) -> Unit
 )
 
 // The tiles the widget can show, and the ones it shows until the user picks.
 object QuickTiles {
 
-    val ALL = listOf(
-        QuickTile("wifi", "Wi-Fi", R.drawable.ic_set_wifi, "android.settings.panel.action.WIFI"),
-        QuickTile("internet", "Internet", R.drawable.ic_set_signal,
-            "android.settings.panel.action.INTERNET_CONNECTIVITY"),
-        QuickTile("bluetooth", "Bluetooth", R.drawable.ic_set_bluetooth,
-            "android.settings.panel.action.BLUETOOTH"),
-        QuickTile("airplane", "Airplane mode", R.drawable.ic_set_airplane, Settings.ACTION_AIRPLANE_MODE_SETTINGS),
-        QuickTile("dnd", "Do not disturb", R.drawable.ic_set_bell, "android.settings.ZEN_MODE_SETTINGS"),
-        QuickTile("volume", "Sound", R.drawable.ic_set_sound, "android.settings.panel.action.VOLUME"),
-        QuickTile("battery", "Battery", R.drawable.ic_set_battery, Settings.ACTION_BATTERY_SAVER_SETTINGS),
-        QuickTile("display", "Display", R.drawable.ic_set_display, Settings.ACTION_DISPLAY_SETTINGS),
-        QuickTile("hotspot", "Hotspot", R.drawable.ic_set_wifi, "android.settings.TETHER_SETTINGS"),
-        QuickTile("location", "Location", R.drawable.ic_set_pin, Settings.ACTION_LOCATION_SOURCE_SETTINGS),
-        QuickTile("privacy", "Privacy", R.drawable.ic_set_eye, Settings.ACTION_PRIVACY_SETTINGS),
-        QuickTile("apps", "Apps", R.drawable.ic_settings_icons, Settings.ACTION_APPLICATION_SETTINGS),
-        QuickTile("settings", "Settings", R.drawable.ic_menu_settings, Settings.ACTION_SETTINGS)
-    )
+    // Tries each action in turn (a panel may not exist on an older phone),
+    // then falls back to the settings list.
+    private fun open(context: Context, vararg actions: String) {
+        actions.forEach { action ->
+            val done = runCatching {
+                context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            if (done) return
+        }
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
 
-    val DEFAULTS = listOf("wifi", "bluetooth", "airplane", "dnd", "battery", "volume", "settings")
+    private fun openActivity(context: Context, cls: Class<*>) {
+        runCatching {
+            context.startActivity(Intent(context, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    @Volatile
+    private var torchOn = false
+
+    // The flashlight, through the torch mode of a camera with a flash. No
+    // preview opens; without the camera permission it says so.
+    private fun toggleTorch(context: Context) {
+        val manager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+        val id = runCatching {
+            manager?.cameraIdList?.firstOrNull {
+                manager.getCameraCharacteristics(it)
+                    .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+        }.getOrNull()
+        if (manager == null || id == null) {
+            android.widget.Toast.makeText(context, "No flashlight on this phone.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val next = !torchOn
+        runCatching { manager.setTorchMode(id, next) }
+            .onSuccess { torchOn = next }
+            .onFailure {
+                android.widget.Toast.makeText(
+                    context, "Turn on the Camera permission for the flashlight.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                openActivity(context, AiActivity::class.java)
+            }
+    }
+
+    val ALL: List<QuickTile> by lazy {
+        listOf(
+            QuickTile("wifi", "Wi-Fi", R.drawable.ic_set_wifi) {
+                open(it, "android.settings.panel.action.WIFI", Settings.ACTION_WIFI_SETTINGS)
+            },
+            QuickTile("internet", "Internet", R.drawable.ic_set_signal) {
+                open(it, "android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIRELESS_SETTINGS)
+            },
+            QuickTile("bluetooth", "Bluetooth", R.drawable.ic_set_bluetooth) {
+                // The panel is Android 13+; older phones open Bluetooth settings.
+                open(it, "android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
+            },
+            QuickTile("airplane", "Airplane mode", R.drawable.ic_set_airplane) {
+                open(it, Settings.ACTION_AIRPLANE_MODE_SETTINGS)
+            },
+            QuickTile("dnd", "Do not disturb", R.drawable.ic_set_bell) {
+                open(it, "android.settings.ZEN_MODE_SETTINGS", Settings.ACTION_SOUND_SETTINGS)
+            },
+            QuickTile("flashlight", "Flashlight", R.drawable.ic_set_eye) {
+                toggleTorch(it)
+            },
+            QuickTile("volume", "Sound", R.drawable.ic_set_sound) {
+                open(it, "android.settings.panel.action.VOLUME", Settings.ACTION_SOUND_SETTINGS)
+            },
+            QuickTile("nfc", "NFC", R.drawable.ic_set_signal) {
+                open(it, "android.settings.panel.action.NFC", "android.settings.NFC_SETTINGS")
+            },
+            QuickTile("battery", "Battery", R.drawable.ic_set_battery) {
+                open(it, Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            },
+            QuickTile("display", "Display", R.drawable.ic_set_display) {
+                open(it, Settings.ACTION_DISPLAY_SETTINGS)
+            },
+            QuickTile("hotspot", "Hotspot", R.drawable.ic_set_wifi) {
+                open(it, "android.settings.TETHER_SETTINGS")
+            },
+            QuickTile("location", "Location", R.drawable.ic_set_pin) {
+                open(it, Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            },
+            QuickTile("privacy", "Privacy", R.drawable.ic_set_eye) {
+                open(it, Settings.ACTION_PRIVACY_SETTINGS)
+            },
+            QuickTile("apps", "Apps", R.drawable.ic_settings_icons) {
+                open(it, Settings.ACTION_APPLICATION_SETTINGS)
+            },
+            QuickTile("alert", "Alarm and clock", R.drawable.ic_menu_limits) {
+                open(it, "android.intent.action.SHOW_ALARMS", Settings.ACTION_SETTINGS)
+            },
+            QuickTile("ai", "Nova AI", R.drawable.ic_feat_ai) {
+                openActivity(it, AiActivity::class.java)
+            },
+            QuickTile("safe", "Safe Mode", R.drawable.ic_feat_safe) {
+                openActivity(it, SafeModeActivity::class.java)
+            },
+            QuickTile("stats", "Usage statistics", R.drawable.ic_feat_stats) {
+                openActivity(it, UsageStatsActivity::class.java)
+            },
+            QuickTile("camera", "Camera", R.drawable.ic_safe_camera_tile) {
+                openActivity(it, SafeCameraActivity::class.java)
+            },
+            QuickTile("notes", "Notes", R.drawable.ic_safe_notes_tile) {
+                openActivity(it, NotesActivity::class.java)
+            },
+            QuickTile("settings", "Settings", R.drawable.ic_menu_settings) {
+                open(it, Settings.ACTION_SETTINGS)
+            }
+        )
+    }
+
+    val DEFAULTS = listOf("wifi", "bluetooth", "airplane", "dnd", "flashlight", "battery", "settings")
 
     fun byId(id: String): QuickTile? = ALL.firstOrNull { it.id == id }
 
     // In the user's order; the defaults until they choose.
     fun selected(context: Context): List<QuickTile> =
         FeatureStore.quickTiles(context).mapNotNull(::byId).ifEmpty { DEFAULTS.mapNotNull(::byId) }
+}
 
-    fun intent(context: Context, tile: QuickTile): Intent =
-        Intent(tile.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+// A tapped tile: the tile's action runs here, so it can fall back when a
+// panel or settings screen is missing.
+class QuickTileReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getStringExtra(EXTRA_TILE) ?: return
+        runCatching { QuickTiles.byId(id)?.open?.invoke(context) }
+    }
+
+    companion object {
+        const val EXTRA_TILE = "nova_quick_tile"
+
+        fun pending(context: Context, tile: QuickTile): PendingIntent =
+            PendingIntent.getBroadcast(
+                context, ("quick_" + tile.id).hashCode(),
+                Intent(context, QuickTileReceiver::class.java).putExtra(EXTRA_TILE, tile.id),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+    }
 }
 
 // The Quick tiles widget: the phone's top switches as a widget, which ones (and
-// their order) chosen by the user. Long-press the widget and open its settings
-// (or tap Edit tiles) to change them again.
+// their order) chosen by the user. Edit tiles (or its settings) changes them
+// again at any time.
 class QuickTilesWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -84,14 +202,7 @@ class QuickTilesWidgetProvider : AppWidgetProvider() {
                 row.setImageViewResource(R.id.quick_tile_icon, tile.icon)
                 row.setTextViewText(R.id.quick_tile_label, tile.label)
                 runCatching {
-                    row.setOnClickPendingIntent(
-                        R.id.quick_tile_root,
-                        PendingIntent.getActivity(
-                            context, ("quick_" + tile.id).hashCode(),
-                            QuickTiles.intent(context, tile),
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        )
-                    )
+                    row.setOnClickPendingIntent(R.id.quick_tile_root, QuickTileReceiver.pending(context, tile))
                 }
                 views.addView(R.id.quick_tiles_container, row)
             }

@@ -3,6 +3,7 @@ package com.supernova.launcher.features
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
@@ -53,6 +54,7 @@ class UsageStatsActivity : AppCompatActivity() {
             )
         }
         root.addView(scroll)
+        root.addView(NovaUi.smallButton(this, "Put a shortcut on the home screen") { pinShortcut() })
         setContentView(root)
         maybeAskOptIn()
     }
@@ -60,6 +62,29 @@ class UsageStatsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         load()
+    }
+
+    // A pinned shortcut that opens this screen, through the launcher's own
+    // pin request (it is the home app).
+    private fun pinShortcut() {
+        val manager = getSystemService(android.content.pm.ShortcutManager::class.java)
+        if (manager == null || !manager.isRequestPinShortcutSupported) {
+            toast("This launcher cannot pin shortcuts.")
+            return
+        }
+        runCatching {
+            val shortcut = android.content.pm.ShortcutInfo.Builder(this, "usage_stats")
+                .setShortLabel("Usage")
+                .setLongLabel("Usage statistics")
+                .setIcon(android.graphics.drawable.Icon.createWithResource(this, com.supernova.launcher.R.drawable.ic_feat_stats))
+                .setIntent(Intent(this, UsageStatsActivity::class.java).setAction(Intent.ACTION_VIEW))
+                .build()
+            val callback = PendingIntent.getBroadcast(
+                this, 0, Intent(this, UsageStatsActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            manager.requestPinShortcut(shortcut, callback.intentSender)
+        }.onFailure { toast("Could not ask for the shortcut: ${it.message ?: ""}") }
     }
 
     private fun hasAccess(): Boolean {

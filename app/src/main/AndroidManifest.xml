@@ -59,6 +59,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Widgets refresh after an update and at boot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The Updates screen installs the downloaded release APK. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -538,6 +540,22 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_zmanim_info" />
+        </receiver>
+
+        <receiver
+            android:name=".features.QuickTileReceiver"
+            android:exported="false" />
+
+        <!-- After an update (or a reboot) the home-screen widgets are drawn
+             again, instead of staying blank until something else refreshes
+             them. -->
+        <receiver
+            android:name=".features.WidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
         </receiver>
 
         <receiver

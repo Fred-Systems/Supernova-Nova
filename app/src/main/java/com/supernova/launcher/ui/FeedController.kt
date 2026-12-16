@@ -200,7 +200,9 @@ class FeedController(
         ui?.root?.alpha = if (behind) 0f else 1f
     }
 
-    fun close() {
+    // towardsTop: slide up as it goes (the way a top-opened feed came in), or
+    // left for a side-opened one. A swipe close passes the swipe's direction.
+    fun close(towardsTop: Boolean = openedFromTop) {
         if (!isOpen && !dragging) return
         isOpen = false
         dragging = false
@@ -209,7 +211,7 @@ class FeedController(
         val pane = ui?.root ?: return
         val width = paneWidth().toFloat()
         pane.animate().cancel()
-        if (openedFromTop) {
+        if (towardsTop) {
             pane.translationX = 0f
             if (Animations.enabled(viewModel.state.value.prefs)) {
                 val duration = Animations.duration(viewModel.state.value.prefs, CLOSE_MS)
@@ -347,9 +349,10 @@ class FeedController(
                     // one already follows the finger left.
                     val swipeUp = dy < -touchSlop && abs(dy) > abs(dx)
                     val swipeLeft = dx < -touchSlop && abs(dx) > abs(dy)
-                    if (closeTracking && (swipeUp || (swipeLeft && openedFromTop))) {
+                    if (closeTracking && (swipeUp || swipeLeft)) {
                         stopTracking()
-                        close()
+                        // Out the way the finger went.
+                        close(towardsTop = swipeUp)
                         return TouchResult.CONSUMED
                     }
                     val opening = edgeTracking || pullTracking

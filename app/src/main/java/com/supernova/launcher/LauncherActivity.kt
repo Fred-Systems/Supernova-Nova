@@ -1366,6 +1366,13 @@ class LauncherActivity :
             // A drawer wallpaper set or cleared elsewhere (AI wallpapers,
             // the drawer's menu) is read again on return.
             if (::drawer.isInitialized) drawer.invalidateStyle()
+            // Coming back from the Safe area: its feed goes, unless allowed.
+            if (::feed.isInitialized && feed.isOpen &&
+                com.supernova.launcher.features.FeatureStore.safeLocked(this) &&
+                !com.supernova.launcher.features.FeatureStore.safeFeedEnabled(this)
+            ) {
+                feed.close()
+            }
         }
         viewModel.applyHabitDockIfEnabled()
         // Daily weather wallpaper rotation (Nova), when turned on.
@@ -1779,6 +1786,9 @@ class LauncherActivity :
         if (drag.isArmed || drag.activeItemPopup != null) return false
         if (desktopPreviews.isShowing) return false
         if (::editMode.isInitialized && editMode.isOpen) return false
+        // Down from the very top is the status bar's (and the shade's), not
+        // the feed's.
+        if (y < systemInsets.top + dp(40)) return false
         val dockTop = if (binding.dockBar.visibility == View.VISIBLE) binding.dockBar.top else binding.root.height
         return y >= binding.workspacePager.top && y < dockTop && x >= 0f
     }

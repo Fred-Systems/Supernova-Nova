@@ -42,6 +42,10 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.widget_novahome)
                     views.setTextViewText(
+                        R.id.widget_novahome_date,
+                        com.supernova.launcher.AppFormat.date(context, now.time, "EEEMMMd")
+                    )
+                    views.setTextViewText(
                         R.id.widget_novahome_weather,
                         weather?.let { "${it.label} · ${WeatherUnits.temp(context, it.tempC)}" }
                             ?: if (GeoWeather.hasLocationPermission(context)) "Weather: tap to find your location"

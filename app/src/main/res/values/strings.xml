@@ -132,6 +132,7 @@
     <string name="continue_label">Continue</string>
     <string name="accessibility_needed_title">Use the Accessibility API?</string>
     <string name="nova_button_row_subtitle">Puts the button back on the home screen</string>
+    <string name="usage_stats_row_subtitle">Opens the usage statistics screen</string>
     <string name="widget_notifications_desc">Your notifications, all of them, scrollable</string>
     <string name="widget_quick_tiles_desc">The phone\'s switches as a widget: choose which and their order</string>
     <string name="widget_notifications_empty">No notifications right now</string>

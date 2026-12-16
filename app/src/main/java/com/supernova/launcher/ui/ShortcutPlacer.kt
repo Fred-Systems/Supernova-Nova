@@ -69,6 +69,13 @@ class ShortcutPlacer(
             }
             is ShortcutTarget.Action -> pickAction(target.action, cell)
             ShortcutTarget.Activities -> showActivitiesPicker(cell)
+            ShortcutTarget.UsageStats -> {
+                runCatching {
+                    activity.startActivity(
+                        Intent(activity, com.supernova.launcher.features.UsageStatsActivity::class.java)
+                    )
+                }
+            }
             is ShortcutTarget.NovaButton -> {
                 viewModel().set(
                     if (target.safe) com.supernova.launcher.data.Pref.cornerSafeShown

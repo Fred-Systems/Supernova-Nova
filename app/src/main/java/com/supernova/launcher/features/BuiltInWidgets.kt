@@ -210,6 +210,8 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
                 rootTapIntent(context, ZmanimWidgetProvider::class.java)
             )
             manager.updateAppWidget(id, views)
+            // The rows are rebuilt so the next zman lights up as time passes.
+            runCatching { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_zmanim_list) }
         }
     }
 }

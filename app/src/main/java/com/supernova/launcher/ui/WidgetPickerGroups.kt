@@ -51,6 +51,9 @@ sealed interface ShortcutTarget {
 
     // Puts the Safe or AI corner button back on the home screen.
     data class NovaButton(val safe: Boolean) : ShortcutTarget
+
+    // Opens the usage statistics screen.
+    object UsageStats : ShortcutTarget
 }
 
 sealed interface WidgetPickerEntry {
@@ -358,7 +361,7 @@ object WidgetPickerGroups {
             label = context.getString(R.string.app_name),
             icon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile),
             widgetCount = orderedInfos.size,
-            shortcutCount = offered.size + 1 + (if (cornerButtons) 2 else 0),
+            shortcutCount = offered.size + 2 + (if (cornerButtons) 2 else 0),
         ) {
             val actions = offered.map { action ->
                 WidgetPickerEntry.Shortcut(
@@ -374,13 +377,19 @@ object WidgetPickerGroups {
                 icon = context.getDrawable(R.drawable.ic_action_drawer)?.let(renderTile),
                 target = ShortcutTarget.Activities
             )
+            val stats = WidgetPickerEntry.Shortcut(
+                packageName = context.packageName,
+                label = "Usage statistics",
+                icon = context.getDrawable(R.drawable.ic_feat_stats)?.let(renderTile),
+                target = ShortcutTarget.UsageStats
+            )
             val buttons = cornerButtonEntries(context, cornerButtons, renderTile)
             val grid = CellGrid(cellWidthPx, cellHeightPx, cols, rows)
             val appLabel = context.getString(R.string.app_name)
             val appIcon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile)
             WidgetPickerContents(
                 widgetEntries(context, orderedInfos, appLabel, appIcon, grid),
-                buttons + actions + activities
+                buttons + actions + listOf(activities, stats)
             )
         }
     }

@@ -345,6 +345,7 @@ class WidgetPickerAdapter(
                     ShortcutTarget.Activities -> R.string.activities_row_subtitle
                     is ShortcutTarget.Create -> R.string.shortcut_row_subtitle
                     is ShortcutTarget.NovaButton -> R.string.nova_button_row_subtitle
+                    ShortcutTarget.UsageStats -> R.string.usage_stats_row_subtitle
                 }
             )
             binding.root.setOnClickListener { onPickShortcut(entry.target) }

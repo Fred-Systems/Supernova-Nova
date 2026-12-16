@@ -236,7 +236,11 @@ object AiClient {
             if (viaProvider.isSuccess) return viaProvider
             onStatus("That provider could not generate the image — trying the free service…")
         }
-        return fetchImageBytes(prompt, onStatus)
+        // The model the user picked for images, also on the free service.
+        val freeModel = FeatureStore.imageModel(context, AiProvider.POLLINATIONS.name)
+            .ifBlank { FeatureStore.imageModel(context, provider.name) }
+            .ifBlank { "flux" }
+        return fetchImageBytes(prompt, onStatus, model = freeModel)
     }
 
     suspend fun fetchBytes(url: String): Result<ByteArray> = withContext(Dispatchers.IO) {
@@ -246,13 +250,17 @@ object AiClient {
     // The free image service answers 503 (busy) and 402 (allowance) in
     // turns, so generation walks a small chain — fresh seeds, the turbo
     // model, then the gen endpoint — with pauses between attempts.
-    suspend fun fetchImageBytes(prompt: String, onStatus: (String) -> Unit = {}): Result<ByteArray> {
+    suspend fun fetchImageBytes(
+        prompt: String,
+        onStatus: (String) -> Unit = {},
+        model: String = "flux"
+    ): Result<ByteArray> {
         val attempts = listOf(
-            "the standard model" to imageUrl(prompt),
-            "a fresh seed" to imageUrl(prompt),
+            "the standard model" to imageUrl(prompt, model = model),
+            "a fresh seed" to imageUrl(prompt, model = model),
             "the turbo model" to imageUrl(prompt, model = "turbo"),
             "the alternate endpoint" to genImageUrl(prompt, (0..999999).random()),
-            "the standard model again" to imageUrl(prompt)
+            "the standard model again" to imageUrl(prompt, model = model)
         )
         var lastError: Throwable? = null
         attempts.forEachIndexed { index, (label, url) ->

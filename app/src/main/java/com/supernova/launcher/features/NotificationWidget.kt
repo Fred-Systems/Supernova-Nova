@@ -60,12 +60,32 @@ class NotificationWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 )
             )
+            // A tap on the widget's own background refreshes it, so it never
+            // falls through to the launcher behind.
+            runCatching {
+                views.setOnClickPendingIntent(
+                    R.id.widget_notifications_root,
+                    PendingIntent.getBroadcast(
+                        context, 9403,
+                        Intent(context, NotificationWidgetProvider::class.java).setAction(ACTION_REFRESH),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
             manager.updateAppWidget(id, views)
+            runCatching { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_notifications_list) }
         }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        if (intent.action == ACTION_REFRESH) {
+            val manager = AppWidgetManager.getInstance(context)
+            onUpdate(context, manager, manager.getAppWidgetIds(
+                ComponentName(context, NotificationWidgetProvider::class.java)
+            ))
+            return
+        }
         if (intent.action != ACTION_ROW_CLICK) return
         val key = intent.getStringExtra(EXTRA_ROW_KEY) ?: return
         val row = SupernovaNotificationListener.notificationRows().firstOrNull { it.key == key } ?: return
@@ -75,6 +95,7 @@ class NotificationWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_ROW_CLICK = "com.supernova.launcher.features.NOTIFICATION_ROW_CLICK"
         const val EXTRA_ROW_KEY = "nova_notification_row_key"
+        const val ACTION_REFRESH = "com.supernova.launcher.features.NOTIFICATION_WIDGET_REFRESH"
     }
 }
 
