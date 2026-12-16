@@ -23,6 +23,11 @@ import java.util.Locale
 
 private const val REFRESH_ACTION = "com.supernova.launcher.features.WIDGET_REFRESH"
 
+// A refresh: the widget's own tap, or the phone being opened (so the time,
+// weather and zmanim are current without waiting for the half-hour update).
+private fun isRefreshAction(action: String?): Boolean =
+    action == REFRESH_ACTION || action == Intent.ACTION_USER_PRESENT || action == Intent.ACTION_SCREEN_ON
+
 private fun refreshIntent(context: Context, provider: Class<*>): PendingIntent {
     val intent = Intent(context, provider).setAction(REFRESH_ACTION)
     return PendingIntent.getBroadcast(
@@ -86,7 +91,7 @@ class StatusBarWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == REFRESH_ACTION) {
+        if (isRefreshAction(intent.action)) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, StatusBarWidgetProvider::class.java))
             onUpdate(context, manager, ids)
@@ -141,7 +146,7 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
-            REFRESH_ACTION -> Unit
+            REFRESH_ACTION, Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_ON -> Unit
             DAY_PREV -> FeatureStore.setZmanimDayOffset(
                 context, FeatureStore.zmanimDayOffset(context) - 1
             )
@@ -158,31 +163,15 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val DAY_PREV = "com.supernova.launcher.features.ZMAN_DAY_PREV"
         private const val DAY_NEXT = "com.supernova.launcher.features.ZMAN_DAY_NEXT"
-        private val ROW_IDS = intArrayOf(
-            R.id.zman_row_0, R.id.zman_row_1, R.id.zman_row_2, R.id.zman_row_3,
-            R.id.zman_row_4, R.id.zman_row_5, R.id.zman_row_6, R.id.zman_row_7,
-            R.id.zman_row_8, R.id.zman_row_9, R.id.zman_row_10
-        )
-        private val TIME_IDS = intArrayOf(
-            R.id.zman_time_0, R.id.zman_time_1, R.id.zman_time_2, R.id.zman_time_3,
-            R.id.zman_time_4, R.id.zman_time_5, R.id.zman_time_6, R.id.zman_time_7,
-            R.id.zman_time_8, R.id.zman_time_9, R.id.zman_time_10
-        )
-        private val NAME_IDS = intArrayOf(
-            R.id.zman_name_0, R.id.zman_name_1, R.id.zman_name_2, R.id.zman_name_3,
-            R.id.zman_name_4, R.id.zman_name_5, R.id.zman_name_6, R.id.zman_name_7,
-            R.id.zman_name_8, R.id.zman_name_9, R.id.zman_name_10
-        )
 
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_zmanim)
-            val loc = GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
-            if (loc != null) FeatureStore.saveLastLocation(context, loc.lat, loc.lon)
             // The day shown: today by default, with < and > for another one.
             val offset = FeatureStore.zmanimDayOffset(context)
             val day = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, offset) }.time
-            val zmanim = loc?.let { GeoWeather.zmanim(it.lat, it.lon, day) }
-            val dateFormat = SimpleDateFormat(if (offset == 0) "'Today' · EEE d MMM" else "EEE d MMM", Locale.getDefault())
+            val dateFormat = SimpleDateFormat(
+                if (offset == 0) "'Today' · EEE d MMM" else "EEE d MMM", Locale.getDefault()
+            )
             views.setTextViewText(R.id.widget_zmanim_date, dateFormat.format(day))
             val prev = Intent(context, ZmanimWidgetProvider::class.java).setAction(DAY_PREV)
             val next = Intent(context, ZmanimWidgetProvider::class.java).setAction(DAY_NEXT)
@@ -196,53 +185,83 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
                 PendingIntent.getBroadcast(context, 8102, next,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             )
-            val now = Date()
-            val all = zmanim?.all().orEmpty()
-            var nextIndex = -1
-            if (offset == 0) {
-                all.forEachIndexed { index, (_, pair) ->
-                    if (nextIndex < 0 && pair.second.after(now)) nextIndex = index
-                }
+            // The list is a collection widget, so it scrolls on the home screen.
+            val serviceIntent = Intent(context, ZmanimWidgetService::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                data = android.net.Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
             }
-            all.forEachIndexed { index, (_, pair) ->
-                val isNext = index == nextIndex
-                views.setTextViewText(
-                    TIME_IDS[index],
-                    GeoWeather.formatTime(pair.second)
-                )
-                views.setTextColor(
-                    TIME_IDS[index],
-                    if (isNext) Color.parseColor("#FFD166") else Color.WHITE
-                )
-                views.setTextColor(
-                    NAME_IDS[index],
-                    if (isNext) Color.parseColor("#FFD166") else Color.parseColor("#E6FFFFFF")
-                )
-            }
-            if (zmanim == null) {
-                views.setTextViewText(
-                    R.id.widget_zmanim_title,
-                    if (GeoWeather.hasLocationPermission(context)) "Zmanim — tap to find your location"
-                    else "Zmanim — tap to allow Location"
-                )
-            } else {
-                views.setTextViewText(R.id.widget_zmanim_title, "Zmanim — tap a zman for an alarm")
-            }
-            all.forEachIndexed { index, (key, _) ->
-                val tap = Intent(context, ZmanTapReceiver::class.java)
-                    .putExtra(ZmanTapReceiver.EXTRA_KEY, key)
-                val pi = PendingIntent.getBroadcast(
-                    context, ("zmanrow_" + key).hashCode(), tap,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(ROW_IDS[index], pi)
-            }
+            views.setRemoteAdapter(R.id.widget_zmanim_list, serviceIntent)
+            views.setEmptyView(R.id.widget_zmanim_list, R.id.widget_zmanim_empty)
+            views.setTextViewText(
+                R.id.widget_zmanim_empty,
+                if (GeoWeather.hasLocationPermission(context)) "Tap the title to find your location"
+                else "Tap the title to allow Location"
+            )
+            // A row opens its zman's alarm screen through this template.
+            val template = Intent(context, ZmanTapReceiver::class.java)
+            views.setPendingIntentTemplate(
+                R.id.widget_zmanim_list,
+                PendingIntent.getBroadcast(context, 8103, template,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            )
             applyBlend(views, R.id.widget_zmanim_root, context, id)
             views.setOnClickPendingIntent(
                 R.id.widget_zmanim_title,
                 rootTapIntent(context, ZmanimWidgetProvider::class.java)
             )
             manager.updateAppWidget(id, views)
+        }
+    }
+}
+
+// The Zmanim widget's scrolling list: every zman of the chosen day, the next
+// one lit, each row opening its alarm screen.
+class ZmanimWidgetService : android.widget.RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+
+    private class Factory(private val context: Context) : RemoteViewsFactory {
+        private data class Row(val key: String, val name: String, val time: String, val isNext: Boolean)
+
+        private var rows: List<Row> = emptyList()
+
+        override fun onCreate() = Unit
+
+        override fun onDataSetChanged() {
+            val loc = GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
+            if (loc != null) FeatureStore.saveLastLocation(context, loc.lat, loc.lon)
+            val offset = FeatureStore.zmanimDayOffset(context)
+            val day = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, offset) }.time
+            val all = loc?.let { GeoWeather.zmanim(it.lat, it.lon, day) }?.all().orEmpty()
+            val now = Date()
+            val nextIndex = if (offset == 0) all.indexOfFirst { it.second.second.after(now) } else -1
+            rows = all.mapIndexed { index, (key, pair) ->
+                Row(key, pair.first, GeoWeather.formatTime(pair.second), index == nextIndex)
+            }
+        }
+
+        override fun onDestroy() {
+            rows = emptyList()
+        }
+
+        override fun getCount(): Int = rows.size
+        override fun getViewTypeCount(): Int = 1
+        override fun getItemId(position: Int): Long = position.toLong()
+        override fun hasStableIds(): Boolean = false
+        override fun getLoadingView(): RemoteViews? = null
+
+        override fun getViewAt(position: Int): RemoteViews? {
+            val row = rows.getOrNull(position) ?: return null
+            val views = RemoteViews(context.packageName, R.layout.widget_zmanim_row)
+            views.setTextViewText(R.id.zman_row_name, row.name)
+            views.setTextViewText(R.id.zman_row_time, row.time)
+            val lit = Color.parseColor("#FFD166")
+            views.setTextColor(R.id.zman_row_name, if (row.isNext) lit else Color.parseColor("#E6FFFFFF"))
+            views.setTextColor(R.id.zman_row_time, if (row.isNext) lit else Color.WHITE)
+            views.setOnClickFillInIntent(
+                R.id.zman_row_root,
+                Intent().putExtra(ZmanTapReceiver.EXTRA_KEY, row.key)
+            )
+            return views
         }
     }
 }
@@ -353,7 +372,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == REFRESH_ACTION) {
+        if (isRefreshAction(intent.action)) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetProvider::class.java))
             if (ids.isNotEmpty()) onUpdate(context, manager, ids)

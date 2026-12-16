@@ -19,10 +19,13 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/widget_novahome_clock"
+        <!-- Both patterns are right for their mode: a 12-hour pattern of
+             HH:mm showed 24-hour time on phones set to 12-hour. -->
+        <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
             android:textColor="#FFFFFF"
             android:textSize="26sp"
             android:textStyle="bold" />

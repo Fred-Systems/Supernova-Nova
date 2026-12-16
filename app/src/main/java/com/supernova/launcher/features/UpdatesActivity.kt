@@ -84,11 +84,51 @@ class UpdatesActivity : AppCompatActivity() {
                 val current = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
                 val newer = isNewer(tag.removePrefix("v"), current.removePrefix("v"))
                 status.text = if (newer) "A newer release is ready: $tag" else "You are up to date ($current)."
+                if (apkUrl.isNotBlank()) {
+                    column.addView(NovaUi.button(this@UpdatesActivity, "Save the APK file") {
+                        saveApk()
+                    })
+                }
                 if (newer && apkUrl.isNotBlank()) {
                     column.addView(NovaUi.button(this@UpdatesActivity, "Download and install") { download() })
                 } else if (newer) {
                     column.addView(NovaUi.body(this@UpdatesActivity, "The release has no APK asset yet."))
                 }
+            }
+        }
+    }
+
+    // Keeps the release APK as a file (to share or copy), without installing.
+    private fun saveApk() {
+        if (downloadUrl.isBlank()) { toast("No download link for this release."); return }
+        val name = "Supernova-Nova-${releaseName.replace(Regex("[^A-Za-z0-9._-]+"), "-")}.apk"
+        runCatching {
+            saveApkLauncher.launch(name)
+        }.onFailure { toast("No file manager to save the APK with.") }
+    }
+
+    private val saveApkLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")
+    ) { uri ->
+        if (uri == null || downloadUrl.isBlank()) return@registerForActivityResult
+        status.text = "Saving the APK..."
+        lifecycleScope.launch(Dispatchers.IO) {
+            val ok = runCatching {
+                val conn = URL(downloadUrl).openConnection() as HttpURLConnection
+                conn.connectTimeout = 20_000
+                conn.readTimeout = 300_000
+                conn.setRequestProperty("User-Agent", "SupernovaNova-Updater")
+                try {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        conn.inputStream.use { input -> input.copyTo(out) }
+                    } ?: error("no output")
+                } finally {
+                    conn.disconnect()
+                }
+            }.isSuccess
+            withContext(Dispatchers.Main) {
+                status.text = if (ok) "APK saved. Share it from Files whenever you like."
+                else "Could not save the APK."
             }
         }
     }

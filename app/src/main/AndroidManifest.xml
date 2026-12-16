@@ -511,6 +511,8 @@
             android:label="@string/widget_statusbar_desc">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
                 <action android:name="com.supernova.launcher.features.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data
@@ -518,12 +520,19 @@
                 android:resource="@xml/widget_statusbar_info" />
         </receiver>
 
+        <service
+            android:name=".features.ZmanimWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <receiver
             android:name=".features.ZmanimWidgetProvider"
             android:exported="true"
             android:label="@string/widget_zmanim_desc">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
                 <action android:name="com.supernova.launcher.features.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data
@@ -555,6 +564,8 @@
             android:label="@string/widget_weather_desc">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
                 <action android:name="com.supernova.launcher.features.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data
@@ -568,6 +579,8 @@
             android:label="@string/widget_novahome_desc">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
                 <action android:name="com.supernova.launcher.features.NOVAHOME_REFRESH" />
             </intent-filter>
             <meta-data

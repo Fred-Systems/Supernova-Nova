@@ -41,8 +41,6 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                 val nextEvent = nextCalendarEvent(context)
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.widget_novahome)
-                    // The launcher's own 12/24-hour choice, not the system's.
-                    views.setTextViewText(R.id.widget_novahome_clock, WeatherUnits.clock(context, Date()))
                     views.setTextViewText(
                         R.id.widget_novahome_weather,
                         weather?.let { "${it.label} · ${WeatherUnits.temp(context, it.tempC)}" }
@@ -81,7 +79,10 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == REFRESH) {
+        // Tapped, or the phone opened: the time and weather are current.
+        if (intent.action == REFRESH || intent.action == Intent.ACTION_USER_PRESENT ||
+            intent.action == Intent.ACTION_SCREEN_ON
+        ) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, NovaHomeWidgetProvider::class.java))
             if (ids.isNotEmpty()) onUpdate(context, manager, ids)

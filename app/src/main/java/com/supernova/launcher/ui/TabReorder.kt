@@ -37,6 +37,12 @@ class TabReorder(
     private var armedView: View? = null
     private var closeMenu: (() -> Unit)? = null
 
+    // The tab boxes, taken as a press starts: selecting a tab can scroll the
+    // bar under the finger, and reading them again then made the slide
+    // oscillate between two tabs and stop. A gesture works from its snapshot.
+    private var slideRects: List<Pair<TabLayout.Tab, android.graphics.Rect>> = emptyList()
+    private var slideLast: TabLayout.Tab? = null
+
     // The drag, once the held tab has moved.
     private var dragging: View? = null
     private var groupViews: List<View> = emptyList()
@@ -91,14 +97,16 @@ class TabReorder(
         dragging = null
     }
 
-    private fun tabAt(rawX: Float, rawY: Float): TabLayout.Tab? {
-        val rect = android.graphics.Rect()
-        for (i in 0 until tabs.tabCount) {
-            val tab = tabs.getTabAt(i) ?: continue
-            if (tab.view.getGlobalVisibleRect(rect) && rect.contains(rawX.toInt(), rawY.toInt())) return tab
+    private fun snapshotTabs() {
+        slideRects = (0 until tabs.tabCount).mapNotNull { i ->
+            val tab = tabs.getTabAt(i) ?: return@mapNotNull null
+            val rect = android.graphics.Rect()
+            if (tab.view.getGlobalVisibleRect(rect)) tab to rect else null
         }
-        return null
     }
+
+    private fun tabUnder(rawX: Float, rawY: Float): TabLayout.Tab? =
+        slideRects.firstOrNull { it.second.contains(rawX.toInt(), rawY.toInt()) }?.first
 
     private fun groupTabs(): List<TabLayout.Tab> =
         (0 until tabs.tabCount).mapNotNull { tabs.getTabAt(it) }.filter { it.tag is DrawerGroup }
@@ -111,10 +119,20 @@ class TabReorder(
                 downRawX = ev.rawX
                 armedView = null
                 closeMenu = null
+                snapshotTabs()
+                slideLast = null
             }
             MotionEvent.ACTION_MOVE -> {
-                // Sliding along the bar switches tabs under the finger.
-                if (dragging == null && armedView == null) tabAt(ev.rawX, ev.rawY)?.let(onSlide)
+                // Sliding along the bar switches tabs under the finger, as
+                // often back and forth as it passes them.
+                if (dragging == null && armedView == null) {
+                    tabUnder(ev.rawX, ev.rawY)?.let { tab ->
+                        if (tab !== slideLast) {
+                            slideLast = tab
+                            onSlide(tab)
+                        }
+                    }
+                }
                 if (dragging == null && armedView === view && abs(ev.rawX - downRawX) > slop) start(view)
                 if (dragging === view) move(ev.rawX)
             }

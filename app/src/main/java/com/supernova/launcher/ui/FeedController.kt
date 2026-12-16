@@ -157,6 +157,8 @@ class FeedController(
         pane.visibility = View.VISIBLE
         pane.doOnLayout {
             if (!isOpen) return@doOnLayout
+            // A close still animating would carry on and undo this open.
+            pane.animate().cancel()
             // Both axes start at rest: a feed last closed from the top kept
             // its upward offset, and one opened from the side then slid in
             // sideways off screen (a blank page with the home faded out).

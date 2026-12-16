@@ -30,6 +30,7 @@
     <ID>CyclomaticComplexMethod:ActionRunner.kt$ActionRunner$fun run(bound: GestureBinding, anchor: View? = null): Boolean</ID>
     <ID>CyclomaticComplexMethod:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
+    <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun refreshMessages()</ID>
     <ID>CyclomaticComplexMethod:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean ): Result&lt;String&gt;</ID>
@@ -125,7 +126,6 @@
     <ID>LongMethod:BackupRoundTripTest.kt$BackupRoundTripTest$private fun nonDefaultPrefs()</ID>
     <ID>LongMethod:BottomChrome.kt$BottomChrome$fun layout(s: Spec): Result</ID>
     <ID>LongMethod:BuiltInWidgets.kt$WeatherWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
-    <ID>LongMethod:BuiltInWidgets.kt$ZmanimWidgetProvider.Companion$fun update(context: Context, manager: AppWidgetManager, id: Int)</ID>
     <ID>LongMethod:CardViewBinder.kt$CardViewBinder$private fun bindFeatured( binding: ItemFeedCustomBinding, card: FeedCard, featuredLabel: String? ): Boolean</ID>
     <ID>LongMethod:ChoiceMenu.kt$ChoiceMenu$fun show( anchor: View, // Where the finger went down, in window coordinates. A settings row // spans the screen and its value sits at the far end of it, so a menu // pinned to the row's leading edge opens nowhere near the thing that // was pressed. The menu follows the touch instead, and is pushed back // inside the window when the touch is close to an edge. touchX: Float, surface: ResolvedSurface, labels: List&lt;CharSequence&gt;, // Index of the option currently in force, or -1 when the menu is a // plain list of things to do rather than a choice with a value. selected: Int, // Animations.factor; 0 and the menu neither grows in nor shrinks away. speed: Float = 1f, // A settings row opens its menu against its card's end instead of at // the touch, so the tick lands in the column of the chevron that // opened it: the row spans its card, so its end is the card's. alignToAnchorEnd: Boolean = false, // Where the finger went down vertically, in window coordinates: // the menu opens from there, not from the row's edge. Null leaves // the placement to the anchor, as a settings row wants it. touchY: Float? = null, // A colour per option, drawn as a dot before its label; null for none. swatches: List&lt;Int?&gt;? = null, // An icon per option, for a menu of actions; null for none. icons: List&lt;MenuIcon&gt;? = null, onPick: (Int) -&gt; Unit )</ID>
     <ID>LongMethod:CustomCardEditorSheet.kt$CustomCardEditorSheet$fun show( activity: AppCompatActivity, viewModel: LauncherViewModel, existing: FeedCard?, widgetFlow: WidgetFlow? = null, // What the Undo bar after Remove sits above (Settings' tab bar); // null puts it at the screen's bottom. undoAnchor: View? = null )</ID>
@@ -293,6 +293,7 @@
     <ID>MagicNumber:AiActivity.kt$AiActivity$60</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$7</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$8</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$96</ID>
     <ID>MagicNumber:AiActivity.kt$NovaMedia$40</ID>
     <ID>MagicNumber:AiActivity.kt$NovaMedia$92</ID>
     <ID>MagicNumber:AiActivity.kt$ScreenRecorder$1024</ID>
@@ -371,6 +372,7 @@
     <ID>MagicNumber:BuiltInWidgets.kt$WeatherWidgetProvider$6</ID>
     <ID>MagicNumber:BuiltInWidgets.kt$ZmanimWidgetProvider.Companion$8101</ID>
     <ID>MagicNumber:BuiltInWidgets.kt$ZmanimWidgetProvider.Companion$8102</ID>
+    <ID>MagicNumber:BuiltInWidgets.kt$ZmanimWidgetProvider.Companion$8103</ID>
     <ID>MagicNumber:Calculator.kt$Calculator$0.001</ID>
     <ID>MagicNumber:Calculator.kt$Calculator$0.01</ID>
     <ID>MagicNumber:Calculator.kt$Calculator$0.0254</ID>
@@ -1291,7 +1293,6 @@
     <ID>MaxLineLength:AppLimitsActivity.kt$AppLimitsActivity$first.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD</ID>
     <ID>MaxLineLength:AppMatcher.kt$AppMatcher$private fun isSeparator(c: Char): Boolean</ID>
     <ID>MaxLineLength:BuiltInWidgets.kt$StatusBarWidgetProvider.Companion$views.setOnClickPendingIntent(R.id.widget_statusbar_root, refreshIntent(context, StatusBarWidgetProvider::class.java))</ID>
-    <ID>MaxLineLength:BuiltInWidgets.kt$ZmanimWidgetProvider.Companion$val dateFormat = SimpleDateFormat(if (offset == 0) "'Today' · EEE d MMM" else "EEE d MMM", Locale.getDefault())</ID>
     <ID>MaxLineLength:DefaultLayoutBuilderTest.kt$DefaultLayoutBuilderTest$listOf(Seat("settings", x = 4, y = 0), Seat("email", x = 0, y = 5), Seat("gallery", x = 1, y = 5), Seat("market", x = 4, y = 5))</ID>
     <ID>MaxLineLength:DockSwapTest.kt$DockSwapTest$LauncherItem(id = "g", itemType = ItemType.FOLDER, container = ContainerType.DOCK, rank = 0, label = "G")</ID>
     <ID>MaxLineLength:DockSwapTest.kt$DockSwapTest$items = listOf(app("w", ContainerType.WORKSPACE, page = 1, x = 2, y = 3), app("d", ContainerType.DOCK, rank = 0))</ID>
@@ -1392,6 +1393,7 @@
     <ID>MaxLineLength:SupernovaPopupMenu.kt$SupernovaPopupMenu$setPadding(context.dp(SHADOW_PAD_DP), context.dp(SHADOW_PAD_DP), context.dp(SHADOW_PAD_DP), context.dp(SHADOW_PAD_DP))</ID>
     <ID>MaxLineLength:TaskScheduler.kt$TaskReceiver$if (update.done) FeatureStore.notifyAi(app, "Scheduled task done", update.summary.ifBlank { last })</ID>
     <ID>MaxLineLength:TaskScheduler.kt$TaskReceiver$val answer = AiEngine.askOnce(app, task.prompt).getOrElse { it.message ?: "The scheduled task failed." }</ID>
+    <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")</ID>
     <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$if (isDay) Triple(0xFF54677D.toInt(), 0xFFA7B8C6.toInt(), "Cloudy") else Triple(0xFF141C26.toInt(), 0xFF33414F.toInt(), "Cloudy night")</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$private</ID>
@@ -1422,6 +1424,7 @@
     <ID>NestedBlockDepth:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
     <ID>NestedBlockDepth:SettingsAdapter.kt$SettingsAdapter$private fun rebuild()</ID>
     <ID>NestedBlockDepth:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
+    <ID>NestedBlockDepth:TabReorder.kt$TabReorder$private fun onTouch(view: View, ev: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:WorkspaceGeometry.kt$WorkspaceGeometry$private fun relocateBlockers( statics: List&lt;LauncherItem&gt;, blockers: List&lt;LauncherItem&gt;, rects: Map&lt;String, CellRect&gt;, target: CellRect, cols: Int, rows: Int ): List&lt;ReorderMove&gt;?</ID>
     <ID>ReturnCount:ActionShortcut.kt$ActionShortcut$fun decode(intentUri: String?): GestureBinding?</ID>
     <ID>ReturnCount:AgentEngine.kt$AgentEngine$fun openAppByName(context: Context, name: String): Boolean</ID>

@@ -1,0 +1,6 @@
+- Feed: a close still animating no longer overrides the next open (the blank page that sometimes appeared when swiping right after having opened the feed from the top), and it closes with a swipe up or left.
+- Drawer tabs: sliding works continuously back and forth. The tab boxes are taken once as the slide starts, so selecting a tab cannot scroll the bar under the finger and stop the slide.
+- Widgets update when you open the phone (screen on / unlocked), and the clock widget is a live TextClock with correct 12- and 24-hour patterns.
+- Zmanim widget is now a scrollable collection widget: every zman of the day in a scrolling list, the next one lit, a < > day switcher, and each row opens its alarm screen.
+- Updates: Save the APK file downloads the release APK to a file of your choice without installing it, so you can share it.
+- The AI area reports a startup problem instead of crashing.

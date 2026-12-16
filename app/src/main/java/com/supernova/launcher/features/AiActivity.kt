@@ -105,25 +105,42 @@ class AiActivity : AppCompatActivity() {
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
         }
-        buildUi()
-        FeatureStore.ensureChannel(this)
-        lifecycleScope.launch {
-            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                AiEngine.busy.collect { if (::avatar.isInitialized) avatar.working = it }
+        // A failure here is reported and leaves a readable screen, never a
+        // crash: the AI area is how the phone is controlled.
+        runCatching {
+            buildUi()
+            FeatureStore.ensureChannel(this)
+            lifecycleScope.launch {
+                repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                    AiEngine.busy.collect { if (::avatar.isInitialized) avatar.working = it }
+                }
             }
-        }
-        val ask = intent.getStringExtra(EXTRA_ASK)?.trim().orEmpty()
-        if (FeatureStore.aiName(this).isBlank()) {
-            // Never let the first-run naming dialog take the screen down:
-            // fall back to the default name and carry on.
-            runCatching { showNameSetup() }.onFailure {
-                FeatureStore.setAiName(this, "Nova")
-                refreshHeader()
+            val ask = intent.getStringExtra(EXTRA_ASK)?.trim().orEmpty()
+            if (FeatureStore.aiName(this).isBlank()) {
+                // Never let the first-run naming dialog take the screen down:
+                // fall back to the default name and carry on.
+                runCatching { showNameSetup() }.onFailure {
+                    FeatureStore.setAiName(this, "Nova")
+                    refreshHeader()
+                }
+                if (ask.isNotBlank()) input.setText(ask)
+            } else if (ask.isNotBlank()) {
+                input.setText(ask)
+                sendText(ask)
             }
-            if (ask.isNotBlank()) input.setText(ask)
-        } else if (ask.isNotBlank()) {
-            input.setText(ask)
-            sendText(ask)
+        }.onFailure { error ->
+            com.supernova.launcher.Diagnostics.caught("open the AI area", error)
+            runCatching {
+                toast("The AI area had a problem: ${error.message ?: "unknown error"}")
+            }
+            if (!::messagesColumn.isInitialized) {
+                setContentView(TextView(this).apply {
+                    text = "The AI area could not open.\n\n${error.message ?: ""}"
+                    textSize = 15f
+                    setTextColor(android.graphics.Color.WHITE)
+                    setPadding(48, 96, 48, 48)
+                })
+            }
         }
     }
 
