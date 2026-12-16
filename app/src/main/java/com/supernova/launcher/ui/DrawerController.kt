@@ -1203,11 +1203,9 @@ class DrawerController(
 
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
 
-            // A tap on the tab already showing opens its menu, as holding
-            // it does.
-            override fun onTabReselected(tab: TabLayout.Tab) {
-                openTabMenu(tab)
-            }
+            // A tap on the tab already showing does nothing: its menu opens
+            // on a hold, as the user wants.
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
         })
         binding.drawerPrivateLock.setOnClickListener {
             viewModel.privateSpace()?.let { viewModel.setPrivateSpaceLocked(!it.locked) }

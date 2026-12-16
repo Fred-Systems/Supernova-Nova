@@ -1771,6 +1771,9 @@ class LauncherActivity :
     private fun feedPullAllowed(x: Float, y: Float): Boolean {
         val prefs = viewModel.state.value.prefs
         if (!prefs.feedEnabled) return false
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(this) &&
+            !com.supernova.launcher.features.FeatureStore.safeFeedEnabled(this)
+        ) return false
         if (prefs.infiniteScroll && workspaceAdapter.realPageCount > 1) return false
         if (workspaceAdapter.realPage(binding.workspacePager.currentItem) != 0) return false
         if (drag.isArmed || drag.activeItemPopup != null) return false

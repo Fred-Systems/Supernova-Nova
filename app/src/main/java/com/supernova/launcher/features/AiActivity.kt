@@ -316,7 +316,8 @@ class AiActivity : AppCompatActivity() {
         }
         livePanel.addView(liveStatus); livePanel.addView(dotsView)
         livePanel.addView(confirmRow); livePanel.addView(liveImage); livePanel.addView(liveRow)
-        root.addView(livePanel)
+        // Added below, inside the messages scroll (not to the root first:
+        // adding a child that already has a parent throws).
 
         // Temporary chat strip
         tempRow = LinearLayout(this).apply {

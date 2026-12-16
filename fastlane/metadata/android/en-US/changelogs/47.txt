@@ -1,0 +1,6 @@
+- AI area opens again: the agent panel was being added twice (the crash "The specified child already has a parent").
+- Feed: the sideways drag path also clears a stale top offset, so swiping right after a swipe-down open shows the feed, not a blank wallpaper.
+- Safe Mode has no feed unless you tick "Allow the feed inside Safe Mode" in its setup.
+- Category tabs open their menu only on a hold, not on a tap.
+- Sliding along the tabs keeps working in every alignment and spacing: the strip no longer takes the move as a scroll, and the tab boxes are taken once per slide.
+- New Quick tiles widget: the phone's switches as a widget with the ones you choose in your order; Edit tiles (or its settings) changes them any time.

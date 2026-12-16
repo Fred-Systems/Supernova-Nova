@@ -173,6 +173,16 @@ class SafeModeActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, checked -> FeatureStore.setLockHidesAiImage(this@SafeModeActivity, checked) }
         }
         root.addView(hideAi); root.addView(hideImage)
+        // The feed is not part of Safe Mode unless it is allowed here.
+        val allowFeed = CheckBox(this).apply {
+            text = "Allow the feed inside Safe Mode"
+            isChecked = FeatureStore.safeFeedEnabled(this@SafeModeActivity)
+            setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+            setOnCheckedChangeListener { _, checked ->
+                FeatureStore.setSafeFeedEnabled(this@SafeModeActivity, checked)
+            }
+        }
+        root.addView(allowFeed)
     }
 
     private fun renderAppChooser(root: LinearLayout) {

@@ -148,8 +148,10 @@ class FeedController(
 
     fun open(fromTop: Boolean = false) {
         if (isOpen || dragging) return
-        // No feed in Safe Mode.
-        if (com.supernova.launcher.features.FeatureStore.safeLocked(context)) return
+        // No feed in Safe Mode, unless the admin allowed it in setup.
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(context) &&
+            !com.supernova.launcher.features.FeatureStore.safeFeedEnabled(context)
+        ) return
         openedFromTop = fromTop
         val pane = ensureInflated().root
         isOpen = true
@@ -411,6 +413,9 @@ class FeedController(
             dragOrigin = -paneWidth().toFloat()
             beginShown()
             pane.visibility = View.VISIBLE
+            // A feed last closed from the top kept its upward offset: the
+            // sideways drag would move it while it stayed off screen.
+            pane.translationY = 0f
         }
         dragTo(currentX)
     }
@@ -452,6 +457,7 @@ class FeedController(
         val duration = settle.durationMs
         if (shouldOpen) {
             isOpen = true
+            pane.translationY = 0f
             if (Animations.enabled(viewModel.state.value.prefs)) {
                 pane.animate()
                     .translationX(0f)

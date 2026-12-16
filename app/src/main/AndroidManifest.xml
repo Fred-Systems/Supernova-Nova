@@ -541,6 +541,29 @@
         </receiver>
 
         <receiver
+            android:name=".features.QuickTilesWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_tiles_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_tiles_info" />
+        </receiver>
+
+        <activity
+            android:name=".features.QuickTilesConfigActivity"
+            android:exported="true"
+            android:label="Quick tiles">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
             android:name=".features.NotificationWidgetProvider"
             android:exported="true"
             android:label="@string/widget_notifications_desc">

@@ -121,6 +121,10 @@ class TabReorder(
                 closeMenu = null
                 snapshotTabs()
                 slideLast = null
+                // A scrollable tab strip would steal the move as a scroll and
+                // the slide would stop after the first tab. The bar can still
+                // be scrolled by dragging its empty parts.
+                view.parent?.requestDisallowInterceptTouchEvent(true)
             }
             MotionEvent.ACTION_MOVE -> {
                 // Sliding along the bar switches tabs under the finger, as
@@ -137,6 +141,7 @@ class TabReorder(
                 if (dragging === view) move(ev.rawX)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                view.parent?.requestDisallowInterceptTouchEvent(false)
                 armedView = null
                 closeMenu = null
                 if (dragging === view) {

@@ -231,6 +231,12 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun safeFilesDir(context: Context): java.io.File =
         java.io.File(context.filesDir, "safe_files").apply { mkdirs() }
 
+    // The Quick tiles widget's chosen tiles, in order.
+    fun quickTiles(context: Context): List<String> =
+        prefs(context).getString("quick_tiles", "").orEmpty().split(',').filter { it.isNotBlank() }
+    fun setQuickTiles(context: Context, tiles: List<String>) =
+        prefs(context).edit().putString("quick_tiles", tiles.joinToString(",")).apply()
+
     // The day the Zmanim widget shows: 0 is today, ± for another day.
     fun zmanimDayOffset(context: Context): Int = prefs(context).getInt("zmanim_day_offset", 0)
     fun setZmanimDayOffset(context: Context, offset: Int) =
@@ -360,6 +366,13 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).edit().putStringSet("safe_allowed", apps).apply()
 
     fun safeLocked(context: Context): Boolean = prefs(context).getBoolean("safe_locked", false)
+
+    // The feed inside Safe Mode: off unless the admin turns it on in setup.
+    fun safeFeedEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("safe_feed_enabled", false)
+    fun setSafeFeedEnabled(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean("safe_feed_enabled", enabled).apply()
+
     fun setSafeLocked(context: Context, locked: Boolean) = prefs(context).edit().putBoolean("safe_locked", locked).apply()
 
     // Features hidden behind the code: while on, their entry points disappear

@@ -66,6 +66,7 @@
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun viewForItem(item: LauncherItem): View</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun applyDockChrome(prefs: LauncherPrefs)</ID>
+    <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun feedPullAllowed(x: Float, y: Float): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun launchWithAnimation(item: View?, launch: (Rect?, android.os.Bundle?) -&gt; Boolean)</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun observeState()</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun pressOnItem(rawX: Float, rawY: Float): Boolean</ID>
@@ -104,6 +105,7 @@
     <ID>ForEachOnRange:WorkspacePagerAdapter.kt$WorkspacePagerAdapter$0 until pageCount</ID>
     <ID>LargeClass:AiActivity.kt$AiActivity : AppCompatActivity</ID>
     <ID>LargeClass:DrawerController.kt$DrawerController</ID>
+    <ID>LargeClass:FeedController.kt$FeedController</ID>
     <ID>LargeClass:LauncherActivity.kt$LauncherActivity : AppCompatActivityHostHostHostHost</ID>
     <ID>LargeClass:LauncherRepository.kt$LauncherRepository</ID>
     <ID>LargeClass:LauncherViewModel.kt$LauncherViewModel : AndroidViewModel</ID>
@@ -786,6 +788,9 @@
     <ID>MagicNumber:PhoneSettingsActivity.kt$PhoneSettingsActivity$8</ID>
     <ID>MagicNumber:Pref.kt$Pref$1200</ID>
     <ID>MagicNumber:Pref.kt$Pref$40</ID>
+    <ID>MagicNumber:QuickTiles.kt$QuickTilesWidgetProvider.Companion$9301</ID>
+    <ID>MagicNumber:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$15f</ID>
+    <ID>MagicNumber:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$16f</ID>
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$1.03f</ID>
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$1.06f</ID>
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$10</ID>
@@ -1362,6 +1367,7 @@
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (cellWidth, cellHeight) = estimatedCellSizePx(prefs.gridCols, prefs.gridRows, prefs.desktopPaddingH, prefs.desktopPaddingV)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (spanX, spanY) = WidgetSizing.defaultSpans(this, info, cellWidth, cellHeight, prefs.gridCols, prefs.gridRows)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val options = WidgetSizing.initialBindOptions(spanX, spanY, cellWidth, cellHeight, resources.displayMetrics.density)</ID>
+    <ID>MaxLineLength:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$"Pick the switches the widget shows, and put them in order. You can change them any time with Edit tiles on the widget or from its settings."</ID>
     <ID>MaxLineLength:SafeCameraActivity.kt$SafeCameraActivity$)</ID>
     <ID>MaxLineLength:SafeCameraActivity.kt$SafeCameraActivity$val resized = bitmaps.map { if (it.height == height) it else Bitmap.createScaledBitmap(it, (it.width * height / it.height), height, true) }</ID>
     <ID>MaxLineLength:SafeGalleryActivity.kt$SafeGalleryActivity$grid.addView(NovaUi.body(this@SafeGalleryActivity, "Nothing here yet. Photos, videos and panoramas from the Camera appear here."))</ID>
@@ -1618,6 +1624,7 @@
     <ID>TooManyFunctions:WorkspacePagerAdapter.kt$WorkspacePagerAdapter : Adapter</ID>
     <ID>UnusedParameter:LauncherViewModel.kt$LauncherViewModel$freshInstall: Boolean = false</ID>
     <ID>UnusedParameter:NovaUi.kt$NovaUi$context: Context</ID>
+    <ID>UnusedParameter:QuickTiles.kt$QuickTiles$context: Context</ID>
     <ID>UnusedPrivateProperty:LauncherActivity.kt$LauncherActivity.Companion$// The dim behind a dialog that previews on the home screen. private const val PREVIEW_DIALOG_DIM = 0.15f</ID>
     <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address first")</ID>
     <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address in provider settings")</ID>
