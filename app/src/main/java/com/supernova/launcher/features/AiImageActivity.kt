@@ -115,6 +115,24 @@ class AiImageActivity : AppCompatActivity() {
         previewCard.addView(actions)
         root.addView(previewCard)
 
+        val builtInCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@AiImageActivity, this)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiImageActivity, 14) }
+        }
+        builtInCard.addView(NovaUi.title(this, "Built-in wallpapers", 17f))
+        builtInCard.addView(NovaUi.body(this,
+            "Drawn on the phone, in sections: Dark, Abstract, Nature, Water, Great views and Landmarks."))
+        builtInCard.addView(NovaUi.button(this, "Browse built-in wallpapers") {
+            runCatching {
+                startActivity(Intent(this, BuiltInWallpapersActivity::class.java))
+            }
+        })
+        root.addView(builtInCard)
+
         val dynamicCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             NovaUi.cardBackground(this@AiImageActivity, this)

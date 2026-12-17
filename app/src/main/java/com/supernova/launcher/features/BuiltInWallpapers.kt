@@ -1,0 +1,252 @@
+package com.supernova.launcher.features
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
+
+// Built-in wallpapers drawn on the device: gradients with a few shapes,
+// in sections the user can browse. Nothing is downloaded; each one renders
+// at the screen's size when it is applied.
+object BuiltInWallpapers {
+
+    enum class Kind { NONE, ORBS, WAVES, PEAKS, SUN, STARS, CITY, ARCH }
+
+    data class Entry(
+        val id: String,
+        val name: String,
+        val theme: String,
+        val top: Int,
+        val bottom: Int,
+        val accent: Int,
+        val kind: Kind
+    )
+
+    private fun c(hex: String): Int = Color.parseColor(hex)
+
+    val THEMES = listOf("Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks")
+
+    val ALL: List<Entry> = listOf(
+        // Dark
+        Entry("midnight", "Midnight", "Dark", c("#050810"), c("#14233E"), c("#7FB8E8"), Kind.STARS),
+        Entry("charcoal", "Charcoal glow", "Dark", c("#0D0D12"), c("#23232E"), c("#EF476F"), Kind.ORBS),
+        Entry("violet_night", "Violet night", "Dark", c("#12082B"), c("#3B1470"), c("#B388FF"), Kind.STARS),
+        Entry("ember_dark", "Ember dark", "Dark", c("#140A08"), c("#3A1512"), c("#FF8C42"), Kind.ORBS),
+        Entry("deep_sea_dark", "Deep sea", "Dark", c("#02141C"), c("#0B3D4A"), c("#2EC4B6"), Kind.WAVES),
+        // Abstract
+        Entry("aurora", "Aurora", "Abstract", c("#06121F"), c("#11324A"), c("#2EC4B6"), Kind.WAVES),
+        Entry("sunset_orbs", "Sunset orbs", "Abstract", c("#2D1B4E"), c("#FF8C42"), c("#FFD166"), Kind.ORBS),
+        Entry("candy", "Candy", "Abstract", c("#3A1C5C"), c("#B5179E"), c("#F15BB5"), Kind.ORBS),
+        Entry("mint", "Mint mist", "Abstract", c("#06302B"), c("#2EC4B6"), c("#8AC926"), Kind.WAVES),
+        Entry("gold_lines", "Golden hour", "Abstract", c("#1C1206"), c("#8A5A2B"), c("#FFD166"), Kind.WAVES),
+        // Nature
+        Entry("meadow_morning", "Meadow morning", "Nature", c("#7FB8E8"), c("#DFF3C9"), c("#FFD166"), Kind.SUN),
+        Entry("forest", "Forest dusk", "Nature", c("#0E2A1D"), c("#2E5A3E"), c("#FFD166"), Kind.PEAKS),
+        Entry("alpine", "Alpine peaks", "Nature", c("#3A6EA5"), c("#DCEBF5"), c("#FFFFFF"), Kind.PEAKS),
+        Entry("desert", "Desert dunes", "Nature", c("#E8A24A"), c("#F7D08A"), c("#B5179E"), Kind.WAVES),
+        Entry("bloom", "Spring bloom", "Nature", c("#FDE8F3"), c("#F8BBD0"), c("#EF476F"), Kind.ORBS),
+        // Water
+        Entry("ocean", "Ocean", "Water", c("#0B3D91"), c("#4FC3E8"), c("#FFFFFF"), Kind.WAVES),
+        Entry("lagoon", "Lagoon", "Water", c("#0E5A6D"), c("#7FE3D0"), c("#FFFFFF"), Kind.WAVES),
+        Entry("rain", "Rainy day", "Water", c("#35586C"), c("#7FA8B8"), c("#FFFFFF"), Kind.WAVES),
+        Entry("deep_blue", "Deep blue", "Water", c("#02182E"), c("#0B4F6C"), c("#7FB8E8"), Kind.ORBS),
+        // Great views
+        Entry("grand_vista", "Grand vista", "Great views", c("#2E4A7A"), c("#FFB36B"), c("#FFD166"), Kind.PEAKS),
+        Entry("sunrise_vista", "Sunrise vista", "Great views", c("#35586C"), c("#FFD9A0"), c("#FF8C42"), Kind.SUN),
+        Entry("starry_vista", "Starry vista", "Great views", c("#05081C"), c("#1B2A52"), c("#FFFFFF"), Kind.STARS),
+        Entry("misty_vista", "Misty hills", "Great views", c("#54677D"), c("#D8E2EC"), c("#FFFFFF"), Kind.PEAKS),
+        // Landmarks (drawn silhouettes)
+        Entry("city_night", "City night", "Landmarks", c("#0B1026"), c("#3A2E5C"), c("#FFD166"), Kind.CITY),
+        Entry("arches", "Old arches", "Landmarks", c("#E8A24A"), c("#8A4B2B"), c("#3A2415"), Kind.ARCH),
+        Entry("skyline_sunset", "Skyline sunset", "Landmarks", c("#2D1B4E"), c("#FF7B54"), c("#FFD166"), Kind.CITY),
+        Entry("towers", "Towers at dusk", "Landmarks", c("#14213D"), c("#4A3A6B"), c("#FCA311"), Kind.CITY)
+    )
+
+    fun byId(id: String): Entry? = ALL.firstOrNull { it.id == id }
+
+    fun ofTheme(theme: String): List<Entry> =
+        if (theme.isBlank() || theme == "All") ALL else ALL.filter { it.theme == theme }
+
+    // Deterministic choice for a day, so every phone shows the same daily
+    // wallpaper and there is nothing to store but the day it ran.
+    fun dailyFor(dayKey: String, theme: String): Entry {
+        val pool = ofTheme(theme)
+        val seed = (dayKey + theme).hashCode().toLong()
+        return pool[(seed and 0x7FFFFFFFL).toInt() % pool.size]
+    }
+
+    // The wallpaper at width x height.
+    fun render(entry: Entry, width: Int, height: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint().apply { isAntiAlias = true }
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(), entry.top, entry.bottom, Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+        val rnd = Random(entry.id.hashCode())
+        when (entry.kind) {
+            Kind.NONE -> Unit
+            Kind.ORBS -> drawOrbs(canvas, paint, entry, width, height, rnd)
+            Kind.WAVES -> drawWaves(canvas, paint, entry, width, height)
+            Kind.PEAKS -> drawPeaks(canvas, paint, entry, width, height, rnd)
+            Kind.SUN -> drawSun(canvas, paint, entry, width, height)
+            Kind.STARS -> drawStars(canvas, paint, entry, width, height, rnd)
+            Kind.CITY -> drawCity(canvas, paint, entry, width, height, rnd)
+            Kind.ARCH -> drawArches(canvas, paint, entry, width, height)
+        }
+        return bitmap
+    }
+
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        (alpha shl 24) or (color and 0xFFFFFF)
+
+    private fun drawOrbs(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int, rnd: Random) {
+        paint.style = Paint.Style.FILL
+        paint.color = withAlpha(entry.accent, 90)
+        repeat(9) {
+            val r = (w * (0.08f + rnd.nextFloat() * 0.22f))
+            canvas.drawCircle(
+                rnd.nextFloat() * w, rnd.nextFloat() * h, r, paint
+            )
+        }
+        paint.color = withAlpha(entry.accent, 45)
+        repeat(6) {
+            val r = (w * (0.16f + rnd.nextFloat() * 0.3f))
+            canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, r, paint)
+        }
+    }
+
+    private fun drawWaves(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int) {
+        paint.style = Paint.Style.FILL
+        val bands = 5
+        for (b in 0 until bands) {
+            val baseY = h * (0.55f + b * 0.09f)
+            val amp = h * 0.03f * (1 + b)
+            val path = Path()
+            path.moveTo(0f, baseY)
+            var x = 0f
+            while (x <= w) {
+                path.lineTo(x, baseY + sin(x / w.toFloat() * PI * 2 * (1 + b * 0.3)).toFloat() * amp)
+                x += w / 40f
+            }
+            path.lineTo(w.toFloat(), h.toFloat())
+            path.lineTo(0f, h.toFloat())
+            path.close()
+            paint.color = withAlpha(entry.accent, 34 + b * 16)
+            canvas.drawPath(path, paint)
+        }
+    }
+
+    private fun drawPeaks(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int, rnd: Random) {
+        paint.style = Paint.Style.FILL
+        // A soft sun first, so the peaks read against it.
+        paint.color = withAlpha(entry.accent, 190)
+        canvas.drawCircle(w * 0.72f, h * 0.26f, w * 0.09f, paint)
+        val layers = listOf(0.52f to 70, 0.64f to 130, 0.78f to 200)
+        layers.forEach { (baseFrac, alpha) ->
+            val baseY = h * baseFrac
+            val path = Path()
+            path.moveTo(0f, h.toFloat())
+            path.lineTo(0f, baseY + h * 0.05f)
+            var x = 0f
+            while (x < w) {
+                val peakX = x + w * (0.08f + rnd.nextFloat() * 0.12f)
+                val peakY = baseY - h * (0.05f + rnd.nextFloat() * 0.1f)
+                val valleyX = peakX + w * (0.08f + rnd.nextFloat() * 0.12f)
+                val valleyY = baseY + h * (0.01f + rnd.nextFloat() * 0.04f)
+                path.lineTo(peakX, peakY)
+                path.lineTo(valleyX.coerceAtMost(w.toFloat()), valleyY)
+                x = valleyX
+            }
+            path.lineTo(w.toFloat(), h.toFloat())
+            path.close()
+            paint.color = withAlpha(Color.BLACK, alpha)
+            canvas.drawPath(path, paint)
+        }
+    }
+
+    private fun drawSun(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int) {
+        paint.style = Paint.Style.FILL
+        paint.color = withAlpha(entry.accent, 200)
+        canvas.drawCircle(w * 0.5f, h * 0.34f, w * 0.16f, paint)
+        paint.color = withAlpha(entry.accent, 60)
+        canvas.drawCircle(w * 0.5f, h * 0.34f, w * 0.24f, paint)
+        paint.color = withAlpha(entry.bottom, 140)
+        val path = Path().apply {
+            moveTo(0f, h.toFloat())
+            lineTo(0f, h * 0.68f)
+            quadTo(w * 0.5f, h * 0.58f, w.toFloat(), h * 0.7f)
+            lineTo(w.toFloat(), h.toFloat())
+            close()
+        }
+        canvas.drawPath(path, paint)
+    }
+
+    private fun drawStars(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int, rnd: Random) {
+        paint.style = Paint.Style.FILL
+        paint.color = withAlpha(entry.accent, 230)
+        repeat(140) {
+            val r = 1f + rnd.nextFloat() * 2.2f * (w / 1080f + 0.4f)
+            canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.75f, r, paint)
+        }
+        paint.color = withAlpha(entry.accent, 180)
+        canvas.drawCircle(w * 0.78f, h * 0.16f, w * 0.045f, paint)
+    }
+
+    private fun drawCity(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int, rnd: Random) {
+        paint.style = Paint.Style.FILL
+        // Moon or low sun behind the towers.
+        paint.color = withAlpha(entry.accent, 200)
+        canvas.drawCircle(w * 0.5f, h * 0.3f, w * 0.07f, paint)
+        paint.color = withAlpha(Color.BLACK, 215)
+        var x = 0f
+        while (x < w) {
+            val bw = w * (0.07f + rnd.nextFloat() * 0.09f)
+            val bh = h * (0.18f + rnd.nextFloat() * 0.3f)
+            canvas.drawRect(x, h - bh, x + bw, h.toFloat(), paint)
+            x += bw + w * 0.012f
+        }
+        // Lit windows.
+        paint.color = withAlpha(entry.accent, 230)
+        repeat(90) {
+            val wx = rnd.nextFloat() * w
+            val wy = h * (0.55f + rnd.nextFloat() * 0.42f)
+            val s = w * 0.008f
+            canvas.drawRect(wx, wy, wx + s, wy + s * 1.4f, paint)
+        }
+    }
+
+    private fun drawArches(canvas: Canvas, paint: Paint, entry: Entry, w: Int, h: Int) {
+        paint.style = Paint.Style.FILL
+        paint.color = withAlpha(entry.accent, 235)
+        val baseY = h * 0.86f
+        // A row of arches: piers and semicircular tops over a base band.
+        val count = 4
+        val archW = w / count.toFloat()
+        for (i in 0 until count) {
+            val left = i * archW + archW * 0.16f
+            val right = (i + 1) * archW - archW * 0.16f
+            val top = h * 0.34f
+            val path = Path().apply {
+                moveTo(left, baseY)
+                lineTo(left, top + (right - left) / 2)
+                arcTo(
+                    android.graphics.RectF(left, top, right, top + (right - left)),
+                    180f, 180f, true
+                )
+                lineTo(right, baseY)
+                close()
+            }
+            canvas.drawPath(path, paint)
+        }
+        canvas.drawRect(0f, baseY, w.toFloat(), h.toFloat(), paint)
+    }
+}

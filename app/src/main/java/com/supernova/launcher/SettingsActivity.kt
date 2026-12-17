@@ -742,6 +742,17 @@ class SettingsActivity : AppCompatActivity() {
             changeAdminCode = {
                 com.supernova.launcher.features.Codes.change(this, com.supernova.launcher.features.Codes.Kind.ADMIN)
             },
+            pickDailyRandomTheme = {
+                val themes = listOf("", "Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks")
+                com.supernova.launcher.features.NovaUi.menu(
+                    this, "Daily random from",
+                    themes.map { it.ifBlank { "All themes" } }
+                ) { which ->
+                    val theme = themes[which]
+                    viewModel.set(Pref.dailyRandomTheme, theme)
+                    com.supernova.launcher.features.FeatureStore.setDailyRandomTheme(this, theme)
+                }
+            },
             changeSafeCode = {
                 com.supernova.launcher.features.Codes.change(this, com.supernova.launcher.features.Codes.Kind.SAFE)
             }

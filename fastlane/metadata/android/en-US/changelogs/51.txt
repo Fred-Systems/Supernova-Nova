@@ -1,0 +1,2 @@
+- Built-in wallpapers: a collection drawn on the phone in sections (Dark, Abstract, Nature, Water, Great views, Landmarks). Tap one and choose home, lock, drawer, or any mix. Also reachable from the wallpaper menu and the AI wallpapers screen.
+- Daily random wallpaper: a new built-in wallpaper every day (home and lock), from all themes or one you pick, in Settings.

@@ -1375,6 +1375,31 @@ class LauncherActivity :
             }
         }
         viewModel.applyHabitDockIfEnabled()
+        // Daily random built-in wallpaper (Nova), when turned on.
+        if (com.supernova.launcher.features.FeatureStore.dailyRandom(this)) {
+            lifecycleScope.launch {
+                val today = com.supernova.launcher.features.GeoWeather.todayKey()
+                if (com.supernova.launcher.features.FeatureStore.dailyRandomDay(this@LauncherActivity) != today) {
+                    val theme = com.supernova.launcher.features.FeatureStore.dailyRandomTheme(this@LauncherActivity)
+                    val entry = com.supernova.launcher.features.BuiltInWallpapers.dailyFor(today, theme)
+                    withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            val metrics = resources.displayMetrics
+                            val bitmap = com.supernova.launcher.features.BuiltInWallpapers
+                                .render(entry, metrics.widthPixels, metrics.heightPixels)
+                            com.supernova.launcher.features.NovaMedia.setWallpaper(
+                                this@LauncherActivity, bitmap,
+                                android.app.WallpaperManager.FLAG_SYSTEM or
+                                    android.app.WallpaperManager.FLAG_LOCK
+                            )
+                            bitmap.recycle()
+                            true
+                        }
+                    }
+                    com.supernova.launcher.features.FeatureStore.setDailyRandomDay(this@LauncherActivity, today)
+                }
+            }
+        }
         // Daily weather wallpaper rotation (Nova), when turned on.
         if (viewModel.state.value.prefs.dailyWallpaper) {
             lifecycleScope.launch {
@@ -6063,7 +6088,8 @@ class LauncherActivity :
             getString(R.string.wallpaper_from_files),
             getString(R.string.wallpaper_ai_generated),
             getString(R.string.wallpaper_weather_static),
-            getString(R.string.wallpaper_weather_animated)
+            getString(R.string.wallpaper_weather_animated),
+            getString(R.string.wallpaper_built_in)
         )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.home_action_wallpaper)
@@ -6077,6 +6103,9 @@ class LauncherActivity :
                     }.onFailure { Toast.makeText(this, R.string.launch_failed, Toast.LENGTH_SHORT).show() }
                     2 -> startActivity(
                         Intent(this, com.supernova.launcher.features.AiImageActivity::class.java)
+                    )
+                    5 -> startActivity(
+                        Intent(this, com.supernova.launcher.features.BuiltInWallpapersActivity::class.java)
                     )
                     3 -> lifecycleScope.launch {
                         val result = com.supernova.launcher.features.DynamicWallpaper

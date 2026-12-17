@@ -638,6 +638,8 @@ data class LauncherPrefs(
     // Temperature in Fahrenheit (off: Celsius) and a 24-hour clock (off:
     // 12-hour). Each can be changed on its own.
     val weatherFahrenheit: Boolean = true,
+    val dailyRandom: Boolean = false,
+    val dailyRandomTheme: String = "",
     val clock24Hour: Boolean = false,
     // Where the user dragged the desktop search bar, "x,y" in dp from the
     // top-left; empty is its normal slot.

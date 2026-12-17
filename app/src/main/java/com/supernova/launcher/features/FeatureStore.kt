@@ -293,6 +293,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setClockColor(context: Context, hex: String) =
         prefs(context).edit().putString("clock_color", hex).apply()
 
+    // The daily random built-in wallpaper: on, its source theme ("" = all),
+    // and the day it last ran.
+    fun dailyRandom(context: Context): Boolean =
+        prefs(context).getBoolean("daily_random", false)
+    fun setDailyRandom(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("daily_random", on).apply()
+    fun dailyRandomTheme(context: Context): String =
+        prefs(context).getString("daily_random_theme", "") ?: ""
+    fun setDailyRandomTheme(context: Context, theme: String) =
+        prefs(context).edit().putString("daily_random_theme", theme).apply()
+    fun dailyRandomDay(context: Context): String =
+        prefs(context).getString("daily_random_day", "").orEmpty()
+    fun setDailyRandomDay(context: Context, day: String) =
+        prefs(context).edit().putString("daily_random_day", day).apply()
+
     // The day the Zmanim widget shows: 0 is today, ± for another day.
     fun zmanimDayOffset(context: Context): Int = prefs(context).getInt("zmanim_day_offset", 0)
     fun setZmanimDayOffset(context: Context, offset: Int) =

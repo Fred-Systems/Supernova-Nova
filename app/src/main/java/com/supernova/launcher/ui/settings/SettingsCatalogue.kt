@@ -149,6 +149,7 @@ object SettingsCatalogue {
         val applyAnimatedWallpaper: () -> Unit = {},
         val openAppLimits: () -> Unit = {},
         val changeAdminCode: () -> Unit = {},
+        val pickDailyRandomTheme: () -> Unit = {},
         val changeSafeCode: () -> Unit = {}
     )
 
@@ -2197,6 +2198,18 @@ object SettingsCatalogue {
                     subtitle = R.string.nova_locked_chip_summary
                 ),
                 SettingItem.Toggle(
+                    R.string.nova_daily_random,
+                    get = { it.dailyRandom },
+                    set = { viewModel.set(Pref.dailyRandom, it) },
+                    subtitle = R.string.nova_daily_random_summary
+                ),
+                SettingItem.Row(
+                    R.string.nova_daily_random_theme,
+                    subtitle = { it.dailyRandomTheme.ifBlank { "All themes" } },
+                    onClick = actions.pickDailyRandomTheme,
+                    visibleIf = { it.dailyRandom }
+                ),
+                SettingItem.Toggle(
                     R.string.nova_fahrenheit,
                     get = { it.weatherFahrenheit },
                     set = { viewModel.set(Pref.weatherFahrenheit, it) },
@@ -2339,7 +2352,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.14" },
+                    subtitle = { "Supernova Nova v0.4.15" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

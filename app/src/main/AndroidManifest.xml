@@ -363,6 +363,12 @@
         </activity-alias>
 
         <activity
+            android:name=".features.BuiltInWallpapersActivity"
+            android:exported="false"
+            android:label="Built-in wallpapers"
+            android:launchMode="singleTop" />
+
+        <activity
             android:name=".features.AiImageActivity"
             android:exported="false"
             android:label="AI wallpapers"
