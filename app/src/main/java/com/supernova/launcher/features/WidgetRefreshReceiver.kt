@@ -33,7 +33,8 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
         // The list-backed widgets reload their rows too.
         listOf(
             ZmanimWidgetProvider::class.java to R.id.widget_zmanim_list,
-            NotificationWidgetProvider::class.java to R.id.widget_notifications_list
+            NotificationWidgetProvider::class.java to R.id.widget_notifications_list,
+            QuickTilesWidgetProvider::class.java to R.id.quick_tiles_list
         ).forEach { (provider, listId) ->
             val ids = manager.getAppWidgetIds(ComponentName(context, provider))
             if (ids.isNotEmpty()) runCatching { manager.notifyAppWidgetViewDataChanged(ids, listId) }

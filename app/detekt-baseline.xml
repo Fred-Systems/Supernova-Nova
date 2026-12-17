@@ -33,6 +33,7 @@
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun refreshMessages()</ID>
+    <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun showProviders()</ID>
     <ID>CyclomaticComplexMethod:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean ): Result&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
     <ID>CyclomaticComplexMethod:AiImageActivity.kt$AiImageActivity$private fun chooseDynamicTargets(animated: Boolean)</ID>
@@ -167,6 +168,7 @@
     <ID>LongMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>LongMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
     <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, chatId: String, text: String, useMemory: Boolean, saveMemory: Boolean, onDone: ((String) -&gt; Unit)? = null )</ID>
+    <ID>LongParameterList:AiProviders.kt$AiClient$( base: String, key: String, model: String, system: String, messages: List&lt;AiMessage&gt;, thinking: String = "" )</ID>
     <ID>LongParameterList:AiProviders.kt$AiClient$( context: Context, provider: AiProvider, apiKey: String, model: String, system: String, messages: List&lt;AiMessage&gt; )</ID>
     <ID>LongParameterList:AppDrawerAdapter.kt$AppDrawerAdapter$( private val appCatalog: AppCatalog, private val decorateIcon: (Drawable?, LaunchableApp) -&gt; Drawable?, private val decorateFolderIcon: (Drawable, FolderEntry) -&gt; Drawable = { icon, _ -&gt; icon }, private val onClick: (View, LaunchableApp) -&gt; Unit, private val onLongPress: (View, LaunchableApp) -&gt; Unit, private val onWebSearch: () -&gt; Unit, // Tap on one of the "Search with" marks shown when nothing matched. private val onChip: (com.supernova.launcher.search.SearchChip, String) -&gt; Unit = { _, _ -&gt; }, private val onFolderClick: (View, FolderEntry) -&gt; Unit = { _, _ -&gt; }, // A folder long-pressed: its menu, and a drag that puts a copy on the // home screen. private val onFolderLongPress: (View, FolderEntry) -&gt; Unit = { _, _ -&gt; } )</ID>
     <ID>LongParameterList:AppEditSheet.kt$AppEditSheet$( context: Context, scope: CoroutineScope, viewModel: LauncherViewModel, // Null only with shortcut, for one with no app behind it. app: LaunchableApp?, // Host-provided photo picker (the ActivityResult launcher must be // registered on the activity); null hides the photo options. pickPhoto: PhotoPicker? = null, // Per-item swipe editing. Non-null only when editing a placed // workspace item: `swipeLabels` reads the current up/down labels and // `onEditSwipe` opens the host picker, calling back with the chosen // label (null = cleared) so the row can refresh without racing the // async model write. swipeLabels: ((down: Boolean) -&gt; String?)? = null, onEditSwipe: ((down: Boolean, onPicked: (String?) -&gt; Unit) -&gt; Unit)? = null, shortcut: ShortcutEdit? = null, // Opened from the drawer: the sheet also lists the drawer tabs and // folders to put the app in. fromDrawer: Boolean = false, // A placed copy of `app`: the edit is that copy's own. placed: com.supernova.launcher.data.LauncherItem? = null )</ID>
@@ -620,6 +622,7 @@
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$44</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$6</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$72</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$80</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$96</ID>
     <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$0.001f</ID>
     <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$10</ID>
@@ -793,6 +796,7 @@
     <ID>MagicNumber:Pref.kt$Pref$1200</ID>
     <ID>MagicNumber:Pref.kt$Pref$40</ID>
     <ID>MagicNumber:QuickTiles.kt$QuickTilesWidgetProvider.Companion$9301</ID>
+    <ID>MagicNumber:QuickTiles.kt$QuickTilesWidgetProvider.Companion$9302</ID>
     <ID>MagicNumber:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$15f</ID>
     <ID>MagicNumber:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$16f</ID>
     <ID>MagicNumber:SafeCameraActivity.kt$SafeCameraActivity$1.03f</ID>
@@ -1259,6 +1263,8 @@
     <ID>MaxLineLength:AiActivity.kt$AiActivity$"Pollinations is free and needs no sign-up. For other providers, paste a key: you can save several keys per provider and rotate between them. Keys stay on this phone."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$"The agent will work on the phone live. Watch the screen panel, stop anytime, minimize to keep watching."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$"This is my soul: the persona I follow. Edit it freely. (Changing it will be flagged to you here, and I will say so in chat.)"</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$AiProvider.OPENAI to "OpenAI: platform.openai.com, API keys, Create new secret key (starts sk-). Needs billing."</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$AiProvider.OPENROUTER to "OpenRouter: openrouter.ai, Keys, Create key (starts sk-or-). Many models, one key."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$FeatureStore.putChat(this, chat.copy(messages = chat.messages + FeatureStore.ChatMsg("assistant", text)))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$NovaMedia.saveBitmapToGallery(this@AiActivity, bitmap, "nova_screenshot_${System.currentTimeMillis()}.jpg")</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$actions.addView(NovaUi.chip(this, "Chats", R.drawable.ic_menu_drawer_groups) { safeAction("Chats") { showChats() } })</ID>
@@ -1270,13 +1276,14 @@
     <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "Provider: ${current.label}\nModel: ${AiClient.defaultModel(current, FeatureStore.model(this))}"))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "What should I be called? Pick one or write your own. You can rename me later."))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$confirmRow.addView(confirmLabelView, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$help[provider] ?: "Open the provider's developer console (the API section of its site), create a key, and paste it here. The hint under the field shows what its keys look like."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$hint = if (agentMode) "Tell the agent what to do..." else "Message ${FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }}..."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$if (!resumed) FeatureStore.notifyAi(this@AiActivity, FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }, answer)</ID>
-    <ID>MaxLineLength:AiActivity.kt$AiActivity$if (AgentOverlay.isShowing()) AgentOverlay.update(update.status, update.screenshot, update.confirmAction)</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$if (mem.isEmpty()) column.addView(NovaUi.body(this, "Memory is empty. Ask me to remember things, or add one below."))</ID>
-    <ID>MaxLineLength:AiActivity.kt$AiActivity$runOnUiThread { appendAssistant("The agent could not finish: ${result.exceptionOrNull()?.message ?: ""}") }</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$return</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8))</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/app/apikey")))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$val agent = CheckBox(this).apply { text = "Run as agent (control the phone)"; setTextColor(NovaUi.primaryText(this@AiActivity)) }</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$val daily = CheckBox(this).apply { text = "Repeat every day"; setTextColor(NovaUi.primaryText(this@AiActivity)) }</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$val prompt = NovaUi.input(this, "What should I do? e.g. Check the weather and tell me how to dress, or the news")</ID>
@@ -1628,6 +1635,7 @@
     <ID>TooManyFunctions:WorkspaceDrops.kt$WorkspaceDrops : DropTarget</ID>
     <ID>TooManyFunctions:WorkspaceGeometry.kt$WorkspaceGeometry</ID>
     <ID>TooManyFunctions:WorkspacePagerAdapter.kt$WorkspacePagerAdapter : Adapter</ID>
+    <ID>UnusedParameter:DrawerController.kt$DrawerController$forSearch: Boolean = false</ID>
     <ID>UnusedParameter:LauncherViewModel.kt$LauncherViewModel$freshInstall: Boolean = false</ID>
     <ID>UnusedParameter:NovaUi.kt$NovaUi$context: Context</ID>
     <ID>UnusedPrivateProperty:LauncherActivity.kt$LauncherActivity.Companion$// The dim behind a dialog that previews on the home screen. private const val PREVIEW_DIALOG_DIM = 0.15f</ID>

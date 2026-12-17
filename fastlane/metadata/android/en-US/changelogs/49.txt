@@ -1,0 +1,8 @@
+- Moving the search bar no longer crashes (the drag catcher needs the launcher root's own layout params); it also drags sideways, and a moved bar keeps its right edge.
+- The agent's work reads as a conversation: your instruction is added to the chat and the final summary is one assistant message when it ends (always a closing line).
+- Auto mode recognises more task phrasings ("can you open ...", verbs in the opening words) and runs the agent for them.
+- Safe Mode: the feed cannot be opened by the right-edge swipe either when it is off there.
+- The drawer's Auto keyboard setting now decides for a search open too: turn it off and no keyboard comes up.
+- Icon pickers (categories, apps, folders) no longer offer admin-locked apps.
+- Providers: a thinking level (Default/Low/Medium/High) per provider, sent as reasoning effort; a "How to get an API key" guide recommending Gemini with links.
+- Weather widget: sunrise and sunset, bigger temperature; Quick tiles widget is a scrolling list now.

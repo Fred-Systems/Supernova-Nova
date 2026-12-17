@@ -291,6 +291,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                         )
                         views.setTextViewText(R.id.widget_weather_body, "Allow Location for weather")
                         views.setTextViewText(R.id.widget_weather_extra, "")
+                        views.setTextViewText(R.id.widget_weather_sun, "")
                     } else {
                         views.setInt(
                             R.id.widget_weather_root, "setBackgroundResource",
@@ -302,6 +303,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                             WeatherUnits.temp(context, weather.tempC)
                         )
                         views.setTextViewText(R.id.widget_weather_body, weather.label)
+                        runCatching {
+                            val z = GeoWeather.zmanim(weather.latLon.lat, weather.latLon.lon)
+                            views.setTextViewText(
+                                R.id.widget_weather_sun,
+                                "Sunrise ${WeatherUnits.clock(context, z.sunrise)}" +
+                                    "  ·  Sunset ${WeatherUnits.clock(context, z.sunset)}"
+                            )
+                        }
                         views.setTextViewText(
                             R.id.widget_weather_extra,
                             buildString {

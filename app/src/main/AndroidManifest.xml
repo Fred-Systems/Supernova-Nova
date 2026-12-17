@@ -546,6 +546,11 @@
             android:name=".features.QuickTileReceiver"
             android:exported="false" />
 
+        <service
+            android:name=".features.QuickTilesWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- After an update (or a reboot) the home-screen widgets are drawn
              again, instead of staying blank until something else refreshes
              them. -->

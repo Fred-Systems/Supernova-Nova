@@ -105,6 +105,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setImageProviderId(context: Context, provider: String) =
         prefs(context).edit().putString("ai_image_provider", provider).apply()
 
+    // Per-provider thinking level ("" = the model's default): LOW, MEDIUM
+    // or HIGH, sent as the provider supports it.
+    fun thinkingLevel(context: Context, provider: String): String {
+        val raw = prefs(context).getString("ai_thinking", null) ?: return ""
+        return runCatching { JSONObject(raw).optString(provider) }.getOrDefault("")
+    }
+
+    fun setThinkingLevel(context: Context, provider: String, level: String) {
+        val p = prefs(context)
+        val obj = runCatching { JSONObject(p.getString("ai_thinking", null) ?: "{}") }
+            .getOrDefault(JSONObject())
+        obj.put(provider, level.trim().uppercase())
+        p.edit().putString("ai_thinking", obj.toString()).apply()
+    }
+
     // Per-provider image model (used when generating with that provider).
     fun imageModel(context: Context, provider: String): String {
         val raw = prefs(context).getString("ai_image_models", null) ?: return ""

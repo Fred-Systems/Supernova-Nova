@@ -416,10 +416,14 @@ object IconPickerSheet {
         showIconGrid(context, viewModel, grid, onPick)
     }
 
-    private fun appChoices(viewModel: LauncherViewModel): List<LaunchableApp> =
-        viewModel.state.value.apps
+    private fun appChoices(viewModel: LauncherViewModel): List<LaunchableApp> {
+        // Apps locked by the admin are hidden everywhere, icon choices too.
+        val locked = com.supernova.launcher.features.FeatureStore.lockedApps(viewModel.getApplication())
+        return viewModel.state.value.apps
             .filterNot { it.privateSpace }
+            .filterNot { "${it.userSerial}/${it.packageName}/${it.className}" in locked }
             .distinctBy { "${it.packageName}/${it.className}" }
+    }
 
     // What the icon row shows for a pick from a grid: the pack drawable's
     // name, or the name of the app whose icon it is.

@@ -489,17 +489,23 @@ class AiActivity : AppCompatActivity() {
     }
 
     // A message that asks for something to be done on the phone (Auto mode
-    // sends these to the agent).
+    // sends these to the agent). Verb anywhere in the opening words, so
+    // "can you open the clock" counts as "open the clock" does.
     private fun looksLikeTask(text: String): Boolean {
-        val words = text.trim().lowercase().split(Regex("\\s+")).take(3)
+        val t = text.trim().lowercase()
         val starters = setOf(
             "open", "launch", "start", "set", "turn", "enable", "disable", "call", "text", "send",
             "message", "search", "find", "play", "install", "uninstall", "lock", "unlock", "hide",
             "show", "add", "remove", "delete", "create", "schedule", "remind", "take", "screenshot",
             "record", "go", "navigate", "order", "book", "check", "change", "move", "rename",
-            "toggle", "switch", "put", "make", "do", "close", "stop", "restart", "reboot"
+            "toggle", "switch", "put", "make", "do", "close", "stop", "restart", "reboot", "dial",
+            "compose", "write to", "whatsapp", "email"
         )
-        return words.firstOrNull() in starters
+        val words = t.split(Regex("\\W+")).filter { it.isNotBlank() }
+        if (words.take(4).any { it in starters }) return true
+        // "go to settings", "turn on wifi": the verb after a polite lead-in.
+        return Regex("\\b(open|launch|turn|set|enable|disable|toggle|call|dial|text|send|install|uninstall|lock|hide|show|schedule|remind|record|navigate)\\b")
+            .containsMatchIn(words.take(6).joinToString(" "))
     }
 
     private fun sendText(raw: String) {
@@ -555,17 +561,22 @@ class AiActivity : AppCompatActivity() {
         }
     }
 
+    // The agent's work reads as a conversation: the instruction goes into the
+    // chat, every step shows on the live screen, and the final summary is one
+    // assistant message when the task ends.
     private fun runAgent(instruction: String) {
         livePanel.visibility = View.VISIBLE
         liveStatus.text = "Starting agent..."
         setThinking(true)
-        val temp = tempChat
-        if (temp != null) {
-            tempChat = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("user", instruction))
-        }
+        appendUser(instruction)
+        refreshMessages()
+        messagesScroll?.scrollTo(0, 0)
         agentJob?.cancel()
         agentJob = lifecycleScope.launch(Dispatchers.IO) {
+            var lastSay = ""
             val result = AgentEngine.runTask(this@AiActivity, instruction) { update ->
+                if (update.status.isNotBlank()) lastSay = update.status
+                if (update.summary.isNotBlank()) lastSay = update.summary
                 runOnUiThread {
                     liveStatus.text = update.status
                     if (update.confirmAction != null) {
@@ -574,23 +585,37 @@ class AiActivity : AppCompatActivity() {
                     } else {
                         confirmRow.visibility = View.GONE
                     }
-                    update.screenshot?.let { liveImage.setImageBitmap(it) }
-                    if (AgentOverlay.isShowing()) AgentOverlay.update(update.status, update.screenshot, update.confirmAction)
-                    if (update.done) {
-                        appendAssistant(update.summary.ifBlank { update.status })
+                    update.screenshot?.let {
+                        liveImage.visibility = View.VISIBLE
+                        liveImage.setImageBitmap(it)
+                    }
+                    if (AgentOverlay.isShowing()) {
+                        AgentOverlay.update(update.status, update.screenshot, update.confirmAction)
                     }
                 }
             }
-            runOnUiThread { setThinking(false) }
-            if (result.isFailure) {
-                runOnUiThread { appendAssistant("The agent could not finish: ${result.exceptionOrNull()?.message ?: ""}") }
-            }
             withContext(Dispatchers.Main) {
-                if (!resumed) {
-                    FeatureStore.notifyAi(this@AiActivity, "Agent finished", result.getOrElse { it.message ?: "Done" })
+                setThinking(false)
+                // Always a closing line, whichever way it ended.
+                val closing = result.getOrElse {
+                    if (lastSay.isNotBlank()) lastSay
+                    else "The agent could not finish: ${it.message ?: "unknown error"}"
                 }
+                if (closing.isNotBlank()) appendAssistant(closing)
+                if (!resumed) FeatureStore.notifyAi(this@AiActivity, "Agent finished", closing)
             }
         }
+    }
+
+    private fun appendUser(text: String) {
+        if (text.isBlank()) return
+        val temp = tempChat
+        if (temp != null) {
+            tempChat = temp.copy(messages = temp.messages + FeatureStore.ChatMsg("user", text))
+            return
+        }
+        val chat = FeatureStore.chats(this).firstOrNull { it.id == chatId } ?: FeatureStore.mainChat(this)
+        FeatureStore.putChat(this, chat.copy(messages = chat.messages + FeatureStore.ChatMsg("user", text)))
     }
 
     private fun appendAssistant(text: String) {
@@ -929,6 +954,21 @@ class AiActivity : AppCompatActivity() {
                     }
                 })
             }
+            // Thinking level, for the models that reason.
+            val thinking = FeatureStore.thinkingLevel(this, current.name)
+            val thinkRow = NovaUi.row(this)
+            thinkRow.addView(NovaUi.body(this, "Thinking:", 13f, NovaUi.primaryText(this)))
+            listOf("" to "Default", "LOW" to "Low", "MEDIUM" to "Medium", "HIGH" to "High")
+                .forEach { (value, label) ->
+                    thinkRow.addView(NovaUi.smallButton(this, if (thinking == value) "[$label]" else label) {
+                        FeatureStore.setThinkingLevel(this, current.name, value)
+                        fill()
+                    })
+                }
+            column.addView(thinkRow)
+            column.addView(NovaUi.smallButton(this, "How to get an API key") {
+                showKeyHelp(current)
+            })
             column.addView(NovaUi.button(this, "Fetch live models") {
                 toast("Fetching models from ${current.label}...")
                 lifecycleScope.launch(Dispatchers.IO) {
@@ -957,6 +997,36 @@ class AiActivity : AppCompatActivity() {
         }
         fill()
         dialog("Providers and keys", column)
+    }
+
+    // Where each provider's key comes from, with Gemini first: free to
+    // start, and the shortest sign-up.
+    private fun showKeyHelp(provider: AiProvider) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this,
+            "Recommended first: Gemini. It is free to start and the key takes a minute:\n" +
+                "1) Open Google AI Studio. 2) Sign in with a Google account. 3) Tap Get API key.\n" +
+                "4) Create API key. 5) Copy it (it starts AIza...) and paste it here under Gemini (Google).",
+            13f, NovaUi.primaryText(this)))
+        column.addView(NovaUi.button(this, "Open the Gemini key page") {
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/app/apikey")))
+            }
+        })
+        val help = mapOf(
+            AiProvider.OPENAI to "OpenAI: platform.openai.com, API keys, Create new secret key (starts sk-). Needs billing.",
+            AiProvider.ANTHROPIC to "Claude: console.anthropic.com, API keys, Create key (starts sk-ant-).",
+            AiProvider.OPENROUTER to "OpenRouter: openrouter.ai, Keys, Create key (starts sk-or-). Many models, one key.",
+            AiProvider.GROQ to "Groq: console.groq.com, API keys (starts gsk_). Fast and free to try.",
+            AiProvider.NVIDIA to "NVIDIA: build.nvidia.com, pick a model, Get API key (starts nvapi-).",
+            AiProvider.POLLINATIONS to "Pollinations is free and needs no key at all: just pick it as the provider."
+        )
+        column.addView(NovaUi.body(this,
+            help[provider] ?: "Open the provider's developer console (the API section of its site), create a key, and paste it here. The hint under the field shows what its keys look like.",
+            13f))
+        column.addView(NovaUi.body(this,
+            "Paste the key into the field under the provider and tap Add key. Keys stay on this phone.", 12f))
+        dialog("How to get a key", column)
     }
 
     private fun showModelPicker(provider: AiProvider, models: List<String>) {

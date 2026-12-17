@@ -196,16 +196,22 @@ class QuickTilesWidgetProvider : AppWidgetProvider() {
 
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_quick_tiles)
-            views.removeAllViews(R.id.quick_tiles_container)
-            QuickTiles.selected(context).forEach { tile ->
-                val row = RemoteViews(context.packageName, R.layout.widget_quick_tile)
-                row.setImageViewResource(R.id.quick_tile_icon, tile.icon)
-                row.setTextViewText(R.id.quick_tile_label, tile.label)
-                runCatching {
-                    row.setOnClickPendingIntent(R.id.quick_tile_root, QuickTileReceiver.pending(context, tile))
-                }
-                views.addView(R.id.quick_tiles_container, row)
+            // A list, so the tiles scroll on the home screen.
+            val serviceIntent = Intent(context, QuickTilesWidgetService::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                data = android.net.Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
             }
+            views.setRemoteAdapter(R.id.quick_tiles_list, serviceIntent)
+            views.setEmptyView(R.id.quick_tiles_list, R.id.quick_tiles_empty)
+            // A tapped row fills its tile's id into this template.
+            val template = Intent(context, QuickTileReceiver::class.java)
+            views.setPendingIntentTemplate(
+                R.id.quick_tiles_list,
+                PendingIntent.getBroadcast(
+                    context, 9302, template,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
+            )
             runCatching {
                 views.setOnClickPendingIntent(
                     R.id.quick_tiles_edit,
@@ -219,6 +225,41 @@ class QuickTilesWidgetProvider : AppWidgetProvider() {
                 )
             }
             manager.updateAppWidget(id, views)
+            runCatching { manager.notifyAppWidgetViewDataChanged(id, R.id.quick_tiles_list) }
+        }
+    }
+}
+
+// The Quick tiles widget's scrolling rows.
+class QuickTilesWidgetService : android.widget.RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+
+    private class Factory(private val context: Context) : RemoteViewsFactory {
+        private var tiles: List<QuickTile> = emptyList()
+
+        override fun onCreate() = Unit
+        override fun onDataSetChanged() {
+            tiles = QuickTiles.selected(context)
+        }
+        override fun onDestroy() {
+            tiles = emptyList()
+        }
+        override fun getCount(): Int = tiles.size
+        override fun getViewTypeCount(): Int = 1
+        override fun getItemId(position: Int): Long = position.toLong()
+        override fun hasStableIds(): Boolean = false
+        override fun getLoadingView(): RemoteViews? = null
+
+        override fun getViewAt(position: Int): RemoteViews? {
+            val tile = tiles.getOrNull(position) ?: return null
+            val row = RemoteViews(context.packageName, R.layout.widget_quick_tile)
+            row.setImageViewResource(R.id.quick_tile_icon, tile.icon)
+            row.setTextViewText(R.id.quick_tile_label, tile.label)
+            row.setOnClickFillInIntent(
+                R.id.quick_tile_root,
+                Intent().putExtra(QuickTileReceiver.EXTRA_TILE, tile.id)
+            )
+            return row
         }
     }
 }

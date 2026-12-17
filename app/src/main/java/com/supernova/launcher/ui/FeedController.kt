@@ -311,7 +311,12 @@ class FeedController(
                 if (!prefs.feedEnabled) return TouchResult.PASS
                 if (isOpen) {
                     closeTracking = true
-                } else {
+                } else if (
+                    !com.supernova.launcher.features.FeatureStore.safeLocked(context) ||
+                    com.supernova.launcher.features.FeatureStore.safeFeedEnabled(context)
+                ) {
+                    // Not inside Safe Mode, where the feed is off unless
+                    // allowed (the edge swipe used to get round that).
                     edgeTracking = prefs.feedEdgeSwipe && ev.x <= context.dp(EDGE_GUTTER_DP)
                     pullTracking = !edgeTracking && canPullFromWorkspace(ev.x, ev.y)
                 }

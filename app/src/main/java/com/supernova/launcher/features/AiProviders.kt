@@ -114,7 +114,10 @@ object AiClient {
                 else -> {
                     val base = provider.base(context)
                     if (base.isBlank()) throw IllegalStateException("Add your server address in provider settings")
-                    openAiChat(base.trimEnd('/'), apiKey, cleanModel, system, messages)
+                    openAiChat(
+                        base.trimEnd('/'), apiKey, cleanModel, system, messages,
+                        thinking = FeatureStore.thinkingLevel(context, provider.name)
+                    )
                 }
             }
         }
@@ -140,13 +143,19 @@ object AiClient {
         } else body
     }
 
-    private fun openAiChat(base: String, key: String, model: String, system: String, messages: List<AiMessage>): String {
+    private fun openAiChat(
+        base: String, key: String, model: String, system: String, messages: List<AiMessage>,
+        thinking: String = ""
+    ): String {
         val all = mutableListOf<AiMessage>()
         if (system.isNotBlank()) all += AiMessage("system", system)
         all += messages
         val payload = JSONObject()
             .put("model", model)
             .put("messages", JSONArray(all.map { JSONObject().put("role", it.role).put("content", it.text) }))
+        // Providers that take a reasoning effort get the level the user set;
+        // the ones that don't ignore it.
+        if (thinking.isNotBlank()) payload.put("reasoning_effort", thinking.lowercase())
         val body = httpPost("$base/chat/completions", payload.toString(), bearer(key))
         val choices = JSONObject(body).optJSONArray("choices") ?: throw IllegalStateException("No reply from provider")
         return choices.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()

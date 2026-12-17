@@ -1273,7 +1273,7 @@ class DrawerController(
         if (!isVisible || turnRound) {
             // Focus (and the keyboard it may bring) waits for the settle:
             // the IME coming up mid-slide stalls the sheet's last pixels.
-            val settled = { focusOnOpen(prefs, forSearch) }
+            val settled = { focusOnOpen(prefs) }
             when (transition) {
                 DrawerTransition.SLIDE_UP -> slideIn(prefs, settled)
                 DrawerTransition.ZOOM, DrawerTransition.FADE -> revealInPlace(prefs, settled)
@@ -1359,8 +1359,9 @@ class DrawerController(
     // would cover the whole app list (DrawerKeyboardRoom). A tablet in
     // landscape is tall enough and keeps it (#472). The field stays
     // focusable - one tap still brings the keyboard up.
-    private fun focusOnOpen(prefs: LauncherPrefs, forSearch: Boolean) {
-        val wanted = (prefs.drawerAutoKeyboard || forSearch) &&
+    private fun focusOnOpen(prefs: LauncherPrefs) {
+        // The Auto keyboard setting decides, for a search open too.
+        val wanted = prefs.drawerAutoKeyboard &&
             DrawerKeyboardRoom.hasRoom(isLandscape(), context.resources.configuration.screenHeightDp)
         if (searchFieldVisible && !searchGlobalOnTap && wanted) {
             binding.drawerSearch.requestFocus()
@@ -1480,7 +1481,7 @@ class DrawerController(
         val nominal = Animations.duration(prefs, SwipeSettle.NOMINAL_MS)
         if (open) {
             val settle = SwipeSettle.of(sheet.translationY, -velocityY, nominal)
-            animateProgress(1f, settle.durationMs, settle) { focusOnOpen(prefs, forSearch = false) }
+            animateProgress(1f, settle.durationMs, settle) { focusOnOpen(prefs) }
             onOpenStateChanged?.invoke(true)
         } else {
             slideOut(prefs, settle = SwipeSettle.of(height - sheet.translationY, velocityY, nominal))

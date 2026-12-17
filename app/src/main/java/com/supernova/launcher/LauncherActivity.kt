@@ -3149,9 +3149,13 @@ class LauncherActivity :
         // A bar the user dragged somewhere keeps that spot ("x,y" in dp),
         // whatever slot it would take; Reset in its menu clears it.
         parseBarPos(prefs.searchBarPos)?.let { (x, y) ->
-            barParams.leftMargin = dp(x)
-            barParams.topMargin = dp(y)
+            val left = dp(x.coerceAtLeast(0))
+            barParams.leftMargin = left
+            barParams.topMargin = dp(y.coerceAtLeast(0))
             barParams.bottomMargin = 0
+            if (binding.root.width > 0) {
+                barParams.width = (binding.root.width - left - dp(16)).coerceAtLeast(dp(80))
+            }
             (barParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams)
                 ?.gravity = Gravity.TOP or Gravity.START
         }
@@ -3757,24 +3761,41 @@ class LauncherActivity :
             setBackgroundColor(0x33000000)
             isClickable = true
         }
-        binding.root.addView(overlay, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
+        // The root is a CoordinatorLayout: it casts every child's params to
+        // its own type on measure, so generic ones crash it.
+        binding.root.addView(
+            overlay,
+            androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        var downRawX = 0f
         var downRawY = 0f
         overlay.setOnTouchListener { _, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> downRawY = event.rawY
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                }
                 MotionEvent.ACTION_MOVE -> {
-                    val maxShift = binding.root.height - bar.height - bar.top
-                    val minShift = -bar.top
+                    val maxShiftY = binding.root.height - bar.height - bar.top
+                    val minShiftY = -bar.top
                     bar.translationY = (event.rawY - downRawY).coerceIn(
-                        minShift.toFloat(), maxShift.coerceAtLeast(0).toFloat()
+                        minShiftY.toFloat(), maxShiftY.coerceAtLeast(0).toFloat()
+                    )
+                    // Sideways too: the moved bar narrows to keep ending at
+                    // the right edge, so it can be pulled inward.
+                    val maxShiftX = binding.root.width - bar.width - bar.left
+                    bar.translationX = (event.rawX - downRawX).coerceIn(
+                        (-bar.left).toFloat(), maxShiftX.coerceAtLeast(0).toFloat()
                     )
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val density = resources.displayMetrics.density
+                    val finalLeft = (bar.left + bar.translationX).coerceAtLeast(0f)
                     val finalTop = (bar.top + bar.translationY).coerceAtLeast(0f)
-                    val value = "${(bar.left / density).toInt()},${(finalTop / density).toInt()}"
+                    val value = "${(finalLeft / density).toInt()},${(finalTop / density).toInt()}"
+                    bar.translationX = 0f
                     bar.translationY = 0f
                     binding.root.removeView(overlay)
                     viewModel.set(Pref.searchBarPos, value)
