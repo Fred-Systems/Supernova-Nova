@@ -1,0 +1,4 @@
+- Clock widget shows the Hebrew date and this week's parsha (fetched from Hebcal once a week and kept), next to the English date.
+- New World clock widget: a scrolling list of clocks for the cities you choose, each with its day (today, tomorrow, yesterday).
+- New App carousel widget: the apps you choose flip past one by one and open on a tap; locked and hidden apps are never offered.
+- New Clock widget: a big live clock in a colour you pick, with the English date, the Hebrew date and the parsha; tap it to change the colour.

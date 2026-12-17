@@ -135,6 +135,10 @@
     <string name="usage_stats_row_subtitle">Opens the usage statistics screen</string>
     <string name="widget_notifications_desc">Your notifications, all of them, scrollable</string>
     <string name="widget_quick_tiles_desc">The phone\'s switches as a widget: choose which and their order</string>
+    <string name="widget_world_clock_desc">Clocks around the world: choose the cities</string>
+    <string name="widget_world_clock_empty">Tap to pick cities</string>
+    <string name="widget_carousel_desc">Your apps flipping past, one by one</string>
+    <string name="widget_clock_desc">A live clock in your colour, with the Hebrew date and this week\'s parsha</string>
     <string name="widget_notifications_empty">No notifications right now</string>
     <string name="widget_notifications_access">Allow notification access to see notifications here. Tap to open it</string>
     <string name="group_tab_label">Show the category name</string>

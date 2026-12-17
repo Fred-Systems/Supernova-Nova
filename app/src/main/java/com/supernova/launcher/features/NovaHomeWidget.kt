@@ -45,6 +45,18 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                         R.id.widget_novahome_date,
                         com.supernova.launcher.AppFormat.date(context, now.time, "EEEMMMd")
                     )
+                    val hebrewDate = HebrewCalendar.format(now)
+                    // The parsha is fetched in the background once a week and
+                    // kept; the cached one shows meanwhile.
+                    views.setTextViewText(
+                        R.id.widget_novahome_hebrew,
+                        buildString {
+                            append(hebrewDate)
+                            val parsha = FeatureStore.parsha(context)
+                            if (parsha.isNotBlank()) append("  ·  ")
+                            if (parsha.isNotBlank()) append("Parashat ").append(parsha)
+                        }
+                    )
                     views.setTextViewText(
                         R.id.widget_novahome_weather,
                         weather?.let { "${it.label} · ${WeatherUnits.temp(context, it.tempC)}" }
@@ -74,6 +86,15 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                     }
                     views.setOnClickPendingIntent(R.id.widget_novahome_root, tapIntent)
                     manager.updateAppWidget(id, views)
+                }
+                runCatching {
+                    // Now cached: redraw once with the parsha in. A cache that
+                    // was already fresh does not redraw again.
+                    if (FeatureStore.parshaStale(context) &&
+                        Parsha.current(context).isNotBlank()
+                    ) {
+                        onUpdate(context, manager, ids)
+                    }
                 }
             } finally {
                 pending.finish()

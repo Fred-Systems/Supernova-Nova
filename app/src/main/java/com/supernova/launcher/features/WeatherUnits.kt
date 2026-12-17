@@ -45,4 +45,33 @@ object WeatherUnits {
 
     fun clock(context: Context, date: Date): String =
         SimpleDateFormat(if (clock24(context)) "HH:mm" else "h:mm a", Locale.getDefault()).format(date)
+
+    // The time of day in another time zone, in the user's 12/24-hour style.
+    fun clockIn(context: Context, zoneId: String, date: Date = Date()): String = runCatching {
+        val format = SimpleDateFormat(if (clock24(context)) "HH:mm" else "h:mm a", Locale.getDefault())
+        format.timeZone = java.util.TimeZone.getTimeZone(zoneId)
+        format.format(date)
+    }.getOrDefault("")
+
+    // Whether the date in `zoneId` is today, yesterday or tomorrow, locally.
+    fun dayWord(zoneId: String): String {
+        val zone = java.util.TimeZone.getTimeZone(zoneId)
+        val today = java.util.Calendar.getInstance()
+        val there = java.util.Calendar.getInstance().apply {
+            timeZone = zone
+            timeInMillis = today.timeInMillis
+            set(java.util.Calendar.HOUR_OF_DAY, 12)
+        }
+        val hereNoon = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 12)
+        }
+        val diff = kotlin.math.round(
+            (there.timeInMillis - hereNoon.timeInMillis).toDouble() / 86_400_000
+        ).toInt()
+        return when (diff) {
+            -1 -> "Yesterday"
+            1 -> "Tomorrow"
+            else -> "Today"
+        }
+    }
 }

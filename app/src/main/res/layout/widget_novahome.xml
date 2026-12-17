@@ -39,6 +39,14 @@
             android:textSize="11sp" />
 
         <TextView
+            android:id="@+id/widget_novahome_hebrew"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="#BFFFFFFF"
+            android:textSize="11sp" />
+
+        <TextView
             android:id="@+id/widget_novahome_weather"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

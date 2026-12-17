@@ -564,6 +564,87 @@
         </receiver>
 
         <receiver
+            android:name=".features.CarouselOpenReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".features.WorldClockWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <service
+            android:name=".features.CarouselWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <activity
+            android:name=".features.WorldClockConfigActivity"
+            android:exported="true"
+            android:label="World clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".features.CarouselConfigActivity"
+            android:exported="true"
+            android:label="App carousel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".features.ClockConfigActivity"
+            android:exported="true"
+            android:label="Clock colour">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".features.WorldClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_world_clock_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_world_clock_info" />
+        </receiver>
+
+        <receiver
+            android:name=".features.CarouselWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_carousel_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_carousel_info" />
+        </receiver>
+
+        <receiver
+            android:name=".features.ClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_clock_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_ON" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_info" />
+        </receiver>
+
+        <receiver
             android:name=".features.QuickTilesWidgetProvider"
             android:exported="true"
             android:label="@string/widget_quick_tiles_desc">

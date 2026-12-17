@@ -252,6 +252,47 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setQuickTiles(context: Context, tiles: List<String>) =
         prefs(context).edit().putString("quick_tiles", tiles.joinToString(",")).apply()
 
+    // This week's parsha, fetched from Hebcal and kept until the week ends.
+    fun parsha(context: Context): String = prefs(context).getString("parsha_name", "") ?: ""
+    fun setParsha(context: Context, name: String, untilEpochMs: Long) =
+        prefs(context).edit()
+            .putString("parsha_name", name)
+            .putLong("parsha_until", untilEpochMs)
+            .apply()
+    fun parshaStale(context: Context): Boolean =
+        System.currentTimeMillis() > prefs(context).getLong("parsha_until", 0L)
+
+    // The world clock widget's cities, in order.
+    fun worldClockCities(context: Context): List<String> =
+        prefs(context).getString("world_clock_cities", "").orEmpty().split(',').filter { it.isNotBlank() }
+    fun setWorldClockCities(context: Context, cities: List<String>) =
+        prefs(context).edit().putString("world_clock_cities", cities.joinToString(",")).apply()
+
+    // The carousel widget's apps, as "package/class" pairs in order.
+    fun carouselApps(context: Context): List<CarouselApp> {
+        val raw = prefs(context).getString("carousel_apps", "").orEmpty()
+        return raw.split(',').filter { it.isNotBlank() }.mapNotNull { entry ->
+            val pkg = entry.substringBefore('/')
+            val cls = entry.substringAfter('/', "")
+            if (pkg.isBlank() || cls.isBlank()) null
+            else CarouselApp(pkg, cls, runCatching {
+                val pm = context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg))
+        }
+    }
+
+    fun setCarouselApps(context: Context, apps: List<CarouselApp>) =
+        prefs(context).edit()
+            .putString("carousel_apps", apps.joinToString(",") { "${it.packageName}/${it.className}" })
+            .apply()
+
+    // The clock widget's colour (ARGB hex).
+    fun clockColor(context: Context): String =
+        prefs(context).getString("clock_color", "#FFFFFF") ?: "#FFFFFF"
+    fun setClockColor(context: Context, hex: String) =
+        prefs(context).edit().putString("clock_color", hex).apply()
+
     // The day the Zmanim widget shows: 0 is today, ± for another day.
     fun zmanimDayOffset(context: Context): Int = prefs(context).getInt("zmanim_day_offset", 0)
     fun setZmanimDayOffset(context: Context, offset: Int) =

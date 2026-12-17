@@ -18,7 +18,10 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             WeatherWidgetProvider::class.java,
             ZmanimWidgetProvider::class.java,
             StatusBarWidgetProvider::class.java,
-            QuickTilesWidgetProvider::class.java
+            QuickTilesWidgetProvider::class.java,
+            WorldClockWidgetProvider::class.java,
+            CarouselWidgetProvider::class.java,
+            ClockWidgetProvider::class.java
         ).forEach { provider ->
             val ids = manager.getAppWidgetIds(ComponentName(context, provider))
             if (ids.isEmpty()) return@forEach
@@ -34,7 +37,9 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
         listOf(
             ZmanimWidgetProvider::class.java to R.id.widget_zmanim_list,
             NotificationWidgetProvider::class.java to R.id.widget_notifications_list,
-            QuickTilesWidgetProvider::class.java to R.id.quick_tiles_list
+            QuickTilesWidgetProvider::class.java to R.id.quick_tiles_list,
+            WorldClockWidgetProvider::class.java to R.id.widget_world_clock_list,
+            CarouselWidgetProvider::class.java to R.id.carousel_flipper
         ).forEach { (provider, listId) ->
             val ids = manager.getAppWidgetIds(ComponentName(context, provider))
             if (ids.isNotEmpty()) runCatching { manager.notifyAppWidgetViewDataChanged(ids, listId) }
