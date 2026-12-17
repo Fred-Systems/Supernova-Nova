@@ -43,7 +43,23 @@ enum class AiProvider(
     }
 }
 
-data class AiMessage(val role: String, val text: String)
+data class AiMessage(
+    val role: String,
+    val text: String,
+    // An attached image (base64), only ever on the latest user message.
+    val imageMime: String = "",
+    val imageBase64: String = ""
+)
+
+// Something the user attached to a chat message: an image the model can see,
+// a text file whose contents ride along, or a file only named.
+data class AiAttachment(
+    val name: String,
+    val mime: String,
+    val imageBase64: String = "",
+    val textContent: String = "",
+    val sizeBytes: Long = 0L
+)
 
 object AiClient {
 
@@ -152,7 +168,15 @@ object AiClient {
         all += messages
         val payload = JSONObject()
             .put("model", model)
-            .put("messages", JSONArray(all.map { JSONObject().put("role", it.role).put("content", it.text) }))
+            .put("messages", JSONArray(all.map { msg ->
+                val content: Any = if (msg.imageBase64.isNotBlank()) {
+                    JSONArray()
+                        .put(JSONObject().put("type", "text").put("text", msg.text))
+                        .put(JSONObject().put("type", "image_url").put("image_url",
+                            JSONObject().put("url", "data:${msg.imageMime};base64,${msg.imageBase64}")))
+                } else msg.text
+                JSONObject().put("role", msg.role).put("content", content)
+            }))
         // Providers that take a reasoning effort get the level the user set;
         // the ones that don't ignore it.
         if (thinking.isNotBlank()) payload.put("reasoning_effort", thinking.lowercase())
@@ -167,8 +191,19 @@ object AiClient {
         val payload = JSONObject()
             .put("model", model)
             .put("max_tokens", 4096)
-            .put("messages", JSONArray(messages.map {
-                JSONObject().put("role", if (it.role == "assistant") "assistant" else "user").put("content", it.text)
+            .put("messages", JSONArray(messages.map { msg ->
+                val content: Any = if (msg.imageBase64.isNotBlank()) {
+                    JSONArray()
+                        .put(JSONObject().put("type", "image").put("source",
+                            JSONObject()
+                                .put("type", "base64")
+                                .put("media_type", msg.imageMime)
+                                .put("data", msg.imageBase64)))
+                        .put(JSONObject().put("type", "text").put("text", msg.text))
+                } else msg.text
+                JSONObject()
+                    .put("role", if (msg.role == "assistant") "assistant" else "user")
+                    .put("content", content)
             }))
         if (system.isNotBlank()) payload.put("system", system)
         val body = httpPost("${p.baseUrl}/messages", payload.toString(), anthropicHeaders(key))
@@ -181,9 +216,16 @@ object AiClient {
 
     private fun geminiChat(p: AiProvider, key: String, model: String, system: String, messages: List<AiMessage>): String {
         val contents = JSONArray(messages.map { msg ->
+            val parts = JSONArray().put(JSONObject().put("text", msg.text))
+            if (msg.imageBase64.isNotBlank()) {
+                parts.put(JSONObject().put("inline_data",
+                    JSONObject()
+                        .put("mime_type", msg.imageMime)
+                        .put("data", msg.imageBase64)))
+            }
             JSONObject()
                 .put("role", if (msg.role == "assistant") "model" else "user")
-                .put("parts", JSONArray().put(JSONObject().put("text", msg.text)))
+                .put("parts", parts)
         })
         val payload = JSONObject().put("contents", contents)
         if (system.isNotBlank()) {

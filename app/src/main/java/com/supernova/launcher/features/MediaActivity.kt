@@ -1,0 +1,260 @@
+package com.supernova.launcher.features
+
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Bundle
+import android.provider.MediaStore
+import android.widget.GridLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+// Everything Nova saved on the device, in one place: AI pictures and
+// screenshots (Pictures/Supernova), screen recordings (Movies/Supernova),
+// downloads the assistant saved (Download/Supernova), AI wallpaper options
+// and what the Safe camera took. Tap a picture or video to view it here;
+// files open in the app's own viewer.
+class MediaActivity : AppCompatActivity() {
+
+    private data class MediaRow(
+        val title: String,
+        val subtitle: String,
+        val file: File?,
+        val uri: Uri?
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = NovaUi.root(this)
+        root.addView(NovaUi.title(this, "Media"))
+        root.addView(NovaUi.body(this,
+            "Everything the assistant saved: pictures, screenshots, recordings and downloads."))
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            addView(column)
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        root.addView(scroll)
+        setContentView(root)
+        load(column)
+    }
+
+    private fun load(column: LinearLayout) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val sections = mutableListOf<Pair<String, List<MediaRow>>>()
+            queryStore(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME,
+                    MediaStore.Images.Media.DATE_ADDED))
+                ?.let { if (it.isNotEmpty()) sections += "Pictures" to it }
+            queryStore(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME,
+                    MediaStore.Video.Media.DATE_ADDED))
+                ?.let { if (it.isNotEmpty()) sections += "Videos" to it }
+            queryDownloads()?.let { if (it.isNotEmpty()) sections += "Downloads" to it }
+            filesOf(FeatureStore.wallpaperOptionsDir(this@MediaActivity), "AI wallpapers")
+                ?.let { if (it.isNotEmpty()) sections += "AI wallpapers" to it }
+            filesOf(File(filesDir, "safe_camera"), "Safe camera")
+                ?.let { if (it.isNotEmpty()) sections += "Safe camera" to it }
+
+            withContext(Dispatchers.Main) {
+                column.removeAllViews()
+                if (sections.isEmpty()) {
+                    column.addView(NovaUi.body(this@MediaActivity,
+                        "Nothing here yet. Ask the assistant for a picture or a download and it appears here."))
+                    return@withContext
+                }
+                sections.forEach { (title, rows) ->
+                    column.addView(NovaUi.title(this@MediaActivity, title, 17f))
+                    val grid = GridLayout(this@MediaActivity).apply { columnCount = 3 }
+                    rows.take(30).forEach { row -> grid.addView(cellFor(row)) }
+                    column.addView(grid)
+                }
+            }
+        }
+    }
+
+    private fun queryStore(base: Uri, projection: Array<String>): List<MediaRow>? {
+        val pathColumn = when (base) {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI -> MediaStore.Images.Media.RELATIVE_PATH
+            else -> MediaStore.Video.Media.RELATIVE_PATH
+        }
+        return runCatching {
+            contentResolver.query(
+                base, projection + pathColumn,
+                "$pathColumn LIKE ?", arrayOf("%Supernova%"),
+                "${MediaStore.MediaColumns.DATE_ADDED} DESC"
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+                buildList {
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(idIdx)
+                        add(
+                            MediaRow(
+                                title = cursor.getString(nameIdx).orEmpty(),
+                                subtitle = "",
+                                file = null,
+                                uri = Uri.withAppendedPath(base, id.toString())
+                            )
+                        )
+                    }
+                }
+            }.orEmpty()
+        }.getOrNull()
+    }
+
+    private fun queryDownloads(): List<MediaRow>? = runCatching {
+        contentResolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
+            "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
+            arrayOf("%Supernova%"),
+            "${MediaStore.Downloads.DATE_ADDED} DESC"
+        )?.use { cursor ->
+            val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+            val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        MediaRow(
+                            title = cursor.getString(nameIdx).orEmpty(),
+                            subtitle = "Download",
+                            file = null,
+                            uri = Uri.withAppendedPath(
+                                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                cursor.getLong(idIdx).toString()
+                            )
+                        )
+                    )
+                }
+            }
+        }.orEmpty()
+    }.getOrNull()
+
+    private fun filesOf(dir: File, label: String): List<MediaRow>? = runCatching {
+        dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }
+            ?.map { MediaRow(it.name, label, it, null) }
+    }.getOrNull()
+
+    private fun cellFor(row: MediaRow): LinearLayout {
+        val cell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(NovaUi.dp(this@MediaActivity, 3), NovaUi.dp(this@MediaActivity, 5),
+                NovaUi.dp(this@MediaActivity, 3), NovaUi.dp(this@MediaActivity, 5))
+        }
+        val thumb = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = row.title
+            setBackgroundColor(android.graphics.Color.DKGRAY)
+        }
+        val size = (resources.displayMetrics.widthPixels - NovaUi.dp(this, 44)) / 3
+        thumb.layoutParams = LinearLayout.LayoutParams(size, size)
+        cell.addView(thumb)
+        cell.addView(NovaUi.body(this, row.title, 10f, NovaUi.primaryText(this)).apply {
+            maxLines = 1
+            gravity = android.view.Gravity.CENTER
+        })
+        cell.setOnClickListener { open(row) }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bmp = thumbnail(row)
+            if (bmp != null) withContext(Dispatchers.Main) { thumb.setImageBitmap(bmp) }
+        }
+        return cell
+    }
+
+    private fun thumbnail(row: MediaRow): android.graphics.Bitmap? {
+        val isVideo = row.file?.name?.endsWith(".mp4", true) == true ||
+            row.title.endsWith(".mp4", true)
+        return if (isVideo) {
+            val retriever = MediaMetadataRetriever()
+            runCatching {
+                if (row.file != null) retriever.setDataSource(row.file.absolutePath)
+                else if (row.uri != null) retriever.setDataSource(this, row.uri)
+                retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            }.getOrNull().also { runCatching { retriever.release() } }
+        } else {
+            runCatching {
+                val options = BitmapFactory.Options().apply { inSampleSize = 6 }
+                if (row.file != null) BitmapFactory.decodeFile(row.file.absolutePath, options)
+                else if (row.uri != null) {
+                    contentResolver.openInputStream(row.uri)?.use {
+                        BitmapFactory.decodeStream(it, null, options)
+                    }
+                } else null
+            }.getOrNull()
+        }
+    }
+
+    private fun open(row: MediaRow) {
+        val isVideo = row.file?.name?.endsWith(".mp4", true) == true ||
+            row.title.endsWith(".mp4", true)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@MediaActivity, this)
+        }
+        var player: android.widget.VideoView? = null
+        if (isVideo) {
+            val video = android.widget.VideoView(this)
+            player = video
+            column.addView(video, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 320)
+            ))
+            val controller = android.widget.MediaController(this).apply { setAnchorView(video) }
+            video.setMediaController(controller)
+            runCatching {
+                val uri = row.uri ?: row.file?.let {
+                    FileProvider.getUriForFile(this, "$packageName.fileprovider", it)
+                }
+                video.setVideoURI(uri)
+                video.setOnPreparedListener { it.setVolume(1f, 1f); video.start() }
+            }
+        } else {
+            val image = ImageView(this).apply {
+                adjustViewBounds = true
+                setBackgroundColor(android.graphics.Color.BLACK)
+            }
+            column.addView(image)
+            lifecycleScope.launch(Dispatchers.IO) {
+                val bmp = runCatching {
+                    if (row.file != null) BitmapFactory.decodeFile(row.file.absolutePath)
+                    else if (row.uri != null) {
+                        contentResolver.openInputStream(row.uri)?.use {
+                            BitmapFactory.decodeStream(it)
+                        }
+                    } else null
+                }.getOrNull()
+                if (bmp != null) withContext(Dispatchers.Main) { image.setImageBitmap(bmp) }
+            }
+        }
+        val actions = NovaUi.row(this)
+        actions.addView(NovaUi.smallButton(this, "Share") {
+            runCatching {
+                val uri = row.uri ?: row.file?.let {
+                    FileProvider.getUriForFile(this, "$packageName.fileprovider", it)
+                } ?: return@smallButton
+                val share = Intent(Intent.ACTION_SEND)
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .setType(row.file?.let { mimeOf(it) } ?: "*/*")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(share, "Share"))
+            }
+        })
+        column.addView(actions)
+        NovaUi.dialog(this, row.title, column, onClose = { player?.stopPlayback() })
+    }
+
+    private fun mimeOf(file: File): String =
+        android.webkit.MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+}

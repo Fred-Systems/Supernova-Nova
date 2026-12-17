@@ -1,0 +1,4 @@
+- Attach files to a chat message: images the model can see (OpenAI, Claude and Gemini shapes; the free provider is told it cannot see them), text files that ride along as text, and any other file named in the message.
+- Replies are formatted: code blocks with Copy, bold and headings styled, a Copy button on every reply, Save file buttons for file links (downloads to Download/Supernova), and a numbered list at the end becomes tappable choices.
+- The agent can download a file (with the A-OK first).
+- New Media area (AI More menu): Pictures, Videos, Downloads, AI wallpapers and the Safe camera, in one grid with an in-app viewer and share.

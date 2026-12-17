@@ -59,9 +59,20 @@ object AiEngine {
         history: List<FeatureStore.ChatMsg>,
         userText: String,
         useMemory: Boolean,
-        saveMemory: Boolean
+        saveMemory: Boolean,
+        attachment: AiAttachment? = null
     ): Result<String> {
-        val trimmed = userText.trim()
+        val base = userText.trim()
+        // An attached text file rides along as text; an image goes as an
+        // image part; anything else is named so the model knows it is there.
+        val trimmed = when {
+            attachment == null -> base
+            attachment.textContent.isNotBlank() ->
+                "$base\n\n[Attached file: ${attachment.name}]\n${attachment.textContent}"
+            attachment.imageBase64.isNotBlank() -> base
+            else -> "$base\n\n[Attached file: ${attachment.name} " +
+                "(${attachment.sizeBytes} bytes, ${attachment.mime}) — its contents are not readable by the model.]"
+        }
         // Local memory commands first: instant, and they always work.
         val lower = trimmed.lowercase()
         val rememberPrefix = listOf("remember that ", "remember ", "please remember ")
@@ -95,7 +106,15 @@ object AiEngine {
                 "No ${provider.label} API key saved yet. Open Providers in the AI screen, paste a key (or switch to Pollinations, which is free and needs none), then ask again."
             ))
         }
-        val messages = (history.takeLast(20).map { AiMessage(it.role, it.text) } + AiMessage("user", trimmed))
+        val lastMessage = when {
+            attachment?.imageBase64?.isNotBlank() == true &&
+                provider.style != AiProvider.Style.POLLINATIONS ->
+                AiMessage("user", trimmed, attachment.mime, attachment.imageBase64)
+            attachment?.imageBase64?.isNotBlank() == true ->
+                AiMessage("user", trimmed + "\n\n[Attached image: ${attachment.name} — this provider cannot see images; ask with a vision provider for that.]")
+            else -> AiMessage("user", trimmed)
+        }
+        val messages = history.takeLast(20).map { AiMessage(it.role, it.text) } + lastMessage
         val result = AiClient.chat(context, provider, key, FeatureStore.model(context), systemPrompt(context, useMemory), messages)
         if (result.isSuccess && saveMemory && useMemory) {
             learnFacts(context, trimmed, result.getOrThrow())
@@ -136,16 +155,18 @@ object AiEngine {
         text: String,
         useMemory: Boolean,
         saveMemory: Boolean,
+        attachment: AiAttachment? = null,
         onDone: ((String) -> Unit)? = null
     ) {
         val app = context.applicationContext
         val chat = FeatureStore.chats(app).firstOrNull { it.id == chatId }
             ?: FeatureStore.mainChat(app)
-        val updated = chat.copy(messages = chat.messages + FeatureStore.ChatMsg("user", text))
+        val shownText = if (attachment != null) "$text\n[Attached: ${attachment.name}]" else text
+        val updated = chat.copy(messages = chat.messages + FeatureStore.ChatMsg("user", shownText))
         FeatureStore.putChat(app, updated)
         _busy.value = true
         appScope.launch {
-            val result = reply(app, updated.messages.dropLast(1), text, useMemory, saveMemory)
+            val result = reply(app, updated.messages.dropLast(1), text, useMemory, saveMemory, attachment)
             val answer = result.getOrElse { "I could not answer that. ${it.message ?: ""}" }
             val fresh = FeatureStore.chats(app).firstOrNull { it.id == chatId } ?: updated
             FeatureStore.putChat(app, fresh.copy(messages = fresh.messages + FeatureStore.ChatMsg("assistant", answer)))

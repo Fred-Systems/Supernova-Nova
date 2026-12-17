@@ -39,6 +39,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 
 // The assistant's home: chat (main, side and temporary), the phone-control
@@ -60,6 +62,9 @@ class AiActivity : AppCompatActivity() {
     private var dotsAnimator: android.animation.ObjectAnimator? = null
     private var agentJob: Job? = null
     private var resumed: Boolean = false
+
+    private var pendingAttachment: AiAttachment? = null
+    private lateinit var attachRow: LinearLayout
 
     private lateinit var avatar: NovaAvatarView
     private lateinit var nameLabel: TextView
@@ -363,7 +368,12 @@ class AiActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_search_card)
             setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))
         }
+        attachRow = NovaUi.row(this).apply { visibility = View.GONE }
+        root.addView(attachRow)
         inputRow.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        inputRow.addView(NovaUi.chip(this, "Attach") {
+            safeAction("Attach") { pickAttachment() }
+        })
         inputRow.addView(NovaUi.chip(this, "Send", R.drawable.ic_nova_send) {
             safeAction("Send") { sendText(input.text.toString()) }
         })
@@ -442,27 +452,268 @@ class AiActivity : AppCompatActivity() {
                 }
                 column.addView(head)
             }
-            val bubble = TextView(this).apply {
-                text = msg.text
-                textSize = 15f
-                setTextColor(android.graphics.Color.WHITE)
-                setLineSpacing(0f, 1.2f)
-                setBackgroundResource(
-                    if (mine) R.drawable.bg_nova_bubble_user else R.drawable.bg_nova_bubble_ai
-                )
+            if (mine) {
+                val bubble = TextView(this).apply {
+                    text = msg.text
+                    textSize = 15f
+                    setTextColor(android.graphics.Color.WHITE)
+                    setLineSpacing(0f, 1.2f)
+                    setBackgroundResource(R.drawable.bg_nova_bubble_user)
+                }
+                val widthPixels = resources.displayMetrics.widthPixels
+                val params = LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { width = (widthPixels * 0.82f).toInt() }
+                column.addView(bubble, params)
+            } else {
+                // Assistant replies are formatted: code blocks, bold, copies,
+                // file links, and tappable choices from a numbered list.
+                addFormattedMessage(column, msg.text)
             }
-            val widthPixels = resources.displayMetrics.widthPixels
-            val params = LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { width = (widthPixels * 0.82f).toInt() }
-            column.addView(bubble, params)
             messagesColumn.addView(column)
         }
         messagesScroll?.post { messagesScroll?.fullScroll(View.FOCUS_DOWN) }
     }
 
     // -- Sending --------------------------------------------------------------
+
+    private fun refreshAttachRow() {
+        if (!::attachRow.isInitialized) return
+        attachRow.removeAllViews()
+        val att = pendingAttachment
+        if (att == null) {
+            attachRow.visibility = View.GONE
+            return
+        }
+        attachRow.visibility = View.VISIBLE
+        attachRow.addView(NovaUi.body(this, "Attached: ${att.name}", 13f, NovaUi.primaryText(this)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        attachRow.addView(NovaUi.smallButton(this, "Remove") {
+            pendingAttachment = null
+            refreshAttachRow()
+        })
+    }
+
+    private val pickDocument = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.IO) {
+            val att = runCatching { readAttachment(uri) }.getOrNull()
+            withContext(Dispatchers.Main) {
+                if (att == null) {
+                    toast("That file is too big (over 8 MB) or could not be read.")
+                } else {
+                    pendingAttachment = att
+                    refreshAttachRow()
+                    toast("Attached ${att.name}.")
+                }
+            }
+        }
+    }
+
+    private fun pickAttachment() {
+        pickDocument.launch(arrayOf("*/*"))
+    }
+
+    // Reads the picked file: images are shrunk to a sane size and encoded,
+    // text-like files ride along as text, anything else is named only.
+    private fun readAttachment(uri: android.net.Uri): AiAttachment? {
+        val cr = contentResolver
+        val name = runCatching {
+            cr.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: "file"
+        val size = runCatching {
+            cr.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        }.getOrNull() ?: 0L
+        if (size > 8_000_000L) return null
+        val mime = cr.getType(uri).orEmpty()
+        val bytes = cr.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val isText = mime.startsWith("text/") || ext in setOf(
+            "txt", "md", "json", "xml", "csv", "log", "kt", "java", "html", "ini", "yml", "yaml", "srt", "vtt"
+        )
+        return when {
+            mime.startsWith("image/") -> {
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+                val scaled = scaleToFit(bitmap, 1568)
+                val out = java.io.ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                if (scaled !== bitmap) scaled.recycle()
+                bitmap.recycle()
+                AiAttachment(name, "image/jpeg",
+                    android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP),
+                    sizeBytes = size)
+            }
+            isText -> AiAttachment(name, mime.ifBlank { "text/plain" },
+                textContent = bytes.decodeToString().take(20_000), sizeBytes = size)
+            else -> AiAttachment(name, mime.ifBlank { "application/octet-stream" }, sizeBytes = size)
+        }
+    }
+
+    private fun scaleToFit(source: Bitmap, maxEdge: Int): Bitmap {
+        val longest = maxOf(source.width, source.height)
+        if (longest <= maxEdge) return source
+        val scale = maxEdge.toFloat() / longest
+        return Bitmap.createScaledBitmap(
+            source,
+            (source.width * scale).toInt().coerceAtLeast(1),
+            (source.height * scale).toInt().coerceAtLeast(1),
+            true
+        )
+    }
+
+    // An assistant reply, rendered: markdown fences become code blocks with a
+    // Copy button, **bold** and # headings get their style, file links get a
+    // Save chip, and a trailing numbered list becomes choice chips that send
+    // the choice as the next message.
+    private fun addFormattedMessage(column: LinearLayout, text: String) {
+        val widthPixels = resources.displayMetrics.widthPixels
+        val params = LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { width = (widthPixels * 0.88f).toInt() }
+        val bubble = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_nova_bubble_ai)
+            setPadding(NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 10),
+                NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 10))
+        }
+        val parts = text.split("```")
+        parts.forEachIndexed { index, part ->
+            if (index % 2 == 1) {
+                val codeLines = part.trim().lines()
+                val code = if (codeLines.size > 1 &&
+                    codeLines.first().all { it.isLetterOrDigit() || it in "_+-" }
+                ) {
+                    codeLines.drop(1).joinToString("\n")
+                } else {
+                    codeLines.joinToString("\n")
+                }
+                val codeView = TextView(this).apply {
+                    this.text = code
+                    textSize = 12.5f
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    setTextColor(android.graphics.Color.WHITE)
+                    setBackgroundColor(0x66000000)
+                    setPadding(NovaUi.dp(this@AiActivity, 8), NovaUi.dp(this@AiActivity, 6),
+                        NovaUi.dp(this@AiActivity, 8), NovaUi.dp(this@AiActivity, 6))
+                    setTextIsSelectable(true)
+                }
+                bubble.addView(codeView)
+                val copyRow = NovaUi.row(this)
+                copyRow.addView(NovaUi.smallButton(this, "Copy code") { copyText(code) })
+                bubble.addView(copyRow)
+            } else if (part.isNotBlank()) {
+                bubble.addView(styledText(part.trim()))
+            }
+        }
+        column.addView(bubble, params)
+
+        val actions = NovaUi.row(this)
+        actions.addView(NovaUi.smallButton(this, "Copy") { copyText(text) })
+        fileUrls(text).take(3).forEach { url ->
+            actions.addView(NovaUi.smallButton(this, "Save file") { saveFileUrl(url) })
+        }
+        column.addView(actions)
+
+        val choices = trailingChoices(text)
+        if (choices.isNotEmpty()) {
+            val choiceRow = NovaUi.row(this)
+            val scroll = android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(choiceRow)
+            }
+            choices.forEach { choice ->
+                choiceRow.addView(NovaUi.chip(this, choice) { sendText(choice) })
+            }
+            column.addView(scroll)
+        }
+    }
+
+    private fun styledText(body: String): TextView = TextView(this).apply {
+        textSize = 15f
+        setTextColor(android.graphics.Color.WHITE)
+        setLineSpacing(0f, 1.2f)
+        // **bold** spans and # headings, kept simple and readable.
+        val spans = android.text.SpannableStringBuilder()
+        body.lineSequence().forEachIndexed { lineIndex, rawLine ->
+            val line = rawLine.removePrefix("### ").removePrefix("## ").removePrefix("# ")
+            val heading = line != rawLine
+            val start = spans.length
+            var rest = line
+            while (true) {
+                val open = rest.indexOf("**")
+                if (open < 0) { spans.append(rest); break }
+                val close = rest.indexOf("**", open + 2)
+                if (close < 0) { spans.append(rest); break }
+                spans.append(rest.substring(0, open))
+                val boldStart = spans.length
+                spans.append(rest.substring(open + 2, close))
+                spans.setSpan(
+                    android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                    boldStart, spans.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                rest = rest.substring(close + 2)
+            }
+            if (heading) {
+                spans.setSpan(
+                    android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                    start, spans.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                spans.setSpan(
+                    android.text.style.RelativeSizeSpan(1.15f),
+                    start, spans.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            if (lineIndex < body.lineSequence().count() - 1) spans.append("\n")
+        }
+        text = spans
+        setTextIsSelectable(true)
+    }
+
+    private fun copyText(value: String) {
+        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Nova", value))
+        toast("Copied.")
+    }
+
+    // Links in a reply that point at files (images, videos, docs, APKs).
+    private fun fileUrls(text: String): List<String> =
+        Regex("https?://\\S+").findAll(text).map { it.value.trimEnd('.', ',', ')') }
+            .filter { url ->
+                val path = url.substringBefore('?').lowercase()
+                listOf(".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".pdf", ".apk",
+                    ".txt", ".md", ".zip", ".mp3", ".wav", ".doc", ".docx", ".csv", ".json")
+                    .any { path.endsWith(it) }
+            }.toList()
+
+    private fun saveFileUrl(url: String) {
+        toast("Saving the file...")
+        lifecycleScope.launch(Dispatchers.IO) {
+            val name = NovaMedia.saveUrlToDownloads(this@AiActivity, url)
+            withContext(Dispatchers.Main) {
+                toast(if (name != null) "Saved to Download/Supernova: $name" else "Could not save that file.")
+            }
+        }
+    }
+
+    // A numbered list at the very end of a reply, as tappable choices.
+    private fun trailingChoices(text: String): List<String> {
+        val lines = text.lineSequence().map { it.trim() }.toList()
+        val choices = mutableListOf<String>()
+        for (line in lines.asReversed()) {
+            if (line.isBlank()) break
+            val option = Regex("^(\\d+)[.)]\\s+(.+)$").matchEntire(line)?.groupValues?.get(2)?.trim()
+            if (option.isNullOrBlank() || option.length > 80) break
+            choices += option
+            if (choices.size >= 6) break
+        }
+        return choices.reversed()
+    }
 
     private fun refreshMode() {
         if (!::agentToggleView.isInitialized) return
@@ -522,8 +773,9 @@ class AiActivity : AppCompatActivity() {
             tempChat = updated
             refreshMessages()
             lifecycleScope.launch(Dispatchers.IO) {
+                val att = pendingAttachment.also { pendingAttachment = null; refreshAttachRow() }
                 val result = AiEngine.reply(this@AiActivity, updated.messages.dropLast(1), text,
-                    useMemory = tempPersonalized, saveMemory = false)
+                    useMemory = tempPersonalized, saveMemory = false, attachment = att)
                 val answer = result.getOrElse { "I could not answer that. ${it.message ?: ""}" }
                 withContext(Dispatchers.Main) {
                     val cur = tempChat ?: return@withContext
@@ -534,7 +786,8 @@ class AiActivity : AppCompatActivity() {
             }
             return
         }
-        AiEngine.sendChatMessage(this, chatId, text, useMemory = true, saveMemory = true) {
+        val att = pendingAttachment.also { pendingAttachment = null; refreshAttachRow() }
+        AiEngine.sendChatMessage(this, chatId, text, useMemory = true, saveMemory = true, attachment = att) {
             runOnUiThread {
                 if (resumed) refreshMessages()
                 maybeNameChat(chatId)
@@ -755,7 +1008,7 @@ class AiActivity : AppCompatActivity() {
         NovaUi.menu(
             this, "Nova",
             listOf(
-                "Memory", "Soul", "Scheduled tasks", "Feed posts", "AI images",
+                "Memory", "Soul", "Scheduled tasks", "Feed posts", "AI images", "Media",
                 "Screenshot", "Record the screen", "Rename me", "Avatar"
             )
         ) { which ->
@@ -765,9 +1018,10 @@ class AiActivity : AppCompatActivity() {
                 2 -> safeAction("Tasks") { showTasks() }
                 3 -> safeAction("Feed posts") { showPosts() }
                 4 -> safeAction("AI images") { startActivity(Intent(this, AiImageActivity::class.java)) }
-                5 -> safeAction("Screenshot") { takeScreenshotNow() }
-                6 -> safeAction("Record") { toggleRecording() }
-                7 -> safeAction("Rename") { showNameSetup(editing = true) }
+                5 -> safeAction("Media") { startActivity(Intent(this, MediaActivity::class.java)) }
+                6 -> safeAction("Screenshot") { takeScreenshotNow() }
+                7 -> safeAction("Record") { toggleRecording() }
+                8 -> safeAction("Rename") { showNameSetup(editing = true) }
                 else -> safeAction("Avatar") { showAvatarPicker() }
             }
         }
@@ -1276,6 +1530,35 @@ object NovaMedia {
     fun saveBytesToGallery(context: Context, bytes: ByteArray, name: String): Uri? {
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         return saveBitmapToGallery(context, bitmap, name)
+    }
+
+    // Downloads a file the assistant linked to, into Download/Supernova.
+    fun saveUrlToDownloads(context: Context, url: String): String? {
+        val name = url.substringAfterLast('/').substringBefore('?')
+            .ifBlank { "nova_file_${System.currentTimeMillis()}" }
+        val mime = android.webkit.MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+            ?: "application/octet-stream"
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Downloads.RELATIVE_PATH, "Download/Supernova")
+            }
+        }
+        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: return null
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 20_000
+        conn.readTimeout = 120_000
+        try {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                conn.inputStream.use { input -> input.copyTo(out) }
+            } ?: return null
+        } finally {
+            conn.disconnect()
+        }
+        return name
     }
 
     fun saveVideoToGallery(context: Context, file: File) {

@@ -32,9 +32,10 @@
     <ID>CyclomaticComplexMethod:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
+    <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun readAttachment(uri: android.net.Uri): AiAttachment?</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun refreshMessages()</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun showProviders()</ID>
-    <ID>CyclomaticComplexMethod:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean ): Result&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null ): Result&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
     <ID>CyclomaticComplexMethod:AiImageActivity.kt$AiImageActivity$private fun chooseDynamicTargets(animated: Boolean)</ID>
     <ID>CyclomaticComplexMethod:AlarmSetupActivity.kt$AlarmSetupActivity$private fun render(key: String)</ID>
@@ -84,6 +85,8 @@
     <ID>CyclomaticComplexMethod:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>CyclomaticComplexMethod:LiveDragController.kt$LiveDragController$private fun dragPicture(anchor: View, payload: DragPayload): DragPicture?</ID>
     <ID>CyclomaticComplexMethod:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
+    <ID>CyclomaticComplexMethod:MediaActivity.kt$MediaActivity$private fun load(column: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:MediaActivity.kt$MediaActivity$private fun open(row: MediaRow)</ID>
     <ID>CyclomaticComplexMethod:NovaHomeWidget.kt$NovaHomeWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>CyclomaticComplexMethod:PageTransformers.kt$PageTransformers$fun forEffect(effect: ScrollEffect): ViewPager2.PageTransformer?</ID>
     <ID>CyclomaticComplexMethod:SafeCameraActivity.kt$SafeCameraActivity$private fun openCamera()</ID>
@@ -124,6 +127,7 @@
     <ID>LongMethod:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
     <ID>LongMethod:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$fun fill()</ID>
+    <ID>LongMethod:AiActivity.kt$AiActivity$private fun addFormattedMessage(column: LinearLayout, text: String)</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$private fun refreshMessages()</ID>
     <ID>LongMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
@@ -170,7 +174,8 @@
     <ID>LongMethod:WidgetPickerSheet.kt$WidgetPickerSheet$fun show( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>LongMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>LongMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
-    <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, chatId: String, text: String, useMemory: Boolean, saveMemory: Boolean, onDone: ((String) -&gt; Unit)? = null )</ID>
+    <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, chatId: String, text: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null, onDone: ((String) -&gt; Unit)? = null )</ID>
+    <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null )</ID>
     <ID>LongParameterList:AiProviders.kt$AiClient$( base: String, key: String, model: String, system: String, messages: List&lt;AiMessage&gt;, thinking: String = "" )</ID>
     <ID>LongParameterList:AiProviders.kt$AiClient$( context: Context, provider: AiProvider, apiKey: String, model: String, system: String, messages: List&lt;AiMessage&gt; )</ID>
     <ID>LongParameterList:AppDrawerAdapter.kt$AppDrawerAdapter$( private val appCatalog: AppCatalog, private val decorateIcon: (Drawable?, LaunchableApp) -&gt; Drawable?, private val decorateFolderIcon: (Drawable, FolderEntry) -&gt; Drawable = { icon, _ -&gt; icon }, private val onClick: (View, LaunchableApp) -&gt; Unit, private val onLongPress: (View, LaunchableApp) -&gt; Unit, private val onWebSearch: () -&gt; Unit, // Tap on one of the "Search with" marks shown when nothing matched. private val onChip: (com.supernova.launcher.search.SearchChip, String) -&gt; Unit = { _, _ -&gt; }, private val onFolderClick: (View, FolderEntry) -&gt; Unit = { _, _ -&gt; }, // A folder long-pressed: its menu, and a drag that puts a copy on the // home screen. private val onFolderLongPress: (View, FolderEntry) -&gt; Unit = { _, _ -&gt; } )</ID>
@@ -248,6 +253,8 @@
     <ID>LongParameterList:WorkspacePagerAdapter.kt$( canvasWidth: Int, canvasHeight: Int, cols: Int, rows: Int, subgrid: Boolean, rawX: Float, rawY: Float )</ID>
     <ID>LongParameterList:WorkspaceReorderTest.kt$WorkspaceReorderTest$( model: LauncherModel, cellX: Int, cellY: Int, spanX: Int = 1, spanY: Int = 1, cols: Int = 5, rows: Int = 5, exclude: Set&lt;String&gt; = emptySet() )</ID>
     <ID>LongParameterList:WorkspaceStackingTest.kt$WorkspaceStackingTest$(id: String, cellX: Int, cellY: Int, spanX: Int, spanY: Int, page: Int = 0)</ID>
+    <ID>LoopWithTooManyJumpStatements:AiActivity.kt$AiActivity$for</ID>
+    <ID>LoopWithTooManyJumpStatements:AiActivity.kt$AiActivity$while</ID>
     <ID>LoopWithTooManyJumpStatements:Calculator.kt$Calculator$while</ID>
     <ID>LoopWithTooManyJumpStatements:DefaultLayoutBuilder.kt$DefaultLayoutBuilder$for</ID>
     <ID>LoopWithTooManyJumpStatements:FlowLayout.kt$FlowLayout$for</ID>
@@ -277,18 +284,24 @@
     <ID>MagicNumber:AgentOverlay.kt$AgentOverlay$8</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$0.2f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$0.82f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$0.88f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$0x66000000</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$1.15f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$1.2f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$10</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$11f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$12</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$12.5f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$120</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$1200</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$12f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$13f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$14</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$14f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$1568</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$15f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$19f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$20_000</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$20f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$280</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$3</ID>
@@ -304,7 +317,12 @@
     <ID>MagicNumber:AiActivity.kt$AiActivity$60</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$7</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$8</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$80</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$85</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$8_000_000L</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$96</ID>
+    <ID>MagicNumber:AiActivity.kt$NovaMedia$120_000</ID>
+    <ID>MagicNumber:AiActivity.kt$NovaMedia$20_000</ID>
     <ID>MagicNumber:AiActivity.kt$NovaMedia$40</ID>
     <ID>MagicNumber:AiActivity.kt$NovaMedia$92</ID>
     <ID>MagicNumber:AiActivity.kt$ScreenRecorder$1024</ID>
@@ -751,6 +769,14 @@
     <ID>MagicNumber:LockedAppsActivity.kt$LockedAppsActivity$4</ID>
     <ID>MagicNumber:LockedAppsActivity.kt$LockedAppsActivity$48</ID>
     <ID>MagicNumber:LockedAppsActivity.kt$LockedAppsActivity$8</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$10f</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$17f</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$3</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$30</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$320</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$44</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$5</ID>
+    <ID>MagicNumber:MediaActivity.kt$MediaActivity$6</ID>
     <ID>MagicNumber:MediaCardSource.kt$MediaCardSource$16</ID>
     <ID>MagicNumber:MediaCardSource.kt$MediaCardSource$3</ID>
     <ID>MagicNumber:MediaCardSource.kt$MediaCardSource$31</ID>
@@ -1405,6 +1431,7 @@
     <ID>MaxLineLength:AiActivity.kt$AiActivity$val daily = CheckBox(this).apply { text = "Repeat every day"; setTextColor(NovaUi.primaryText(this@AiActivity)) }</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$val prompt = NovaUi.input(this, "What should I do? e.g. Check the weather and tell me how to dress, or the news")</ID>
     <ID>MaxLineLength:AiEngine.kt$AiEngine$"No ${provider.label} API key saved yet. Open Providers in the AI screen, paste a key (or switch to Pollinations, which is free and needs none), then ask again."</ID>
+    <ID>MaxLineLength:AiEngine.kt$AiEngine$AiMessage("user", trimmed + "\n\n[Attached image: ${attachment.name} — this provider cannot see images; ask with a vision provider for that.]")</ID>
     <ID>MaxLineLength:AiEngine.kt$AiEngine$if</ID>
     <ID>MaxLineLength:AiEngine.kt$AiEngine$sb.append("\nWhat you remember about the user (your long-term memory; use it naturally, correct it when the user corrects you):\n")</ID>
     <ID>MaxLineLength:AiEngine.kt$AiEngine$val result = AiClient.chat(context, provider, key, FeatureStore.model(context), systemPrompt(context, useMemory), messages)</ID>
@@ -1572,8 +1599,10 @@
     <ID>ReturnCount:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
     <ID>ReturnCount:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
     <ID>ReturnCount:AiActivity.kt$AiActivity$private fun maybeNameChat(id: String)</ID>
+    <ID>ReturnCount:AiActivity.kt$AiActivity$private fun readAttachment(uri: android.net.Uri): AiAttachment?</ID>
     <ID>ReturnCount:AiActivity.kt$AiActivity$private fun sendText(raw: String)</ID>
-    <ID>ReturnCount:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean ): Result&lt;String&gt;</ID>
+    <ID>ReturnCount:AiActivity.kt$NovaMedia$fun saveUrlToDownloads(context: Context, url: String): String?</ID>
+    <ID>ReturnCount:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null ): Result&lt;String&gt;</ID>
     <ID>ReturnCount:AppCatalog.kt$AppCatalog$fun mainActivityFor(packageName: String, userSerial: Long, className: String? = null): LaunchableApp?</ID>
     <ID>ReturnCount:AppCatalog.kt$AppCatalog$fun userForSerial(serial: Long): UserHandle?</ID>
     <ID>ReturnCount:AppCatalog.kt$AppCatalog$private fun drawEdited(app: LaunchableApp, user: UserHandle, override: AppOverride?): Drawable?</ID>

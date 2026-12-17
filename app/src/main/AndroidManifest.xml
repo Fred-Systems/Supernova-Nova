@@ -363,6 +363,12 @@
         </activity-alias>
 
         <activity
+            android:name=".features.MediaActivity"
+            android:exported="false"
+            android:label="Media"
+            android:launchMode="singleTop" />
+
+        <activity
             android:name=".features.BuiltInWallpapersActivity"
             android:exported="false"
             android:label="Built-in wallpapers"
