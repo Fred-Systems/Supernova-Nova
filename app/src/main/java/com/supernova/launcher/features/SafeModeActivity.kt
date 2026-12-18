@@ -114,8 +114,7 @@ class SafeModeActivity : AppCompatActivity() {
                 root.addView(code)
                 root.addView(NovaUi.button(this, "Unlock and leave Safe Mode") {
                     if (FeatureStore.checkSafeCode(this, code.text.toString())) {
-                        setLocked(false)
-                        goHome()
+                        setLockedAndGo(false)
                     } else toast("That code is not right.")
                 })
                 root.addView(NovaUi.smallButton(this, "Change the Safe Mode code") {
@@ -152,7 +151,7 @@ class SafeModeActivity : AppCompatActivity() {
             Codes.change(this, Codes.Kind.SAFE)
         })
         if (!locked) {
-            root.addView(NovaUi.button(this, "Lock Safe Mode") { setLocked(true); goHome() })
+            root.addView(NovaUi.button(this, "Lock Safe Mode") { setLockedAndGo(true) })
         } else {
             root.addView(NovaUi.body(this, "To leave, use the code screen (Safe button, top corner) or the unlock button below."))
             root.addView(NovaUi.button(this, "Unlock Safe Mode") { promptUnlock() })
@@ -254,7 +253,7 @@ class SafeModeActivity : AppCompatActivity() {
         column.addView(NovaUi.button(this, "Unlock") {
             if (FeatureStore.checkSafeCode(this, code.text.toString())) {
                 dlg?.dismiss()
-                setLocked(false); goHome()
+                setLockedAndGo(false)
             } else toast("That code is not right.")
         })
         dlg = NovaUi.dialog(this, "Enter your code to leave Safe Mode", column)
@@ -287,6 +286,21 @@ class SafeModeActivity : AppCompatActivity() {
         // Locked also freezes the layout, like the desktop lock.
         val preferences = (application as SupernovaApp).graph.preferences
         lifecycleScope.launch { preferences.set(Pref.desktopLocked, locked) }
+    }
+
+    // Locking or leaving swaps in that mode's own layout (see the
+    // repository), then goes home, so the other mode's layout never shows.
+    private fun setLockedAndGo(locked: Boolean) {
+        setLocked(locked)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val repository = (application as SupernovaApp).graph.repository
+            if (locked) {
+                repository.enterSafeModel(FeatureStore.safeAllowedApps(this@SafeModeActivity))
+            } else {
+                repository.exitSafeModel()
+            }
+            withContext(Dispatchers.Main) { goHome() }
+        }
     }
 
     private fun goHome() {

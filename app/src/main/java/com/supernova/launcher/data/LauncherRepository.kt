@@ -92,6 +92,82 @@ class LauncherRepository(private val context: Context) {
         }
     }
 
+    // Safe Mode's own layout (Nova): locking stashes the regular layout and
+    // swaps in Safe Mode's (built from the allowed apps the first time);
+    // unlocking stashes Safe Mode's and brings the regular one back. Changes
+    // made in one mode never touch the other's layout.
+    suspend fun enterSafeModel(allowed: Set<String>) {
+        lock.withLock {
+            val values = context.supernovaStore.data.first()
+            if (values[StoreKeys.safeModelActive] == true) return
+            val currentRaw = values[StoreKeys.model]
+            val storedSafe = values[StoreKeys.safeModel]
+            val safeRaw = storedSafe?.takeIf { decode(it) != null } ?: run {
+                val current = decode(currentRaw) ?: LauncherModel(version = CURRENT_MODEL_VERSION)
+                json.encodeToString(safeLayoutOf(current, allowed))
+            }
+            context.supernovaStore.edit { prefs ->
+                if (currentRaw != null && decode(currentRaw) != null) {
+                    prefs[StoreKeys.regularModel] = currentRaw
+                }
+                prefs[StoreKeys.safeModel] = safeRaw
+                prefs[StoreKeys.model] = safeRaw
+                prefs[StoreKeys.safeModelActive] = true
+            }
+        }
+    }
+
+    suspend fun exitSafeModel() {
+        lock.withLock {
+            val values = context.supernovaStore.data.first()
+            if (values[StoreKeys.safeModelActive] != true) return
+            val currentRaw = values[StoreKeys.model]
+            val regular = values[StoreKeys.regularModel]
+            context.supernovaStore.edit { prefs ->
+                if (currentRaw != null && decode(currentRaw) != null) {
+                    prefs[StoreKeys.safeModel] = currentRaw
+                }
+                if (regular != null && decode(regular) != null) {
+                    prefs[StoreKeys.model] = regular
+                }
+                prefs[StoreKeys.safeModelActive] = false
+            }
+        }
+    }
+
+    // Safe Mode's first layout: the current one with everything but the
+    // allowed apps taken out (widgets too), so allowed apps keep their
+    // places and nothing else shows.
+    private fun safeLayoutOf(model: LauncherModel, allowed: Set<String>): LauncherModel {
+        fun keyOf(item: LauncherItem): String =
+            "${item.userSerial}/${item.packageName.orEmpty()}/${item.className.orEmpty()}"
+        val folderIds = model.items
+            .filter { it.itemType == ItemType.FOLDER }
+            .filter { folder ->
+                model.items.any {
+                    it.container == ContainerType.FOLDER && it.folderId == folder.id &&
+                        keyOf(it) in allowed
+                }
+            }
+            .map { it.id }
+            .toSet()
+        val items = model.items.filter { item ->
+            when (item.itemType) {
+                ItemType.APP, ItemType.SHORTCUT ->
+                    if (item.container == ContainerType.FOLDER) {
+                        keyOf(item) in allowed && item.folderId in folderIds
+                    } else keyOf(item) in allowed
+                ItemType.FOLDER -> item.id in folderIds
+                ItemType.WIDGET -> false
+            }
+        }
+        return model.copy(
+            items = items,
+            pageCount = maxOf(1, model.pageCount),
+            defaultPage = minOf(model.defaultPage, maxOf(0, model.pageCount - 1))
+        )
+    }
+
     // False while the stored layout can't be decoded: nothing may act on the
     // empty stand-in, like the widget sweep freeing every id it doesn't see.
     suspend fun modelReadable(): Boolean = decode(context.supernovaStore.data.first()[StoreKeys.model]) != null

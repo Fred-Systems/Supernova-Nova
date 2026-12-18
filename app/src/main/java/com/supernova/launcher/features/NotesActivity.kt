@@ -17,6 +17,7 @@ import java.io.File
 class NotesActivity : AppCompatActivity() {
 
     private lateinit var column: LinearLayout
+    private var query: String = ""
     private var editing: File? = null
     private lateinit var editor: EditText
 
@@ -48,6 +49,16 @@ class NotesActivity : AppCompatActivity() {
         val root = root()
         root.addView(NovaUi.title(this, "Notes"))
         root.addView(NovaUi.button(this, "New note") { showEditor(null) })
+        val search = NovaUi.input(this, "Search notes")
+        root.addView(search)
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                query = s?.toString().orEmpty()
+                load()
+            }
+        })
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
             addView(column)
@@ -61,8 +72,13 @@ class NotesActivity : AppCompatActivity() {
 
     private fun load() {
         lifecycleScope.launch(Dispatchers.IO) {
+            val q = query.trim().lowercase()
             val notes = notesDir().listFiles()?.filter { it.isFile }
-                ?.sortedByDescending { it.lastModified() } ?: emptyList()
+                ?.sortedByDescending { it.lastModified() }
+                ?.filter { file ->
+                    if (q.isEmpty()) true
+                    else runCatching { file.readText().lowercase().contains(q) }.getOrDefault(false)
+                } ?: emptyList()
             withContext(Dispatchers.Main) {
                 column.removeAllViews()
                 if (notes.isEmpty()) {
@@ -85,6 +101,8 @@ class NotesActivity : AppCompatActivity() {
                 NovaUi.dp(this@NotesActivity, 14), NovaUi.dp(this@NotesActivity, 10))
         }
         row.addView(NovaUi.body(this, title.ifBlank { "Untitled note" }, 15f, NovaUi.primaryText(this)))
+        row.addView(NovaUi.body(this,
+            com.supernova.launcher.AppFormat.date(this, file.lastModified(), "EEEMMMd"), 11f))
         if (body.isNotBlank()) row.addView(NovaUi.body(this, body, 13f))
         row.setOnClickListener { showEditor(file) }
         row.setOnLongClickListener {

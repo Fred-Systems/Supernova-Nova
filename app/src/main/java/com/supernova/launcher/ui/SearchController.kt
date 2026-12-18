@@ -466,6 +466,13 @@ class SearchController(
                 com.supernova.launcher.features.FeatureStore.checkSafeCode(queryContext, typed)
             ) {
                 com.supernova.launcher.features.FeatureStore.setSafeLocked(queryContext, false)
+                // Back to the regular mode's own layout.
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching {
+                        (queryContext.applicationContext as com.supernova.launcher.SupernovaApp)
+                            .graph.repository.exitSafeModel()
+                    }
+                }
                 viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, false)
                 surface.orchestrator.cancel()
                 surface.dismiss()

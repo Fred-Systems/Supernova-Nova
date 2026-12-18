@@ -92,6 +92,7 @@
     <ID>CyclomaticComplexMethod:NovaHomeWidget.kt$NovaHomeWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>CyclomaticComplexMethod:PageTransformers.kt$PageTransformers$fun forEffect(effect: ScrollEffect): ViewPager2.PageTransformer?</ID>
     <ID>CyclomaticComplexMethod:SafeCameraActivity.kt$SafeCameraActivity$private fun openCamera()</ID>
+    <ID>CyclomaticComplexMethod:SafeGalleryActivity.kt$SafeGalleryActivity$private fun load(grid: GridLayout)</ID>
     <ID>CyclomaticComplexMethod:SearchResultsAdapter.kt$SearchResultsAdapter$override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int)</ID>
     <ID>CyclomaticComplexMethod:SearchResultsAdapter.kt$SearchResultsAdapter$private fun rowKey(row: Row): String</ID>
     <ID>CyclomaticComplexMethod:SettingsActivity.kt$SettingsActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -166,6 +167,8 @@
     <ID>LongMethod:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
     <ID>LongMethod:NovaHomeWidget.kt$NovaHomeWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>LongMethod:SafeCameraActivity.kt$SafeCameraActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:SafeGalleryActivity.kt$SafeGalleryActivity$private fun load(grid: GridLayout)</ID>
+    <ID>LongMethod:SafeGalleryActivity.kt$SafeGalleryActivity$private fun showFull(file: File)</ID>
     <ID>LongMethod:SafeModeActivity.kt$SafeModeActivity$private fun render()</ID>
     <ID>LongMethod:SearchController.kt$SearchController$private fun adapterCallbacks(surface: Surface)</ID>
     <ID>LongMethod:SettingsActivity.kt$SettingsActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -815,6 +818,7 @@
     <ID>MagicNumber:NightWindow.kt$NightWindow$15.0</ID>
     <ID>MagicNumber:NightWindow.kt$NightWindow$3600.0</ID>
     <ID>MagicNumber:NotesActivity.kt$NotesActivity$10</ID>
+    <ID>MagicNumber:NotesActivity.kt$NotesActivity$11f</ID>
     <ID>MagicNumber:NotesActivity.kt$NotesActivity$12</ID>
     <ID>MagicNumber:NotesActivity.kt$NotesActivity$13f</ID>
     <ID>MagicNumber:NotesActivity.kt$NotesActivity$14</ID>
@@ -993,11 +997,18 @@
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$2400</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$64</ID>
     <ID>MagicNumber:SafeFilesActivity.kt$SafeFilesActivity$8</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$1000</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$18f</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$1_000_000</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$3</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$32</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$320</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$4</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$6</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity$6f</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity.&lt;no name provided&gt;$10</ID>
     <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity.&lt;no name provided&gt;$4f</ID>
+    <ID>MagicNumber:SafeGalleryActivity.kt$SafeGalleryActivity.&lt;no name provided&gt;$5f</ID>
     <ID>MagicNumber:SafeModeActivity.kt$SafeModeActivity$12</ID>
     <ID>MagicNumber:SafeModeActivity.kt$SafeModeActivity$13f</ID>
     <ID>MagicNumber:SafeModeActivity.kt$SafeModeActivity$17f</ID>

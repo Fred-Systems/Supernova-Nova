@@ -1,0 +1,3 @@
+- Safe Mode has its own home and dock layout: locking stashes your regular layout and swaps in Safe Mode's (built from your allowed apps the first time); unlocking brings yours back. Changes in one mode never touch the other.
+- Gallery: a count with photos, videos and size, rounded thumbnails with a play mark on videos, pinch to zoom photos, and a Fullscreen button for videos.
+- Notes: search, and each note card shows its date.
