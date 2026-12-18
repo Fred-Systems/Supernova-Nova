@@ -1,11 +1,23 @@
 # Supernova Launcher 📱
 
-> **Supernova Nova (this fork):** v0.4.0 adds Safe Mode, an AI assistant and
-> phone-control agent (free by default, many providers supported), AI
-> wallpapers, smart search with SMS/files/T9, usage statistics, a habit-aware
-> dock, weather/Zmanim/status-bar widgets, dynamic weather wallpapers, an
-> in-app updater and the bundled exported preset. See
-> [NOVA_FEATURES.md](NOVA_FEATURES.md). Releases:
+> **Supernova Nova (this fork):** a launcher with a locked-down second life
+> built in — Safe Mode with its own layout, camera, gallery, files and notes
+> (and the Settings app kept behind its code), a restricted area for
+> admin-locked apps hidden everywhere else, and app limits by schedule and
+> allowance. On top of the home screen, drawer, feed and gestures sits Nova AI:
+> chat (many providers, free options, your own key), an agent that uses the
+> phone live on screen for tasks you start (stop button, live panel,
+> confirmations for committing actions), memory and soul files, scheduled
+> tasks, AI feed posts with pictures, AI wallpapers and a Media area.
+> Widgets: clock with Hebrew date and parsha, weather with hourly forecast,
+> Zmanim with alarms, world clock, app carousel, quick tiles, notifications
+> and a status-bar widget. Wallpapers: drawn built-ins, real photographs,
+> AI-generated images, and a 33-image weather-and-time set (auto by condition
+> and day/sunset/night, updated silently on unlock, with live rain/snow/fog/
+> lightning effects). Plus smart search (apps, contacts, SMS, files, folders,
+> cards, T9, and Supernova's own settings), usage statistics, physical-key
+> shortcuts, a privacy policy shown on first open, and an in-app updater.
+> See [NOVA_FEATURES.md](NOVA_FEATURES.md). Releases:
 > https://github.com/Fred-Systems/Supernova-Nova/releases
 
 #### Infinitely Customizable Android Homescreen.

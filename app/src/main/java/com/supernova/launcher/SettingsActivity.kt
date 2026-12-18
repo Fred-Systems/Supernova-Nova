@@ -746,7 +746,7 @@ class SettingsActivity : AppCompatActivity() {
                 startActivity(Intent(this, com.supernova.launcher.features.KeyShortcutsActivity::class.java))
             },
             pickDailyRandomTheme = {
-                val themes = listOf("", "Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks")
+                val themes = listOf("", "Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks", "Weather", "Photos")
                 com.supernova.launcher.features.NovaUi.menu(
                     this, "Daily random from",
                     themes.map { it.ifBlank { "All themes" } }
@@ -758,6 +758,9 @@ class SettingsActivity : AppCompatActivity() {
             },
             changeSafeCode = {
                 com.supernova.launcher.features.Codes.change(this, com.supernova.launcher.features.Codes.Kind.SAFE)
+            },
+            openPrivacy = {
+                startActivity(Intent(this, com.supernova.launcher.features.PrivacyActivity::class.java))
             }
         )
         sections = SettingsCatalogue.sections(context = this, viewModel = viewModel, actions = actions)

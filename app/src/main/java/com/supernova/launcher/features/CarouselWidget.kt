@@ -1,5 +1,6 @@
 package com.supernova.launcher.features
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -11,7 +12,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.net.Uri
+import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import com.supernova.launcher.R
 
@@ -43,29 +45,49 @@ class CarouselOpenReceiver : BroadcastReceiver() {
 
 // The app carousel widget: the apps the user chose flip past one by one,
 // each opening on a tap. Configure (or Edit apps) changes them any time.
+//
+// Flipping is a single redrawn page advanced by an alarm every few
+// seconds: the previous AdapterViewFlipper/RemoteViewsService page never
+// rendered anything in this host, leaving the widget blank however many
+// apps were picked.
 class CarouselWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val apps = FeatureStore.carouselApps(context).filter {
+            !FeatureStore.isAppLocked(context, "0/${it.packageName}/${it.className}")
+        }
+        val index = if (apps.isEmpty()) 0 else
+            ((FeatureStore.carouselIndex(context) % apps.size) + apps.size) % apps.size
+        val current = apps.getOrNull(index)
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_carousel)
-            val serviceIntent = Intent(context, CarouselWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+            views.setViewVisibility(R.id.carousel_empty, if (current == null) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.carousel_icon, if (current == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.carousel_label, if (current == null) View.GONE else View.VISIBLE)
+            if (current != null) {
+                views.setTextViewText(R.id.carousel_label, current.label)
+                runCatching {
+                    context.packageManager.getActivityIcon(
+                        ComponentName(current.packageName, current.className)
+                    )
+                }.getOrNull()?.let { drawable ->
+                    bitmapOf(context, drawable)?.let {
+                        views.setImageViewBitmap(R.id.carousel_icon, it)
+                    }
+                }
+                runCatching {
+                    views.setOnClickPendingIntent(
+                        R.id.carousel_page,
+                        PendingIntent.getBroadcast(
+                            context, 9603 + id,
+                            Intent(context, CarouselOpenReceiver::class.java)
+                                .putExtra(CarouselOpenReceiver.EXTRA_PACKAGE, current.packageName)
+                                .putExtra(CarouselOpenReceiver.EXTRA_CLASS, current.className),
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
+                }
             }
-            views.setRemoteAdapter(R.id.carousel_flipper, serviceIntent)
-            views.setDisplayedChild(R.id.carousel_flipper, 0)
-            views.setInt(R.id.carousel_flipper, "setFlipInterval", FLIP_MS)
-            views.setBoolean(R.id.carousel_flipper, "setAutoStart", true)
-            views.setEmptyView(R.id.carousel_flipper, R.id.carousel_empty)
-            // A tapped app fills its component into this template.
-            views.setPendingIntentTemplate(
-                R.id.carousel_flipper,
-                PendingIntent.getBroadcast(
-                    context, 9602,
-                    Intent(context, CarouselOpenReceiver::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-                )
-            )
             runCatching {
                 views.setOnClickPendingIntent(
                     R.id.carousel_edit,
@@ -79,59 +101,67 @@ class CarouselWidgetProvider : AppWidgetProvider() {
                 )
             }
             manager.updateAppWidget(id, views)
-            runCatching { manager.notifyAppWidgetViewDataChanged(id, R.id.carousel_flipper) }
         }
+        if (apps.size > 1) scheduleFlip(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action != ACTION_FLIP) return
+        val apps = FeatureStore.carouselApps(context)
+        if (apps.size > 1) {
+            FeatureStore.setCarouselIndex(context, FeatureStore.carouselIndex(context) + 1)
+        }
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(
+            ComponentName(context, CarouselWidgetProvider::class.java)
+        )
+        if (ids.isNotEmpty()) onUpdate(context, manager, ids) else scheduleFlip(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        cancelFlip(context)
     }
 
     companion object {
-        private const val FLIP_MS = 3000
-    }
-}
+        const val ACTION_FLIP = "com.supernova.launcher.features.CAROUSEL_FLIP"
+        private const val FLIP_MS = 3000L
+        private const val REQUEST_FLIP = 9604
 
-// The carousel's flipping pages: one app per page.
-class CarouselWidgetService : android.widget.RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
-
-    private class Factory(private val context: Context) : RemoteViewsFactory {
-        private var apps: List<CarouselApp> = emptyList()
-
-        override fun onCreate() = Unit
-
-        override fun onDataSetChanged() {
-            apps = FeatureStore.carouselApps(context).filter {
-                !FeatureStore.isAppLocked(context, "0/${it.packageName}/${it.className}")
-            }
-        }
-
-        override fun onDestroy() {
-            apps = emptyList()
-        }
-
-        override fun getCount(): Int = apps.size
-        override fun getViewTypeCount(): Int = 1
-        override fun getItemId(position: Int): Long = position.toLong()
-        override fun hasStableIds(): Boolean = false
-        override fun getLoadingView(): RemoteViews? = null
-
-        override fun getViewAt(position: Int): RemoteViews? {
-            val app = apps.getOrNull(position) ?: return null
-            val views = RemoteViews(context.packageName, R.layout.widget_carousel_item)
-            views.setTextViewText(R.id.carousel_item_label, app.label)
-            runCatching {
-                context.packageManager.getActivityIcon(ComponentName(app.packageName, app.className))
-            }.getOrNull()?.let { drawable ->
-                bitmapOf(drawable)?.let { views.setImageViewBitmap(R.id.carousel_item_icon, it) }
-            }
-            views.setOnClickFillInIntent(
-                R.id.carousel_item_root,
-                Intent()
-                    .putExtra(CarouselOpenReceiver.EXTRA_PACKAGE, app.packageName)
-                    .putExtra(CarouselOpenReceiver.EXTRA_CLASS, app.className)
+        private fun flipIntent(context: Context): PendingIntent =
+            PendingIntent.getBroadcast(
+                context, REQUEST_FLIP,
+                Intent(context, CarouselWidgetProvider::class.java).setAction(ACTION_FLIP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            return views
+
+        fun scheduleFlip(context: Context) {
+            runCatching {
+                val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+                val pi = flipIntent(context)
+                val at = SystemClock.elapsedRealtime() + FLIP_MS
+                val canExact = android.os.Build.VERSION.SDK_INT >= 31 &&
+                    alarms.canScheduleExactAlarms()
+                if (canExact) {
+                    alarms.setExactAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi
+                    )
+                } else {
+                    alarms.setAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi
+                    )
+                }
+            }
         }
 
-        private fun bitmapOf(drawable: Drawable): Bitmap? {
+        fun cancelFlip(context: Context) {
+            runCatching {
+                val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+                alarms.cancel(flipIntent(context))
+            }
+        }
+
+        private fun bitmapOf(context: Context, drawable: Drawable): Bitmap? {
             val size = (64 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
             return if (drawable is BitmapDrawable && drawable.bitmap != null) {
                 Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)

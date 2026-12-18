@@ -157,6 +157,7 @@ class CarouselConfigActivity : AppCompatActivity() {
             return
         }
         FeatureStore.setCarouselApps(this, chosen)
+        FeatureStore.setCarouselIndex(this, 0)
         val manager = AppWidgetManager.getInstance(this)
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
             CarouselWidgetProvider().onUpdate(this, manager, intArrayOf(widgetId))

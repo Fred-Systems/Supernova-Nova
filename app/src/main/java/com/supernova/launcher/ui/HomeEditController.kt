@@ -69,6 +69,7 @@ class HomeEditController(
     }
 
     var isOpen = false
+    private var widgetCodeRevealed = false
         private set
 
     // Inflated on first use; the overlay carries the marker and the chips.
@@ -132,7 +133,24 @@ class HomeEditController(
         binding.editWidgetRecycler.layoutManager = LinearLayoutManager(activity)
         binding.editWidgetRecycler.adapter = adapter
         binding.editWidgetRecycler.itemAnimator = null
-        binding.editWidgetSearch.doAfterTextChanged { adapter.filter(it?.toString().orEmpty()) }
+        binding.editWidgetSearch.doAfterTextChanged { text ->
+            val query = text?.toString().orEmpty()
+            // Typing the restricted code here reveals the restricted apps'
+            // widgets (and clears the field, so they are not filtered out).
+            val typed = query.trim()
+            if (!widgetCodeRevealed && typed.length >= 4 &&
+                com.supernova.launcher.features.FeatureStore.checkAdminCode(activity, typed)
+            ) {
+                widgetCodeRevealed = true
+                binding.editWidgetSearch.setText("")
+                loadWidgetList(includeLocked = true)
+                android.widget.Toast.makeText(
+                    activity, "Restricted widgets shown.", android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return@doAfterTextChanged
+            }
+            adapter.filter(query)
+        }
         adapter.onNoMatches = { none ->
             binding.editWidgetNoMatches.text = activity.getString(
                 R.string.widget_search_no_matches, binding.editWidgetSearch.text.toString().trim()
@@ -209,7 +227,7 @@ class HomeEditController(
         val ov = overlay ?: ViewEditModeBinding.bind(binding.editModeStub.inflate()).also { inflated ->
             overlay = inflated
             listOf(
-                inflated.editHomeMarker, inflated.editRemovePage, inflated.editChipWallpapers, inflated.editChipSettings, inflated.editChipAddApp
+                inflated.editHomeMarker, inflated.editRemovePage, inflated.editChipWallpapers, inflated.editChipSettings, inflated.editChipAddApp, inflated.editChipNovaSettings
             ).forEach(PressScale::attach)
             inflated.root.alpha = 0f
             inflated.editHomeMarker.onTapWhen(::isOpen) {
@@ -231,13 +249,6 @@ class HomeEditController(
                 exit()
                 host.openWallpapers()
             }
-            // No Locked apps or Wallpaper offer while Safe Mode is locked.
-            inflated.editChipWallpapers.visibility =
-                if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) View.GONE else View.VISIBLE
-            inflated.editChipSettings.visibility =
-                if (com.supernova.launcher.features.FeatureStore.safeLocked(activity) ||
-                    !viewModel.state.value.prefs.showLockedAppsChip
-                ) View.GONE else View.VISIBLE
             inflated.editChipSettings.onTapWhen(::isOpen) {
                 exit()
                 host.openLockedApps()
@@ -246,7 +257,22 @@ class HomeEditController(
                 exit()
                 host.openAppPicker()
             }
+            // Hold-anywhere also offers Supernova Settings itself (the
+            // toggle lives in Nova settings; on by default).
+            inflated.editChipNovaSettings.onTapWhen(::isOpen) {
+                exit()
+                host.openSettings()
+            }
         }
+        // Chip offers are re-decided on every entry: no Locked apps or
+        // Wallpaper offer while Safe Mode is locked, and the Supernova
+        // Settings chip follows its toggle.
+        val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(activity)
+        ov.editChipWallpapers.visibility = if (safeLockedNow) View.GONE else View.VISIBLE
+        ov.editChipSettings.visibility =
+            if (safeLockedNow || !viewModel.state.value.prefs.showLockedAppsChip) View.GONE else View.VISIBLE
+        ov.editChipNovaSettings.visibility =
+            if (safeLockedNow || !com.supernova.launcher.features.FeatureStore.longPressSettingsChip(activity)) View.GONE else View.VISIBLE
         applyOverlayInsets(ov)
         // It fades in from where it is: clear, or part way through fading out.
         ov.root.visibility = View.VISIBLE
@@ -316,12 +342,19 @@ class HomeEditController(
         lockedPanel.paint(ink)
 
         binding.editWidgetSearch.setText("")
+        widgetCodeRevealed = false
         // Locked, the sheet holds the padlock in place of the widgets, and
         // is only as tall as that.
         lockedPanel.show(prefs.desktopLocked)
         fitSheetHeight()
         behavior.settle(binding.editWidgetSheet, BottomSheetBehavior.STATE_COLLAPSED, !Animations.enabled(prefs))
 
+        loadWidgetList(includeLocked = false)
+    }
+
+    // The widget list, with locked apps' widgets left out — unless the
+    // restricted code was typed into widget search, which reveals them.
+    private fun loadWidgetList(includeLocked: Boolean) {
         activity.lifecycleScope.launch {
             val (cellWidth, cellHeight) = host.cellSizePx()
             val (cols, rows) = host.grid()
@@ -344,7 +377,8 @@ class HomeEditController(
                     activity, cellWidth, cellHeight, cols, rows, icons = icons,
                     hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
                         viewModel.state.value.prefs.hiddenApps,
-                        com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
+                        if (includeLocked) emptySet()
+                        else com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
                     )
                 )
             }

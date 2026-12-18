@@ -10,8 +10,11 @@
     <ID>ComplexCondition:AppMatcher.kt$AppMatcher$s + max &lt; l.length &amp;&amp; qi + max &lt; q.length &amp;&amp; l[s + max] == q[qi + max] &amp;&amp; (max == 0 || !isSeparator(l[s + max]))</ID>
     <ID>ComplexCondition:DragGridView.kt$DragGridView$slideTo.left != left || slideTo.top != top || slideTo.right != right || slideTo.bottom != bottom</ID>
     <ID>ComplexCondition:DrawerController.kt$DrawerController$pagerAdapter.infinite &amp;&amp; pages.size &gt; 1 &amp;&amp; (wasEmpty || pager.currentItem == 0)</ID>
+    <ID>ComplexCondition:FeatureStore.kt$FeatureStore$bytes != null &amp;&amp; bytes.isNotEmpty() &amp;&amp; bytes.size &lt;= 10_000_000 &amp;&amp; android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) != null</ID>
+    <ID>ComplexCondition:FeedController.kt$FeedController$edgeTracking || pullTracking || downTracking || closeTracking</ID>
     <ID>ComplexCondition:HomeGestureDetector.kt$HomeGestureDetector$twoFingerTracking &amp;&amp; event.pointerCount == 2 &amp;&amp; !rotateHandled &amp;&amp; !pinchHandled</ID>
     <ID>ComplexCondition:HomeGestureDetector.kt$HomeGestureDetector$twoFingerTracking &amp;&amp; event.pointerCount &gt;= 2 &amp;&amp; !scaleDetector.isInProgress &amp;&amp; !rotateHandled &amp;&amp; !pinchHandled</ID>
+    <ID>ComplexCondition:KeyShortcutEngine.kt$KeyShortcutEngine$pkg.isNotBlank() &amp;&amp; cls.isNotBlank() &amp;&amp; !FeatureStore.isAppLocked(appContext, "0/$pkg/$cls") &amp;&amp; !FeatureStore.isAppLocked(appContext, "0/$pkg/${binding.payload.substringAfter('/', "")}")</ID>
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$(::drawer.isInitialized &amp;&amp; drawer.isVisible &amp;&amp; !drawer.isClosing) || (::search.isInitialized &amp;&amp; search.isOpen) || // Edit mode: sheet drags and chip taps must not read as gestures. (::editMode.isInitialized &amp;&amp; editMode.isOpen) || // Desktop previews: its thumbnails take their own taps and // drags; a swipe there pulled the shade or opened the drawer // behind them, and a double tap ran the double-tap action. desktopPreviews.isShowing</ID>
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$::feed.isInitialized &amp;&amp; feed.isOpen &amp;&amp; com.supernova.launcher.features.FeatureStore.safeLocked(this) &amp;&amp; !com.supernova.launcher.features.FeatureStore.safeFeedEnabled(this)</ID>
     <ID>ComplexCondition:LauncherActivity.kt$LauncherActivity$onHome &amp;&amp; reachedHome &amp;&amp; !closed &amp;&amp; !drag.isActive</ID>
@@ -31,9 +34,11 @@
     <ID>CyclomaticComplexMethod:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun addFormattedMessage( column: LinearLayout, text: String, onLongPress: (() -&gt; Unit)? = null )</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun readAttachment(uri: android.net.Uri): AiAttachment?</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun refreshMessages()</ID>
+    <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun showMemory()</ID>
     <ID>CyclomaticComplexMethod:AiActivity.kt$AiActivity$private fun showProviders()</ID>
     <ID>CyclomaticComplexMethod:AiEngine.kt$AiEngine$suspend fun reply( context: Context, history: List&lt;FeatureStore.ChatMsg&gt;, userText: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null ): Result&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
@@ -57,6 +62,7 @@
     <ID>CyclomaticComplexMethod:EnumLabels.kt$EnumLabels$@StringRes fun of(shape: IconShape): Int</ID>
     <ID>CyclomaticComplexMethod:FeedController.kt$FeedController$fun onTouch(ev: MotionEvent): TouchResult</ID>
     <ID>CyclomaticComplexMethod:FeedController.kt$FeedController$private fun rebuild()</ID>
+    <ID>CyclomaticComplexMethod:FeedController.kt$FeedController$private fun settle(cancelled: Boolean)</ID>
     <ID>CyclomaticComplexMethod:FolderEditSheet.kt$FolderEditSheet$fun show( context: Context, scope: CoroutineScope, viewModel: LauncherViewModel, folder: LauncherItem, // Host-provided photo picker (the ActivityResult launcher is // registered on the activity). pickPhoto: PhotoPicker, // Opens the host's swipe action picker, calling back with the chosen // label (null = cleared) so the row can refresh without racing the // async model write. onEditSwipe: (down: Boolean, onPicked: (String?) -&gt; Unit) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:FolderPopup.kt$FolderPopup$fun show( anchor: View, title: String, members: List&lt;LauncherItem&gt;, adapter: FolderMemberAdapter, columnsOverride: Int = 0, mode: FolderMode = FolderMode.WINDOW, scroll: FolderScroll = FolderScroll.VERTICAL, // Resolved FOLDER surface; null keeps the drawable's default color. surfaceColor: Int? = null, // The resolved FOLDER text, for the name, its hint, the count and the // menu button; null keeps the theme's text color. textColor: Int? = null, // Style-engine radii/cuts for the card, in dp; null keeps bg_folder's // built-in 24dp round corners. cornerRadiiDp: FloatArray? = null, // folderShowName pref: hides the title row, its menu button too. The // folder's long-press menu still has what that menu held. showTitle: Boolean = true, // folderShowCount pref: the number of apps beside the name. showCount: Boolean = false, // folderShadow pref: the card's own elevation, not the window's - the // popup background is transparent, so the layout's 8dp is the shadow // anyone actually sees. Matches the menus; the window fills the screen, // so the only thing that could cut this shadow off is the card sitting // too close to the window's edge, which the margin below covers. shadow: Boolean = true, // The folder glass settings (GlassPrefs.folder): the card as a glass // pane in place of its colour, with no shadow, which would show // through it. Null keeps the colour. glass: com.supernova.launcher.data.PaneGlass? = null, // The glass's Background blur in percent (GlassPrefs.folderBlur): what // lies behind the card, blurred, where the phone blurs. 0 = none. blurPercent: Int = 0, // Animations.enabled: false skips the open/close transition. animate: Boolean = true, // Duration multiplier from the animation-speed pref. speed: Float = 1f, // False: the title is a name to read, not a field to rename in (the // private space card's). titleEditable: Boolean = true, // A text button on the title row, before the menu (the private space // card's Lock). actionLabel: CharSequence? = null, onAction: ((View) -&gt; Unit)? = null, onRename: (String) -&gt; Unit, // The title row's overflow button, handed over to anchor a menu on. onMenu: ((View) -&gt; Unit)? = null, onDismiss: (() -&gt; Unit)? = null, // The screen y the card stays above: the dock's top, so a folder // opened from the dock or the home grid never covers the dock's // icons. Null leaves the whole screen to it. keepAboveScreenY: Int? = null ): PopupWindow</ID>
     <ID>CyclomaticComplexMethod:HebrewCalendar.kt$HebrewCalendar$fun monthName(month: Int, year: Long): String</ID>
@@ -64,6 +70,8 @@
     <ID>CyclomaticComplexMethod:HomeGestureDetector.kt$HomeGestureDetector$fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:IconPackRepository.kt$IconPackRepository$@Synchronized fun load(packageName: String?)</ID>
     <ID>CyclomaticComplexMethod:IconShape.kt$IconShape$fun pathFor(size: Float, custom: CustomShapeSpec? = null): Path?</ID>
+    <ID>CyclomaticComplexMethod:KeyShortcutEngine.kt$KeyShortcutEngine$fun onKeyEvent(context: Context, event: KeyEvent): Boolean</ID>
+    <ID>CyclomaticComplexMethod:KeyShortcutEngine.kt$KeyShortcutEngine$fun runKeyAction(context: Context, binding: FeatureStore.KeyBinding)</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun dispatchTouchEvent(ev: MotionEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun handleDropToDock(payload: DragPayload, rank: Int, merge: Boolean): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -77,6 +85,7 @@
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun observeState()</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun pressOnItem(rawX: Float, rawY: Float): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun resetToHome( animate: Boolean, keepDrawer: Boolean, keepPage: Boolean = false, animateFolder: Boolean = animate ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun setupSearch()</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun showWorkspaceItemMenu(anchor: View, item: LauncherItem): SupernovaPopupMenu</ID>
     <ID>CyclomaticComplexMethod:LauncherActivity.kt$LauncherActivity$private fun trackDrawerPull(ev: MotionEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:LauncherAgent.kt$LauncherAgent$private suspend fun setSetting( prefs: com.supernova.launcher.data.LauncherPreferences, arg: String, plan: JSONObject ): String</ID>
@@ -100,13 +109,13 @@
     <ID>CyclomaticComplexMethod:SettingsCatalogue.kt$SettingsCatalogue$fun sections( context: Context, viewModel: LauncherViewModel, actions: Actions ): List&lt;SettingsSection&gt;</ID>
     <ID>CyclomaticComplexMethod:ShortcutSearchProvider.kt$ShortcutSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>CyclomaticComplexMethod:StylePickerSheet.kt$StylePickerSheet$fun show(context: Context, viewModel: LauncherViewModel, surfaceId: SurfaceId, onDismiss: () -&gt; Unit = {})</ID>
-    <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onKeyEvent(event: android.view.KeyEvent): Boolean</ID>
+    <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
     <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:UsageStatsActivity.kt$UsageStatsActivity$private suspend fun loadBody()</ID>
-    <ID>CyclomaticComplexMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun palette(condition: GeoWeather.Condition, isDay: Boolean): Triple&lt;Int, Int, String&gt;</ID>
-    <ID>CyclomaticComplexMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun whenambient(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
-    <ID>CyclomaticComplexMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun palette(): Pair&lt;Int, Int&gt;</ID>
+    <ID>CyclomaticComplexMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun buildParticles(w: Int, h: Int)</ID>
+    <ID>CyclomaticComplexMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun draw()</ID>
     <ID>CyclomaticComplexMethod:WidgetPickerAdapter.kt$WidgetPickerAdapter$private fun rebuild()</ID>
+    <ID>CyclomaticComplexMethod:WidgetPickerSheet.kt$WidgetPickerSheet$fun show( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>CyclomaticComplexMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>CyclomaticComplexMethod:WorkspaceDrops.kt$WorkspaceDrops$private fun previewReorder(offsets: Map&lt;String, Pair&lt;Int, Int&gt;&gt;, animate: Boolean = true)</ID>
     <ID>CyclomaticComplexMethod:WorkspaceGeometry.kt$WorkspaceGeometry$private fun attemptPush( statics: List&lt;LauncherItem&gt;, blockers: List&lt;LauncherItem&gt;, rects: Map&lt;String, CellRect&gt;, target: CellRect, dir: Pair&lt;Int, Int&gt;, cols: Int, rows: Int ): List&lt;ReorderMove&gt;?</ID>
@@ -116,6 +125,7 @@
     <ID>ForEachOnRange:WorkspacePagerAdapter.kt$WorkspacePagerAdapter$0 until pageCount</ID>
     <ID>LargeClass:AiActivity.kt$AiActivity : AppCompatActivity</ID>
     <ID>LargeClass:DrawerController.kt$DrawerController</ID>
+    <ID>LargeClass:FeatureStore.kt$FeatureStore</ID>
     <ID>LargeClass:FeedController.kt$FeedController</ID>
     <ID>LargeClass:LauncherActivity.kt$LauncherActivity : AppCompatActivityHostHostHostHost</ID>
     <ID>LargeClass:LauncherRepository.kt$LauncherRepository</ID>
@@ -132,9 +142,10 @@
     <ID>LongMethod:AgentOverlay.kt$AgentOverlay$fun show(context: Context, onStop: () -&gt; Unit, onExpand: () -&gt; Unit): Boolean</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$fun fill()</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:AiActivity.kt$AiActivity$private fun addFormattedMessage(column: LinearLayout, text: String)</ID>
+    <ID>LongMethod:AiActivity.kt$AiActivity$private fun addFormattedMessage( column: LinearLayout, text: String, onLongPress: (() -&gt; Unit)? = null )</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$private fun buildUi()</ID>
     <ID>LongMethod:AiActivity.kt$AiActivity$private fun refreshMessages()</ID>
+    <ID>LongMethod:AiActivity.kt$AiActivity$private fun showPosts()</ID>
     <ID>LongMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
     <ID>LongMethod:AlarmSetupActivity.kt$AlarmSetupActivity$private fun render(key: String)</ID>
     <ID>LongMethod:AppLimitsActivity.kt$AppLimitsActivity$private fun showAddForm(appKey: String, pkg: String, label: String)</ID>
@@ -152,6 +163,7 @@
     <ID>LongMethod:FolderPopup.kt$FolderPopup$fun show( anchor: View, title: String, members: List&lt;LauncherItem&gt;, adapter: FolderMemberAdapter, columnsOverride: Int = 0, mode: FolderMode = FolderMode.WINDOW, scroll: FolderScroll = FolderScroll.VERTICAL, // Resolved FOLDER surface; null keeps the drawable's default color. surfaceColor: Int? = null, // The resolved FOLDER text, for the name, its hint, the count and the // menu button; null keeps the theme's text color. textColor: Int? = null, // Style-engine radii/cuts for the card, in dp; null keeps bg_folder's // built-in 24dp round corners. cornerRadiiDp: FloatArray? = null, // folderShowName pref: hides the title row, its menu button too. The // folder's long-press menu still has what that menu held. showTitle: Boolean = true, // folderShowCount pref: the number of apps beside the name. showCount: Boolean = false, // folderShadow pref: the card's own elevation, not the window's - the // popup background is transparent, so the layout's 8dp is the shadow // anyone actually sees. Matches the menus; the window fills the screen, // so the only thing that could cut this shadow off is the card sitting // too close to the window's edge, which the margin below covers. shadow: Boolean = true, // The folder glass settings (GlassPrefs.folder): the card as a glass // pane in place of its colour, with no shadow, which would show // through it. Null keeps the colour. glass: com.supernova.launcher.data.PaneGlass? = null, // The glass's Background blur in percent (GlassPrefs.folderBlur): what // lies behind the card, blurred, where the phone blurs. 0 = none. blurPercent: Int = 0, // Animations.enabled: false skips the open/close transition. animate: Boolean = true, // Duration multiplier from the animation-speed pref. speed: Float = 1f, // False: the title is a name to read, not a field to rename in (the // private space card's). titleEditable: Boolean = true, // A text button on the title row, before the menu (the private space // card's Lock). actionLabel: CharSequence? = null, onAction: ((View) -&gt; Unit)? = null, onRename: (String) -&gt; Unit, // The title row's overflow button, handed over to anchor a menu on. onMenu: ((View) -&gt; Unit)? = null, onDismiss: (() -&gt; Unit)? = null, // The screen y the card stays above: the dock's top, so a folder // opened from the dock or the home grid never covers the dock's // icons. Null leaves the whole screen to it. keepAboveScreenY: Int? = null ): PopupWindow</ID>
     <ID>LongMethod:HomeEditController.kt$HomeEditController$fun enter()</ID>
     <ID>LongMethod:HomeGestureDetector.kt$HomeGestureDetector$fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>LongMethod:KeyShortcutEngine.kt$KeyShortcutEngine$fun onKeyEvent(context: Context, event: KeyEvent): Boolean</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$override fun onResume()</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$override fun viewForItem(item: LauncherItem): View</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun applyDockChrome(prefs: LauncherPrefs)</ID>
@@ -161,6 +173,7 @@
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun showDrawerItemMenu( anchor: View, app: LaunchableApp, source: android.widget.PopupWindow? = null ): SupernovaPopupMenu</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun showFolderPopup(anchor: View, folder: LauncherItem)</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun showWorkspaceItemMenu(anchor: View, item: LauncherItem): SupernovaPopupMenu</ID>
+    <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun startSearchBarMove()</ID>
     <ID>LongMethod:LauncherAgent.kt$LauncherAgent$private suspend fun setSetting( prefs: com.supernova.launcher.data.LauncherPreferences, arg: String, plan: JSONObject ): String</ID>
     <ID>LongMethod:LauncherAgent.kt$LauncherAgent$suspend fun execute(context: Context, action: String, arg: String, plan: JSONObject): String</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
@@ -174,12 +187,11 @@
     <ID>LongMethod:SettingsActivity.kt$SettingsActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SettingsCatalogue.kt$SettingsCatalogue$fun sections( context: Context, viewModel: LauncherViewModel, actions: Actions ): List&lt;SettingsSection&gt;</ID>
     <ID>LongMethod:StylePickerSheet.kt$StylePickerSheet$fun show(context: Context, viewModel: LauncherViewModel, surfaceId: SurfaceId, onDismiss: () -&gt; Unit = {})</ID>
-    <ID>LongMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onKeyEvent(event: android.view.KeyEvent): Boolean</ID>
     <ID>LongMethod:SupernovaNotificationListener.kt$SupernovaNotificationListener$private fun refresh()</ID>
     <ID>LongMethod:UsageStatsActivity.kt$UsageStatsActivity$private suspend fun loadBody()</ID>
-    <ID>LongMethod:WeatherAndZmanim.kt$DynamicWallpaper$private fun whenambient(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
+    <ID>LongMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun buildParticles(w: Int, h: Int)</ID>
+    <ID>LongMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun draw()</ID>
     <ID>LongMethod:WidgetPickerGroups.kt$WidgetPickerGroups$fun launcherGroup( context: Context, icons: WidgetPickerIcons, cellWidthPx: Int = 320, cellHeightPx: Int = 320, cols: Int = 4, rows: Int = 6, // The Safe and AI corner buttons are on (they can be added back here). cornerButtons: Boolean = false ): WidgetPickerGroup</ID>
-    <ID>LongMethod:WidgetPickerSheet.kt$WidgetPickerSheet$fun show( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>LongMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>LongMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
     <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, chatId: String, text: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null, onDone: ((String) -&gt; Unit)? = null )</ID>
@@ -240,11 +252,14 @@
     <ID>LongParameterList:SettingItem.kt$SettingItem.LabelGroup$( @StringRes override val title: Int, val shown: (LauncherPrefs) -&gt; Boolean, val setShown: (Boolean) -&gt; Unit, val sizeMin: Int, val sizeMax: Int, val size: (LauncherPrefs) -&gt; Int, val setSize: (Int) -&gt; Unit, val sizeDisplay: (Int) -&gt; String, val font: (LauncherPrefs) -&gt; CharSequence, val pickFont: () -&gt; Unit, val shadow: (LauncherPrefs) -&gt; Boolean, val setShadow: (Boolean) -&gt; Unit, val singleLine: (LauncherPrefs) -&gt; Boolean, val setSingleLine: (Boolean) -&gt; Unit, // As Slider.preview, for the size bar. val previewSize: ((LauncherPrefs, Int) -&gt; LauncherPrefs)? = null, override val searchTitles: List&lt;Int&gt; = emptyList(), override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true } )</ID>
     <ID>LongParameterList:SettingItem.kt$SettingItem.Slider$( @StringRes override val title: Int, val min: Int, val max: Int, val step: Int = 1, val get: (LauncherPrefs) -&gt; Int, val set: (Int) -&gt; Unit, val display: (Int) -&gt; String, // Maps an uncommitted drag value onto a prefs snapshot so the section's // Preview row can render it without a DataStore round-trip. val preview: ((LauncherPrefs, Int) -&gt; LauncherPrefs)? = null, override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, // The max while Labs' Big grid size options is on; null = max. val bigGridMax: Int? = null, // A note under the bar; null = none. val note: ((LauncherPrefs) -&gt; CharSequence?)? = null )</ID>
     <ID>LongParameterList:SettingItem.kt$SettingItem.Toggle$( @StringRes override val title: Int, val get: (LauncherPrefs) -&gt; Boolean, val set: (Boolean) -&gt; Unit, override val visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, // Most toggles carry an explanation under the title; 0 = none. @StringRes val subtitle: Int = 0, // A row that names something of the user's (a feed card): its own // title and subtitle text (title 0 keeps it out of search), and a // tap on the row that opens it while the switch alone toggles. val titleText: CharSequence? = null, val subtitleText: ((LauncherPrefs) -&gt; CharSequence?)? = null, val onOpen: (() -&gt; Unit)? = null )</ID>
-    <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Actions$( // Every plain single-choice setting: the catalogue builds the Choice // (its values, labels and setter) and the activity only shows it. val pickChoice: (Choice) -&gt; Unit = {}, // Any color and its opacity (ColorSheet): the setting as the sheet // opens on it, and the write. val pickColor: (ColorPick, (String) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, val pickIconPack: () -&gt; Unit = {}, val pickIconShape: () -&gt; Unit = {}, val resetCustomIcons: () -&gt; Unit = {}, val resetHiddenLabels: () -&gt; Unit = {}, val clearIconCache: () -&gt; Unit = {}, val exportIcons: () -&gt; Unit = {}, val managePermission: (LabsPermission) -&gt; Unit = {}, val pickDesktopGrid: () -&gt; Unit = {}, val editThemeSchedule: () -&gt; Unit = {}, val showLicense: () -&gt; Unit = {}, val showWhatsNew: () -&gt; Unit = {}, val editGesture: (Gesture) -&gt; Unit = {}, val editHomeButton: () -&gt; Unit = {}, val pickLockMethod: () -&gt; Unit = {}, val editHiddenApps: () -&gt; Unit = {}, val editSearchChips: () -&gt; Unit = {}, val pickDrawerGrid: () -&gt; Unit = {}, // Show keyboard turned on while the drawer field opens global // search: asks to turn that off (#482). val confirmDrawerKeyboard: () -&gt; Unit = {}, val editFolderIcon: () -&gt; Unit = {}, val editBadgedApps: () -&gt; Unit = {}, val postTestBadge: () -&gt; Unit = {}, val openPaletteDialog: () -&gt; Unit = {}, // The Custom engine's URL; select: Custom becomes the engine on Save. val editSearchUrl: (select: Boolean) -&gt; Unit = {}, val openStylePicker: (SurfaceId) -&gt; Unit = {}, val showAutoBackups: () -&gt; Unit = {}, val exportBackup: () -&gt; Unit = {}, val importBackup: () -&gt; Unit = {}, // Phase 8 backup extras: ACTION_SEND a fresh export, factory-reset // the layout and prefs, re-run the onboarding wizard, and the // exit-and-relaunch process restart. val shareBackup: () -&gt; Unit = {}, val resetToDefaults: () -&gt; Unit = {}, val quickStart: () -&gt; Unit = {}, val restartLauncher: () -&gt; Unit = {}, // About &gt; Crash log: share the crash handler's log, or clear it. val showCrashLog: () -&gt; Unit = {}, // Fired only on a genuine user enable, so the activity can route to // the notification-access screen when permission is missing. val onBadgesEnabled: () -&gt; Unit = {}, val onPopupNotificationsEnabled: () -&gt; Unit = {}, // Gestures that need the accessibility service, and the device-admin // lock method: why, then the system screen. val explainAccessibility: () -&gt; Unit = {}, val requestDeviceAdmin: () -&gt; Unit = {}, // Fired on a genuine user enable, so the activity can run the // READ_CONTACTS runtime request when it isn't granted yet. val onSearchContactsEnabled: () -&gt; Unit = {}, val editPopupRows: () -&gt; Unit = {}, // Feed page: contextual permission requests on genuine enables (the // contacts-search pattern), the custom-cards manager, and the // notification-access deep link for the media card note row. val onFeedCalendarEnabled: () -&gt; Unit = {}, val onFeedContactsEnabled: () -&gt; Unit = {}, val editCard: (com.supernova.launcher.feed.FeedCard) -&gt; Unit = {}, // Add card: the add sheet. val addCard: () -&gt; Unit = {}, val openNotificationAccess: () -&gt; Unit = {}, // Opens a section by title (a built-in card's own settings page, // the Desktop search bar page). val openSection: (Int) -&gt; Unit = {}, // Supernova Nova screens and hooks. val openAi: () -&gt; Unit = {}, val openSafeMode: () -&gt; Unit = {}, val openPhoneSettings: () -&gt; Unit = {}, val openAiImages: () -&gt; Unit = {}, val openUsageStats: () -&gt; Unit = {}, val openUpdates: () -&gt; Unit = {}, val applyExportedPreset: () -&gt; Unit = {}, val onSmsSearchEnabled: () -&gt; Unit = {}, val editAiFeedTopic: () -&gt; Unit = {}, val openLockedApps: () -&gt; Unit = {}, val onFilesSearchEnabled: () -&gt; Unit = {}, val applyAnimatedWallpaper: () -&gt; Unit = {}, val openAppLimits: () -&gt; Unit = {}, val changeAdminCode: () -&gt; Unit = {}, val pickDailyRandomTheme: () -&gt; Unit = {}, val openKeyShortcuts: () -&gt; Unit = {}, val changeSafeCode: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Actions$( // Every plain single-choice setting: the catalogue builds the Choice // (its values, labels and setter) and the activity only shows it. val pickChoice: (Choice) -&gt; Unit = {}, // Any color and its opacity (ColorSheet): the setting as the sheet // opens on it, and the write. val pickColor: (ColorPick, (String) -&gt; Unit) -&gt; Unit = { _, _ -&gt; }, val pickIconPack: () -&gt; Unit = {}, val pickIconShape: () -&gt; Unit = {}, val resetCustomIcons: () -&gt; Unit = {}, val resetHiddenLabels: () -&gt; Unit = {}, val clearIconCache: () -&gt; Unit = {}, val exportIcons: () -&gt; Unit = {}, val managePermission: (LabsPermission) -&gt; Unit = {}, val pickDesktopGrid: () -&gt; Unit = {}, val editThemeSchedule: () -&gt; Unit = {}, val showLicense: () -&gt; Unit = {}, val showWhatsNew: () -&gt; Unit = {}, val editGesture: (Gesture) -&gt; Unit = {}, val editHomeButton: () -&gt; Unit = {}, val pickLockMethod: () -&gt; Unit = {}, val editHiddenApps: () -&gt; Unit = {}, val editSearchChips: () -&gt; Unit = {}, val pickDrawerGrid: () -&gt; Unit = {}, // Show keyboard turned on while the drawer field opens global // search: asks to turn that off (#482). val confirmDrawerKeyboard: () -&gt; Unit = {}, val editFolderIcon: () -&gt; Unit = {}, val editBadgedApps: () -&gt; Unit = {}, val postTestBadge: () -&gt; Unit = {}, val openPaletteDialog: () -&gt; Unit = {}, // The Custom engine's URL; select: Custom becomes the engine on Save. val editSearchUrl: (select: Boolean) -&gt; Unit = {}, val openStylePicker: (SurfaceId) -&gt; Unit = {}, val showAutoBackups: () -&gt; Unit = {}, val exportBackup: () -&gt; Unit = {}, val importBackup: () -&gt; Unit = {}, // Phase 8 backup extras: ACTION_SEND a fresh export, factory-reset // the layout and prefs, re-run the onboarding wizard, and the // exit-and-relaunch process restart. val shareBackup: () -&gt; Unit = {}, val resetToDefaults: () -&gt; Unit = {}, val quickStart: () -&gt; Unit = {}, val restartLauncher: () -&gt; Unit = {}, // About &gt; Crash log: share the crash handler's log, or clear it. val showCrashLog: () -&gt; Unit = {}, // Fired only on a genuine user enable, so the activity can route to // the notification-access screen when permission is missing. val onBadgesEnabled: () -&gt; Unit = {}, val onPopupNotificationsEnabled: () -&gt; Unit = {}, // Gestures that need the accessibility service, and the device-admin // lock method: why, then the system screen. val explainAccessibility: () -&gt; Unit = {}, val requestDeviceAdmin: () -&gt; Unit = {}, // Fired on a genuine user enable, so the activity can run the // READ_CONTACTS runtime request when it isn't granted yet. val onSearchContactsEnabled: () -&gt; Unit = {}, val editPopupRows: () -&gt; Unit = {}, // Feed page: contextual permission requests on genuine enables (the // contacts-search pattern), the custom-cards manager, and the // notification-access deep link for the media card note row. val onFeedCalendarEnabled: () -&gt; Unit = {}, val onFeedContactsEnabled: () -&gt; Unit = {}, val editCard: (com.supernova.launcher.feed.FeedCard) -&gt; Unit = {}, // Add card: the add sheet. val addCard: () -&gt; Unit = {}, val openNotificationAccess: () -&gt; Unit = {}, // Opens a section by title (a built-in card's own settings page, // the Desktop search bar page). val openSection: (Int) -&gt; Unit = {}, // Supernova Nova screens and hooks. val openAi: () -&gt; Unit = {}, val openSafeMode: () -&gt; Unit = {}, val openPhoneSettings: () -&gt; Unit = {}, val openAiImages: () -&gt; Unit = {}, val openUsageStats: () -&gt; Unit = {}, val openUpdates: () -&gt; Unit = {}, val applyExportedPreset: () -&gt; Unit = {}, val onSmsSearchEnabled: () -&gt; Unit = {}, val editAiFeedTopic: () -&gt; Unit = {}, val openLockedApps: () -&gt; Unit = {}, val onFilesSearchEnabled: () -&gt; Unit = {}, val applyAnimatedWallpaper: () -&gt; Unit = {}, val openAppLimits: () -&gt; Unit = {}, val changeAdminCode: () -&gt; Unit = {}, val pickDailyRandomTheme: () -&gt; Unit = {}, val openKeyShortcuts: () -&gt; Unit = {}, val changeSafeCode: () -&gt; Unit = {}, val openPrivacy: () -&gt; Unit = {} )</ID>
     <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Rows$( @StringRes title: Int, values: List&lt;T&gt;, current: (LauncherPrefs) -&gt; T, label: (T) -&gt; CharSequence, subtitle: (LauncherPrefs) -&gt; CharSequence? = { label(current(it)) }, visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, onPick: (T) -&gt; Unit )</ID>
     <ID>LongParameterList:SettingsCatalogue.kt$SettingsCatalogue.Rows$( @StringRes title: Int, values: List&lt;T&gt;, current: (LauncherPrefs) -&gt; T, label: (T) -&gt; Int, subtitle: (LauncherPrefs) -&gt; CharSequence? = { context.getString(label(current(it))) }, visibleIf: (LauncherPrefs) -&gt; Boolean = { true }, onPick: (T) -&gt; Unit )</ID>
     <ID>LongParameterList:WeatherAndZmanim.kt$DynamicWallpaper$( context: Context, condition: GeoWeather.Condition, isDay: Boolean, home: Boolean = true, lock: Boolean = false, drawer: Boolean = false )</ID>
-    <ID>LongParameterList:WeatherAndZmanim.kt$DynamicWallpaper$(condition: GeoWeather.Condition, isDay: Boolean, w: Int, h: Int, rnd: java.util.Random, canvas: Canvas, paint: Paint)</ID>
+    <ID>LongParameterList:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$( canvas: Canvas, w: Int, h: Int, driftPerSec: Float, alpha: Float, dt: Float, gust: Boolean = false )</ID>
+    <ID>LongParameterList:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$( canvas: Canvas, w: Int, h: Int, dt: Float, scaleW: Float, blizzard: Boolean = false, sleet: Boolean = false )</ID>
+    <ID>LongParameterList:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$( canvas: Canvas, w: Int, h: Int, speed: Float, length: Float, slant: Float, alphaMin: Int, alphaMax: Int, dt: Float )</ID>
+    <ID>LongParameterList:WeatherWallpapers.kt$WeatherWallpapers$( context: Context, file: String, home: Boolean = true, lock: Boolean = false, drawer: Boolean = false, manual: Boolean = true )</ID>
     <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, filterPackage: String? = null, filter: ((android.appwidget.AppWidgetProviderInfo) -&gt; Boolean)? = null, icons: WidgetPickerIcons = WidgetPickerIcons(), // Nova: packages of hidden apps (and, while Safe Mode is locked, of // every app not allowed inside). Locked and hidden apps never show // in the widget picker. The launcher's own package always shows, // for its built-in widgets. hiddenPackages: Set&lt;String&gt; = emptySet() )</ID>
     <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, icons: WidgetPickerIcons, cellWidthPx: Int = 320, cellHeightPx: Int = 320, cols: Int = 4, rows: Int = 6, // The Safe and AI corner buttons are on (they can be added back here). cornerButtons: Boolean = false )</ID>
     <ID>LongParameterList:WidgetPickerSheet.kt$WidgetPickerSheet$( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
@@ -293,6 +308,7 @@
     <ID>MagicNumber:AiActivity.kt$AiActivity$0.2f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$0.82f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$0.88f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$0x33000000</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$0x66000000</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$1.15f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$1.2f</ID>
@@ -307,8 +323,11 @@
     <ID>MagicNumber:AiActivity.kt$AiActivity$14</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$14f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$1568</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$15_000</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$15f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$17f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$19f</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$200</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$20_000</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$20f</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$280</ID>
@@ -327,6 +346,7 @@
     <ID>MagicNumber:AiActivity.kt$AiActivity$8</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$80</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$85</ID>
+    <ID>MagicNumber:AiActivity.kt$AiActivity$8_000_000</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$8_000_000L</ID>
     <ID>MagicNumber:AiActivity.kt$AiActivity$96</ID>
     <ID>MagicNumber:AiActivity.kt$NovaMedia$120_000</ID>
@@ -349,7 +369,11 @@
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$18</ID>
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$24</ID>
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$24f</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$3</ID>
     <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$320</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$44</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$6</ID>
+    <ID>MagicNumber:AiImageActivity.kt$AiImageActivity$9</ID>
     <ID>MagicNumber:AiProviders.kt$AiClient$120_000</ID>
     <ID>MagicNumber:AiProviders.kt$AiClient$180_000</ID>
     <ID>MagicNumber:AiProviders.kt$AiClient$200</ID>
@@ -456,6 +480,7 @@
     <ID>MagicNumber:BuiltInWallpapers.kt$BuiltInWallpapers$9</ID>
     <ID>MagicNumber:BuiltInWallpapers.kt$BuiltInWallpapers$90</ID>
     <ID>MagicNumber:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$11f</ID>
+    <ID>MagicNumber:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$13f</ID>
     <ID>MagicNumber:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$16</ID>
     <ID>MagicNumber:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$270</ID>
     <ID>MagicNumber:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$3</ID>
@@ -521,13 +546,15 @@
     <ID>MagicNumber:CarouselConfigActivity.kt$CarouselConfigActivity$10</ID>
     <ID>MagicNumber:CarouselConfigActivity.kt$CarouselConfigActivity$36</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9601</ID>
-    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9602</ID>
-    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetService.Factory$64</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9603</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$31</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$64</ID>
     <ID>MagicNumber:ChoiceMenu.kt$ChoiceMenu$14</ID>
     <ID>MagicNumber:ChoiceMenu.kt$ChoiceMenu$16</ID>
     <ID>MagicNumber:ChoiceMenu.kt$ChoiceMenu$20</ID>
     <ID>MagicNumber:ChoiceMenu.kt$ChoiceMenu$4</ID>
     <ID>MagicNumber:ChoiceMenu.kt$ChoiceMenu$8</ID>
+    <ID>MagicNumber:ClockConfigActivity.kt$ClockConfigActivity$100</ID>
     <ID>MagicNumber:ClockConfigActivity.kt$ClockConfigActivity$12</ID>
     <ID>MagicNumber:ClockConfigActivity.kt$ClockConfigActivity$13f</ID>
     <ID>MagicNumber:ClockConfigActivity.kt$ClockConfigActivity$3</ID>
@@ -603,9 +630,12 @@
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$100</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$1000</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$1000L</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$10_000_000</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$140</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$15_000</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$16</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$24</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$25_000</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$3</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$30</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$4</ID>
@@ -613,6 +643,10 @@
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$8</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$90</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding$1000f</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding.Companion$144</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding.Companion$153</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding.Companion$16</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding.Companion$7</ID>
     <ID>MagicNumber:FeedAdapter.kt$FeedAdapter.AiPostsHolder$12</ID>
     <ID>MagicNumber:FeedAdapter.kt$FeedAdapter.AiPostsHolder$13f</ID>
     <ID>MagicNumber:FeedAdapter.kt$FeedAdapter.AiPostsHolder$14f</ID>
@@ -701,6 +735,7 @@
     <ID>MagicNumber:HomeEditController.kt$HomeEditController$12</ID>
     <ID>MagicNumber:HomeEditController.kt$HomeEditController$16</ID>
     <ID>MagicNumber:HomeEditController.kt$HomeEditController$24</ID>
+    <ID>MagicNumber:HomeEditController.kt$HomeEditController$4</ID>
     <ID>MagicNumber:HomeEditController.kt$HomeEditController$8</ID>
     <ID>MagicNumber:HomeGestureDetector.kt$HomeGestureDetector$180f</ID>
     <ID>MagicNumber:HomeGestureDetector.kt$HomeGestureDetector$360f</ID>
@@ -734,8 +769,15 @@
     <ID>MagicNumber:IconShape.kt$IconShape$90f</ID>
     <ID>MagicNumber:IconTileLayout.kt$IconTileLayout$1.12f</ID>
     <ID>MagicNumber:IconTileLayout.kt$IconTileLayout$120</ID>
+    <ID>MagicNumber:KeyShortcutEngine.kt$KeyShortcutEngine$3</ID>
+    <ID>MagicNumber:KeyShortcutEngine.kt$KeyShortcutEngine$450</ID>
     <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$0.5f</ID>
-    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$14f</ID>
+    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$10</ID>
+    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$12</ID>
+    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$13f</ID>
+    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$15f</ID>
+    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$36</ID>
+    <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$40</ID>
     <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$5f</ID>
     <ID>MagicNumber:KeyShortcutsActivity.kt$KeyShortcutsActivity$8</ID>
     <ID>MagicNumber:LabelStyler.kt$LabelStyler$18</ID>
@@ -748,7 +790,6 @@
     <ID>MagicNumber:LaunchPrelude.kt$IconLift$450f</ID>
     <ID>MagicNumber:LaunchPrelude.kt$IconLift$50f</ID>
     <ID>MagicNumber:LaunchPrelude.kt$LaunchPrelude$255</ID>
-    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$0x33000000</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$1.12f</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$10</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$100</ID>
@@ -756,10 +797,12 @@
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$12</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$120</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$1200</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$13f</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$15f</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$16</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$200</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$20L</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$20f</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$250</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$3</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$36</ID>
@@ -768,7 +811,6 @@
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$40</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$420</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$44</ID>
-    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$5</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$6</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$72</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$80</ID>
@@ -958,6 +1000,7 @@
     <ID>MagicNumber:PhoneSettingsActivity.kt$PhoneSettingsActivity$8</ID>
     <ID>MagicNumber:Pref.kt$Pref$1200</ID>
     <ID>MagicNumber:Pref.kt$Pref$40</ID>
+    <ID>MagicNumber:PrivacyActivity.kt$PrivacyActivity$14f</ID>
     <ID>MagicNumber:QuickTiles.kt$QuickTilesWidgetProvider.Companion$9301</ID>
     <ID>MagicNumber:QuickTiles.kt$QuickTilesWidgetProvider.Companion$9302</ID>
     <ID>MagicNumber:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$15f</ID>
@@ -1138,8 +1181,6 @@
     <ID>MagicNumber:StylePickerSheet.kt$StylePickerSheet$8</ID>
     <ID>MagicNumber:SuggestedShortcuts.kt$SuggestedShortcuts$8</ID>
     <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$10</ID>
-    <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$3</ID>
-    <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$450</ID>
     <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$60_000L</ID>
     <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$800</ID>
     <ID>MagicNumber:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$30</ID>
@@ -1231,60 +1272,8 @@
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$7</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$86_400_000L</ID>
     <ID>MagicNumber:UsageStatsActivity.kt$UsageStatsActivity$90</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.07f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.08f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.15f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.16f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.18f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.22f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.2f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.3f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.40f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.42f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.44f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.53f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.55f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.5f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.62f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.64f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.6f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.72f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.7f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.80f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.86f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.88f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0.94f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$0x66000000</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$105</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$1080</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$10f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$120</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$130f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$135</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$14f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$150</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$150f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$17</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$18</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$180</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$19</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$1920</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$2.2f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$220</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$255</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$3</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$32f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$3f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$46f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$4f</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$6</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$60f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$64f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$8</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$86_400_000</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$88</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$90f</ID>
-    <ID>MagicNumber:WeatherAndZmanim.kt$DynamicWallpaper$95f</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.020</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.06571</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather$0.39782</ID>
@@ -1340,81 +1329,152 @@
     <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather.Weather$32.0</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather.Weather$5.0</ID>
     <ID>MagicNumber:WeatherAndZmanim.kt$GeoWeather.Weather$9.0</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.00012f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.0006f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.0011f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.0012f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.01</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.005f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.010f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.012f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.014f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.016f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.02</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.028f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.03</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.055f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.015f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.01f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.033f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.040f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.05f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.085f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.08f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.06f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.09f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.10f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.115f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.12f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.15f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.16f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.18f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.1f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.22f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.25f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.28f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.2f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.35f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.3f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.40f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.42f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.45f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.4f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.55f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.58f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.68f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.72f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.5f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.65f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.6f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.75f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.80f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.86f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.88f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.7f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.8f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0.94f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$0x59000000</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.02f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.05f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.2f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.3f</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1234</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.4f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.5f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.6f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1.7f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$10</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$100</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1000</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1000.0</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1000f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1080f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$115</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$12</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$120</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1200f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$126</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$130</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$140</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1400</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$15</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$150</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$17</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$170</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$19</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$190</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$2.2f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$165f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$18f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$1_000_000f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$200</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$220</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$235</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$240</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$255</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$25L</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$25f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$260</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$29</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$295</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$3</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$3.2f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$3000.0</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$300f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$30f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$330f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$35</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$37</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$3f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$4</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$40</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$4000</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$4000.0</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$4000L</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$400L</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$400f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$40f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$4242</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$450f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$4f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$50</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$5000</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$52f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$55</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$590</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$5f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$6</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$6.28</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$6.28f</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$60</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$6000</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$6000.0</ID>
     <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$60_000L</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$8</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$85</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$90</ID>
-    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$900L</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$650</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$68f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$70</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$7000</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$70L</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$75</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$80</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$8000L</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$900</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$900f</ID>
+    <ID>MagicNumber:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$95L</ID>
     <ID>MagicNumber:WeatherUnits.kt$WeatherUnits$12</ID>
     <ID>MagicNumber:WeatherUnits.kt$WeatherUnits$32</ID>
     <ID>MagicNumber:WeatherUnits.kt$WeatherUnits$5</ID>
     <ID>MagicNumber:WeatherUnits.kt$WeatherUnits$86_400_000</ID>
     <ID>MagicNumber:WeatherUnits.kt$WeatherUnits$9</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$18</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$19</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$3</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$30</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$45</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$48</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$51</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$53</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$55</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$56</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$57</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$6</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$60</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$61</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$63</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$65</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$66</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$67</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$7</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$71</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$73</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$75</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$77</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$80</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$81</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$82</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$85</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$86</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$95</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$96</ID>
+    <ID>MagicNumber:WeatherWallpapers.kt$WeatherWallpapers$99</ID>
     <ID>MagicNumber:WidgetController.kt$WidgetController$100</ID>
     <ID>MagicNumber:WidgetPickerAdapter.kt$WidgetPickerAdapter$40</ID>
     <ID>MagicNumber:WidgetPickerAdapter.kt$WidgetPickerAdapter.HeaderViewHolder$180f</ID>
+    <ID>MagicNumber:WidgetPickerSheet.kt$WidgetPickerSheet$4</ID>
     <ID>MagicNumber:WidgetResizeFrame.kt$WidgetResizeFrame$8f</ID>
     <ID>MagicNumber:WorkspaceGeometry.kt$WorkspaceGeometry$0.5f</ID>
     <ID>MagicNumber:WorkspacePagerAdapter.kt$0.5f</ID>
@@ -1448,7 +1508,7 @@
     <ID>MaxLineLength:AiActivity.kt$AiActivity$actions.addView(NovaUi.chip(this, "Chats", R.drawable.ic_menu_drawer_groups) { safeAction("Chats") { showChats() } })</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$actions.addView(NovaUi.chip(this, "Providers", R.drawable.ic_menu_settings) { safeAction("Providers") { showProviders() } })</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$append(" words. Topic: ").append(topicText.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }).append("\n")</ID>
-    <ID>MaxLineLength:AiActivity.kt$AiActivity$append("Reply in exactly this format:\nTITLE: &lt;one line title&gt;\nBODY: &lt;the post&gt;\nIMAGE: &lt;one line describing an image that fits the post&gt;")</ID>
+    <ID>MaxLineLength:AiActivity.kt$AiActivity$append("Reply in exactly this format:\nTITLE: &lt;one line title&gt;\nBODY: &lt;the post&gt;\nIMAGE_URL: &lt;a direct URL of an image from the internet that fits the post, or blank if you do not know one&gt;\nIMAGE: &lt;one line describing an image that fits the post&gt;")</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "Current model: ${AiClient.defaultModel(current, FeatureStore.model(this))}. Change it above any time."))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "Keys stay on this phone and survive switching providers — pick a provider above and its models are still here."))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$column.addView(NovaUi.body(this, "Provider: ${current.label}\nModel: ${AiClient.defaultModel(current, FeatureStore.model(this))}"))</ID>
@@ -1457,7 +1517,6 @@
     <ID>MaxLineLength:AiActivity.kt$AiActivity$help[provider] ?: "Open the provider's developer console (the API section of its site), create a key, and paste it here. The hint under the field shows what its keys look like."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$hint = if (agentMode) "Tell the agent what to do..." else "Message ${FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }}..."</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$if (!resumed) FeatureStore.notifyAi(this@AiActivity, FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }, answer)</ID>
-    <ID>MaxLineLength:AiActivity.kt$AiActivity$if (mem.isEmpty()) column.addView(NovaUi.body(this, "Memory is empty. Ask me to remember things, or add one below."))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$return</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 10))</ID>
     <ID>MaxLineLength:AiActivity.kt$AiActivity$setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8), NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 8))</ID>
@@ -1471,6 +1530,7 @@
     <ID>MaxLineLength:AiEngine.kt$AiEngine$sb.append("\nWhat you remember about the user (your long-term memory; use it naturally, correct it when the user corrects you):\n")</ID>
     <ID>MaxLineLength:AiEngine.kt$AiEngine$val result = AiClient.chat(context, provider, key, FeatureStore.model(context), systemPrompt(context, useMemory), messages)</ID>
     <ID>MaxLineLength:AiEngine.kt$AiEngine$val verbs = listOf("open ", "launch ", "start ", "tap ", "click ", "call ", "phone ", "text ", "message ", "send a message", "send an sms", "screenshot", "take a screenshot", "record my screen", "record the screen", "go to ", "turn on", "turn off", "search for", "look up", "find me")</ID>
+    <ID>MaxLineLength:AiImageActivity.kt$AiImageActivity$"Drawn pictures, real photographs, and all 33 weather images, in sections: Dark, Abstract, Nature, Water, Great views, Landmarks, Weather and Photos."</ID>
     <ID>MaxLineLength:AiImageActivity.kt$AiImageActivity$"The animated weather wallpaper covers the home and lock screens together; the app drawer can get the matching still."</ID>
     <ID>MaxLineLength:AiImageActivity.kt$AiImageActivity$dynamicCard</ID>
     <ID>MaxLineLength:AiImageActivity.kt$AiImageActivity$optionsColumn.addView(NovaUi.body(this, "No saved options yet. Generate one above and tap Save to wallpaper options."))</ID>
@@ -1487,9 +1547,12 @@
     <ID>MaxLineLength:AppLimitsActivity.kt$AppLimitsActivity$confirm.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD</ID>
     <ID>MaxLineLength:AppLimitsActivity.kt$AppLimitsActivity$first.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD</ID>
     <ID>MaxLineLength:AppMatcher.kt$AppMatcher$private fun isSeparator(c: Char): Boolean</ID>
-    <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$"Drawn right here, in sections. Tap one, then choose where it goes: home screen, lock screen, the app drawer, or any mix."</ID>
+    <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$"Drawn pictures, real photographs, and the weather set. Tap one, then choose where it goes: home screen, lock screen, the app drawer, or any mix. Picking a weather picture by hand turns weather-and-time auto mode off until it is chosen again."</ID>
+    <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$"Weather and time is off (a weather picture was picked by hand).$appliedLabel Tap “Weather and time based” in the wallpaper menu to turn it back on."</ID>
     <ID>MaxLineLength:BuiltInWidgets.kt$StatusBarWidgetProvider.Companion$views.setOnClickPendingIntent(R.id.widget_statusbar_root, refreshIntent(context, StatusBarWidgetProvider::class.java))</ID>
     <ID>MaxLineLength:CarouselConfigActivity.kt$CarouselConfigActivity$val same = { a: CarouselApp -&gt; a.packageName == row.app.packageName &amp;&amp; a.className == row.app.className }</ID>
+    <ID>MaxLineLength:ClockConfigActivity.kt$ClockConfigActivity$"Blend into the background: ${if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) FeatureStore.clockBlendAmount(this, widgetId) else FeatureStore.CLOCK_BLEND_DEFAULT}%"</ID>
+    <ID>MaxLineLength:Codes.kt$Codes$append("\n\nYou can hide the restricted area from Settings (a toggle there, once this code exists) and open it any time by typing this code into the search bar — or into widget search, which then shows the restricted apps' widgets. Inside the restricted area, its Options hold its settings.")</ID>
     <ID>MaxLineLength:DefaultLayoutBuilderTest.kt$DefaultLayoutBuilderTest$listOf(Seat("settings", x = 4, y = 0), Seat("email", x = 0, y = 5), Seat("gallery", x = 1, y = 5), Seat("market", x = 4, y = 5))</ID>
     <ID>MaxLineLength:DockSwapTest.kt$DockSwapTest$LauncherItem(id = "g", itemType = ItemType.FOLDER, container = ContainerType.DOCK, rank = 0, label = "G")</ID>
     <ID>MaxLineLength:DockSwapTest.kt$DockSwapTest$items = listOf(app("w", ContainerType.WORKSPACE, page = 1, x = 2, y = 3), app("d", ContainerType.DOCK, rank = 0))</ID>
@@ -1510,13 +1573,15 @@
     <ID>MaxLineLength:FeatureStore.kt$FeatureStore$val entry = "$key|${now.get(java.util.Calendar.HOUR_OF_DAY)}|${now.get(java.util.Calendar.DAY_OF_WEEK)}|${now.timeInMillis}"</ID>
     <ID>MaxLineLength:FolderDissolveTest.kt$FolderDissolveTest$LauncherItem(id = "f", itemType = ItemType.FOLDER, container = ContainerType.DOCK, rank = 3, label = "F")</ID>
     <ID>MaxLineLength:FolderDissolveTest.kt$FolderDissolveTest$private</ID>
+    <ID>MaxLineLength:HomeEditController.kt$HomeEditController$if (safeLockedNow || !com.supernova.launcher.features.FeatureStore.longPressSettingsChip(activity)) View.GONE else View.VISIBLE</ID>
     <ID>MaxLineLength:HomeEditController.kt$HomeEditController$inflated.editHomeMarker</ID>
     <ID>MaxLineLength:HomeGestureDetector.kt$HomeGestureDetector$private</ID>
     <ID>MaxLineLength:LabsPermission.kt$LabsPermission$CALENDAR : LabsPermission</ID>
     <ID>MaxLineLength:LabsPermission.kt$LabsPermission$CONTACTS : LabsPermission</ID>
-    <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$"Reply in exactly this format:\nTITLE: &lt;one line title&gt;\nBODY: &lt;the post&gt;\nIMAGE: &lt;one line describing an image that fits the post&gt;"</ID>
+    <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$"Reply in exactly this format:\nTITLE: &lt;one line title&gt;\nBODY: &lt;the post&gt;\nIMAGE_URL: &lt;a direct URL of an image from the internet that fits the post, or blank if you do not know one&gt;\nIMAGE: &lt;one line describing an image that fits the post&gt;"</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$"Topic: ${prefs.aiFeedTopic.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }}. "</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$.</ID>
+    <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$Toast.makeText(this, "Could not move the search bar: ${it.message ?: "unknown error"}", Toast.LENGTH_LONG).show()</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$binding.workspacePager</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$if</ID>
     <ID>MaxLineLength:LauncherActivity.kt$LauncherActivity$menu.addRow(getString(R.string.home_action_wallpaper), R.drawable.ic_feat_image) { showDrawerWallpaperMenu() }</ID>
@@ -1557,6 +1622,7 @@
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (cellWidth, cellHeight) = estimatedCellSizePx(prefs.gridCols, prefs.gridRows, prefs.desktopPaddingH, prefs.desktopPaddingV)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val (spanX, spanY) = WidgetSizing.defaultSpans(this, info, cellWidth, cellHeight, prefs.gridCols, prefs.gridRows)</ID>
     <ID>MaxLineLength:PinRequestActivity.kt$PinRequestActivity$val options = WidgetSizing.initialBindOptions(spanX, spanY, cellWidth, cellHeight, resources.displayMetrics.density)</ID>
+    <ID>MaxLineLength:PrivacyActivity.kt$PrivacyActivity.Companion$You can delete chats, memory and files inside the app, turn features off in Settings, or uninstall Supernova at any time, which removes its on-phone data. API keys you paste are stored on the phone and sent only to their provider.</ID>
     <ID>MaxLineLength:QuickTiles.kt$QuickTiles$android.widget.Toast.makeText(context, "No flashlight on this phone.", android.widget.Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:QuickTilesConfigActivity.kt$QuickTilesConfigActivity$"Pick the switches the widget shows, and put them in order. You can change them any time with Edit tiles on the widget or from its settings."</ID>
     <ID>MaxLineLength:SafeCameraActivity.kt$SafeCameraActivity$)</ID>
@@ -1570,11 +1636,13 @@
     <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$root.addView(NovaUi.body(this, "Locked features: the AI and/or AI wallpapers are hidden behind this code."))</ID>
     <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$root.addView(NovaUi.body(this, "To leave, use the code screen (Safe button, top corner) or the unlock button below."))</ID>
     <ID>MaxLineLength:SafeModeActivity.kt$SafeModeActivity$setOnCheckedChangeListener { _, checked -&gt; FeatureStore.setLockHidesAiImage(this@SafeModeActivity, checked) }</ID>
+    <ID>MaxLineLength:SearchController.kt$SearchController$com.supernova.launcher.features.FeatureStore.searchNovaSettings(binding.root.context.applicationContext)</ID>
     <ID>MaxLineLength:SearchController.kt$SearchController$private val folderIcon: (com.supernova.launcher.search.FolderSearchProvider.Hit) -&gt; android.graphics.drawable.Drawable? = { null }</ID>
     <ID>MaxLineLength:SearchResultsAdapter.kt$SearchResultsAdapter$TYPE_PROVIDER_ICONS -&gt; ProviderIconsHolder(fullWidth(FrequentAppsRowView(parent.context)) as FrequentAppsRowView)</ID>
     <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$.</ID>
     <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$if (actionId != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false</ID>
     <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$private</ID>
+    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$val themes = listOf("", "Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks", "Weather", "Photos")</ID>
     <ID>MaxLineLength:SettingsAdapter.kt$SettingsAdapter$TYPE_ACCORDION -&gt; AccordionHolder(ItemSettingAccordionBinding.inflate(inflater, parent, false), ::toggleAccordion)</ID>
     <ID>MaxLineLength:SettingsCatalogue.kt$SettingsCatalogue$SettingItem.StyleTarget(R.string.settings, SurfaceId.SETTINGS, { actions.openStylePicker(SurfaceId.SETTINGS) })</ID>
     <ID>MaxLineLength:SettingsCatalogue.kt$SettingsCatalogue$SettingItem.StyleTarget(R.string.settings_section_dock, SurfaceId.DOCK, { actions.openStylePicker(SurfaceId.DOCK) })</ID>
@@ -1593,8 +1661,6 @@
     <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")</ID>
     <ID>MaxLineLength:UpdatesActivity.kt$UpdatesActivity$val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection</ID>
     <ID>MaxLineLength:UsageStatsActivity.kt$UsageStatsActivity$.</ID>
-    <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$if (isDay) Triple(0xFF54677D.toInt(), 0xFFA7B8C6.toInt(), "Cloudy") else Triple(0xFF141C26.toInt(), 0xFF33414F.toInt(), "Cloudy night")</ID>
-    <ID>MaxLineLength:WeatherAndZmanim.kt$DynamicWallpaper$private</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$Condition</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$for</ID>
     <ID>MaxLineLength:WeatherAndZmanim.kt$GeoWeather$set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)</ID>
@@ -1609,21 +1675,23 @@
     <ID>MaxLineLength:WorldClockConfigActivity.kt$WorldClockConfigActivity$"Pick the cities the widget shows, and put them in order. You can change them any time with Edit cities on the widget."</ID>
     <ID>MayBeConst:AiProviders.kt$AiProvider.Companion$val freeDefaultModel = "openai"</ID>
     <ID>NestedBlockDepth:AgentEngine.kt$AgentEngine$suspend fun runTask( context: Context, instruction: String, onStep: (StepUpdate) -&gt; Unit ): Result&lt;String&gt;</ID>
+    <ID>NestedBlockDepth:AiActivity.kt$AiActivity$private fun showMemory()</ID>
     <ID>NestedBlockDepth:AppMatcher.kt$AppMatcher$private fun oneTypo(l: String, starts: List&lt;Int&gt;, q: String): IntRange?</ID>
     <ID>NestedBlockDepth:Calculator.kt$Calculator$private fun toRpn(tokens: List&lt;Token&gt;): List&lt;Token&gt;?</ID>
     <ID>NestedBlockDepth:Calculator.kt$Calculator$private fun tokenize(text: String): List&lt;Token&gt;?</ID>
+    <ID>NestedBlockDepth:CarouselWidget.kt$CarouselWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>NestedBlockDepth:FeedAdapter.kt$FeedAdapter.AiPostsHolder$fun bind(posts: List&lt;com.supernova.launcher.features.FeatureStore.AiPost&gt;)</ID>
     <ID>NestedBlockDepth:FeedAdapter.kt$FeedAdapter.ContactsHolder$fun bind(state: ContactsCardSource.ContactsState)</ID>
     <ID>NestedBlockDepth:FeedController.kt$FeedController$fun onTouch(ev: MotionEvent): TouchResult</ID>
     <ID>NestedBlockDepth:HomeGestureDetector.kt$HomeGestureDetector$fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:IconRenderer.kt$IconRenderer$private fun normalized(bitmap: Bitmap): Bitmap</ID>
+    <ID>NestedBlockDepth:KeyShortcutEngine.kt$KeyShortcutEngine$fun onKeyEvent(context: Context, event: KeyEvent): Boolean</ID>
     <ID>NestedBlockDepth:LauncherActivity.kt$LauncherActivity$private fun pressOnItem(rawX: Float, rawY: Float): Boolean</ID>
     <ID>NestedBlockDepth:LauncherActivity.kt$LauncherActivity$private fun trackDrawerPull(ev: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:LauncherAgent.kt$LauncherAgent$suspend fun execute(context: Context, action: String, arg: String, plan: JSONObject): String</ID>
     <ID>NestedBlockDepth:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>NestedBlockDepth:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
     <ID>NestedBlockDepth:SettingsAdapter.kt$SettingsAdapter$private fun rebuild()</ID>
-    <ID>NestedBlockDepth:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onKeyEvent(event: android.view.KeyEvent): Boolean</ID>
     <ID>NestedBlockDepth:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
     <ID>NestedBlockDepth:TabReorder.kt$TabReorder$private fun onTouch(view: View, ev: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:WorkspaceGeometry.kt$WorkspaceGeometry$private fun relocateBlockers( statics: List&lt;LauncherItem&gt;, blockers: List&lt;LauncherItem&gt;, rects: Map&lt;String, CellRect&gt;, target: CellRect, cols: Int, rows: Int ): List&lt;ReorderMove&gt;?</ID>
@@ -1672,10 +1740,12 @@
     <ID>ReturnCount:FastScrollerView.kt$FastScrollerView$@Suppress("ClickableViewAccessibility") override fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>ReturnCount:FeatureStore.kt$FeatureStore$fun cachedLocation(context: Context): GeoWeather.LatLon?</ID>
     <ID>ReturnCount:FeatureStore.kt$FeatureStore$private fun checkCode(context: Context, prefix: String, code: String): Boolean</ID>
+    <ID>ReturnCount:FeatureStore.kt$FeatureStore$suspend fun attachPostImage(context: Context, post: AiPost): Boolean</ID>
     <ID>ReturnCount:FeedCardRoutes.kt$FeedCardRoutes$private fun iconForCardTarget(target: String): Drawable?</ID>
     <ID>ReturnCount:FeedCardRoutes.kt$FeedCardRoutes$private fun labelForCardTarget(target: String): String?</ID>
     <ID>ReturnCount:FeedController.kt$FeedController$fun close(towardsTop: Boolean = openedFromTop)</ID>
     <ID>ReturnCount:FeedController.kt$FeedController$fun onTouch(ev: MotionEvent): TouchResult</ID>
+    <ID>ReturnCount:FeedController.kt$FeedController$fun open(fromTop: Boolean = false)</ID>
     <ID>ReturnCount:GalleryIconCodec.kt$GalleryIconCodec$fun encode(context: Context, uri: Uri): String?</ID>
     <ID>ReturnCount:GalleryIconCodec.kt$GalleryIconCodec$fun encode(drawable: android.graphics.drawable.Drawable): String?</ID>
     <ID>ReturnCount:HomeGestureDetector.kt$HomeGestureDetector$private fun fireSwipeIfAny(event: MotionEvent)</ID>
@@ -1690,6 +1760,7 @@
     <ID>ReturnCount:IconRenderer.kt$IconRenderer$private fun normalized(bitmap: Bitmap): Bitmap</ID>
     <ID>ReturnCount:IconShape.kt$IconShape$fun pathFor(size: Float, custom: CustomShapeSpec? = null): Path?</ID>
     <ID>ReturnCount:ItemIcons.kt$ItemIcons$fun intentItemIcon(item: LauncherItem): Drawable?</ID>
+    <ID>ReturnCount:KeyShortcutEngine.kt$KeyShortcutEngine$fun onKeyEvent(context: Context, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:LabelConfig.kt$LabelConfig.Companion$fun decode(raw: String): LabelConfig</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$@SuppressLint("WrongConstant", "PrivateApi") private fun expandNotificationShade()</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$fun carries(item: LauncherItem): Boolean</ID>
@@ -1701,6 +1772,7 @@
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun addNotificationRows(menu: SupernovaPopupMenu, packageName: String?, userSerial: Long)</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun drawerPullAllowed(ev: MotionEvent): Boolean</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun feedPullAllowed(x: Float, y: Float): Boolean</ID>
+    <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun launchApp(app: LaunchableApp, anchor: View? = null)</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun launchSwipeAction(item: LauncherItem, action: String?, label: String?)</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun launchWithAnimation(item: View?, launch: (Rect?, android.os.Bundle?) -&gt; Boolean)</ID>
     <ID>ReturnCount:LauncherActivity.kt$LauncherActivity$private fun parseBarPos(raw: String): Pair&lt;Int, Int&gt;?</ID>
@@ -1736,7 +1808,6 @@
     <ID>ReturnCount:SmartSearchProviders.kt$SmsSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>ReturnCount:SmartSearchProviders.kt$SmsSearchProvider$private fun contactName(address: String): String?</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
-    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onKeyEvent(event: android.view.KeyEvent): Boolean</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun search(node: AccessibilityNodeInfo, depth: Int): AccessibilityNodeInfo?</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun typeText(text: String): Boolean</ID>
@@ -1744,9 +1815,9 @@
     <ID>ReturnCount:SupernovaDeviceAdmin.kt$SupernovaDeviceAdmin.Companion$fun lock(context: Context): Boolean</ID>
     <ID>ReturnCount:SupernovaPopupMenu.kt$SupernovaPopupMenu$private fun beginGroup(group: Group)</ID>
     <ID>ReturnCount:ViewGeometry.kt$internal fun ViewPager2.currentWorkspaceCanvas(): ViewGroup?</ID>
-    <ID>ReturnCount:WeatherAndZmanim.kt$DynamicWallpaper$suspend fun applyIfDailyDue(context: Context): Boolean</ID>
     <ID>ReturnCount:WeatherAndZmanim.kt$GeoWeather$fun lastLocation(context: Context): LatLon?</ID>
     <ID>ReturnCount:WeatherUnits.kt$WeatherUnits$fun hourLabel(context: Context, raw: String): String</ID>
+    <ID>ReturnCount:WeatherWallpapers.kt$WeatherWallpapers$fun decodeAsset(context: Context, assetPath: String, width: Int, height: Int): Bitmap?</ID>
     <ID>ReturnCount:WidgetController.kt$WidgetController$fun bindSearchBarWidget(prefs: LauncherPrefs): View?</ID>
     <ID>ReturnCount:WidgetController.kt$WidgetController$fun buildWidgetView(item: LauncherItem): View</ID>
     <ID>ReturnCount:WidgetController.kt$WidgetController$fun reportWidgetSize(item: LauncherItem, view: View)</ID>
@@ -1767,11 +1838,13 @@
     <ID>SwallowedException:ClockWidget.kt$ClockWidgetProvider$e: Exception</ID>
     <ID>SwallowedException:LauncherActivity.kt$LauncherActivity$e: Exception</ID>
     <ID>SwallowedException:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>SwallowedException:WidgetRefreshReceiver.kt$WidgetRefreshReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AgentEngine.kt$AgentEngine$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AiImageActivity.kt$AiImageActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ClockWidget.kt$ClockWidgetProvider$e: Exception</ID>
     <ID>TooGenericExceptionCaught:LauncherActivity.kt$LauncherActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WidgetRefreshReceiver.kt$WidgetRefreshReceiver$e: Exception</ID>
     <ID>TooManyFunctions:ActionRunner.kt$ActionRunner$Host</ID>
     <ID>TooManyFunctions:AiActivity.kt$AiActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:AiImageActivity.kt$AiImageActivity : AppCompatActivity</ID>
@@ -1787,6 +1860,7 @@
     <ID>TooManyFunctions:FeatureStore.kt$FeatureStore</ID>
     <ID>TooManyFunctions:FeedController.kt$FeedController</ID>
     <ID>TooManyFunctions:FolderIconDrawable.kt$FolderIconDrawable : Drawable</ID>
+    <ID>TooManyFunctions:HomeEditController.kt$HomeEditController</ID>
     <ID>TooManyFunctions:HomeEditController.kt$HomeEditController$Host</ID>
     <ID>TooManyFunctions:IconPackRepository.kt$IconPackRepository</ID>
     <ID>TooManyFunctions:IconRenderer.kt$IconRenderer</ID>
@@ -1819,6 +1893,7 @@
     <ID>TooManyFunctions:UsageStatsActivity.kt$UsageStatsActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:WeatherAndZmanim.kt$GeoWeather</ID>
     <ID>TooManyFunctions:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService$WeatherEngine : Engine</ID>
+    <ID>TooManyFunctions:WeatherWallpapers.kt$WeatherWallpapers</ID>
     <ID>TooManyFunctions:WidgetController.kt$WidgetController</ID>
     <ID>TooManyFunctions:WorkspaceDrops.kt$WorkspaceDrops : DropTarget</ID>
     <ID>TooManyFunctions:WorkspaceGeometry.kt$WorkspaceGeometry</ID>
@@ -1826,6 +1901,7 @@
     <ID>UnusedParameter:DrawerController.kt$DrawerController$forSearch: Boolean = false</ID>
     <ID>UnusedParameter:LauncherViewModel.kt$LauncherViewModel$freshInstall: Boolean = false</ID>
     <ID>UnusedParameter:NovaUi.kt$NovaUi$context: Context</ID>
+    <ID>UnusedPrivateMember:LauncherActivity.kt$LauncherActivity$private fun applyAnimatedWeatherWallpaper()</ID>
     <ID>UnusedPrivateProperty:LauncherActivity.kt$LauncherActivity.Companion$// The dim behind a dialog that previews on the home screen. private const val PREVIEW_DIALOG_DIM = 0.15f</ID>
     <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address first")</ID>
     <ID>UseCheckOrError:AiProviders.kt$AiClient$throw IllegalStateException("Add your server address in provider settings")</ID>

@@ -39,6 +39,38 @@ class ClockConfigActivity : AppCompatActivity() {
         val rowBottom = NovaUi.row(this)
         colors.drop(4).forEach { (hex, label) -> rowBottom.addView(colorChip(hex, label)) }
         root.addView(rowBottom)
+
+        // How far the clock blends into the wallpaper: 0 keeps its card,
+        // 100 leaves no background at all. Blended by default.
+        val blendLabel = NovaUi.body(this,
+            "Blend into the background: ${if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) FeatureStore.clockBlendAmount(this, widgetId) else FeatureStore.CLOCK_BLEND_DEFAULT}%")
+        root.addView(blendLabel)
+        val slider = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                FeatureStore.clockBlendAmount(this@ClockConfigActivity, widgetId)
+            } else {
+                FeatureStore.CLOCK_BLEND_DEFAULT
+            }
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    blendLabel.text = "Blend into the background: $progress%"
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        FeatureStore.setWidgetBlendAmount(
+                            this@ClockConfigActivity, widgetId, seekBar?.progress ?: 0
+                        )
+                        val manager = AppWidgetManager.getInstance(this@ClockConfigActivity)
+                        ClockWidgetProvider().onUpdate(
+                            this@ClockConfigActivity, manager, intArrayOf(widgetId)
+                        )
+                    }
+                }
+            })
+        }
+        root.addView(slider)
         setContentView(root)
     }
 

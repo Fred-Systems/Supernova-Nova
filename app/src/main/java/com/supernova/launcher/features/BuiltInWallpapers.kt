@@ -16,7 +16,7 @@ import kotlin.random.Random
 // at the screen's size when it is applied.
 object BuiltInWallpapers {
 
-    enum class Kind { NONE, ORBS, WAVES, PEAKS, SUN, STARS, CITY, ARCH }
+    enum class Kind { NONE, ORBS, WAVES, PEAKS, SUN, STARS, CITY, ARCH, PHOTO }
 
     data class Entry(
         val id: String,
@@ -25,14 +25,17 @@ object BuiltInWallpapers {
         val top: Int,
         val bottom: Int,
         val accent: Int,
-        val kind: Kind
+        val kind: Kind,
+        // Bundled picture (assets/...webp|jpg) for PHOTO entries: the 33
+        // weather images and the real photographs.
+        val asset: String = ""
     )
 
     private fun c(hex: String): Int = Color.parseColor(hex)
 
-    val THEMES = listOf("Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks")
+    val THEMES = listOf("Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks", "Weather", "Photos")
 
-    val ALL: List<Entry> = listOf(
+    private val DRAWN: List<Entry> = listOf(
         // Dark
         Entry("midnight", "Midnight", "Dark", c("#050810"), c("#14233E"), c("#7FB8E8"), Kind.STARS),
         Entry("charcoal", "Charcoal glow", "Dark", c("#0D0D12"), c("#23232E"), c("#EF476F"), Kind.ORBS),
@@ -68,6 +71,50 @@ object BuiltInWallpapers {
         Entry("towers", "Towers at dusk", "Landmarks", c("#14213D"), c("#4A3A6B"), c("#FCA311"), Kind.CITY)
     )
 
+    // The weather set: all 33 bundled images, individually pickable.
+    private val WEATHER_ENTRIES: List<Entry> = WeatherWallpapers.ALL_FILES.map { file ->
+        Entry(
+            id = "weather_" + file.removeSuffix(".webp"),
+            name = "Weather · " + WeatherWallpapers.labelOf(file),
+            theme = "Weather",
+            top = 0, bottom = 0, accent = 0,
+            kind = Kind.PHOTO,
+            asset = "weather_wallpapers/$file"
+        )
+    }
+
+    // Real photographs (Lorem Picsum/Unsplash, free to use), bundled.
+    private val PHOTO_ENTRIES: List<Entry> = listOf(
+        Triple("photo_1015", "Fjord cliffs", "photos/photo_1015.jpg"),
+        Triple("photo_1016", "Red canyon at sunset", "photos/photo_1016.jpg"),
+        Triple("photo_1018", "Green mountain road", "photos/photo_1018.jpg"),
+        Triple("photo_1019", "Stormy sea", "photos/photo_1019.jpg"),
+        Triple("photo_1025", "Pug in a blanket", "photos/photo_1025.jpg"),
+        Triple("photo_1029", "City park from above", "photos/photo_1029.jpg"),
+        Triple("photo_1036", "Snowy mountain camp", "photos/photo_1036.jpg"),
+        Triple("photo_1039", "Forest waterfall valley", "photos/photo_1039.jpg"),
+        Triple("photo_1043", "Cliff, pines and lake", "photos/photo_1043.jpg"),
+        Triple("photo_1044", "Misty river forest", "photos/photo_1044.jpg"),
+        Triple("photo_1047", "City alley", "photos/photo_1047.jpg"),
+        Triple("photo_1048", "Glass tower from below", "photos/photo_1048.jpg"),
+        Triple("photo_1053", "Ocean waves from above", "photos/photo_1053.jpg"),
+        Triple("photo_1060", "Pour-over coffee", "photos/photo_1060.jpg"),
+        Triple("photo_1067", "City skyline at dusk", "photos/photo_1067.jpg"),
+        Triple("photo_1074", "Lioness close-up", "photos/photo_1074.jpg"),
+        Triple("photo_1080", "Strawberries", "photos/photo_1080.jpg"),
+        Triple("photo_1081", "White zigzag building", "photos/photo_1081.jpg"),
+        Triple("photo_1082", "Piano keys", "photos/photo_1082.jpg"),
+        Triple("photo_1084", "Walrus on the beach", "photos/photo_1084.jpg"),
+        Triple("photo_212", "Street with bicycles", "photos/photo_212.jpg"),
+        Triple("photo_292", "Onion, herbs and peppercorns", "photos/photo_292.jpg"),
+        Triple("photo_360", "Orange flowers", "photos/photo_360.jpg"),
+        Triple("photo_429", "Raspberries", "photos/photo_429.jpg")
+    ).map { (id, name, asset) ->
+        Entry(id, name, "Photos", 0, 0, 0, Kind.PHOTO, asset)
+    }
+
+    val ALL: List<Entry> = DRAWN + WEATHER_ENTRIES + PHOTO_ENTRIES
+
     fun byId(id: String): Entry? = ALL.firstOrNull { it.id == id }
 
     fun ofTheme(theme: String): List<Entry> =
@@ -81,7 +128,17 @@ object BuiltInWallpapers {
         return pool[(seed and 0x7FFFFFFFL).toInt() % pool.size]
     }
 
-    // The wallpaper at width x height.
+    // The wallpaper at width x height, with a context for photo entries
+    // (bundled pictures decode centre-cropped to the size).
+    fun render(context: android.content.Context, entry: Entry, width: Int, height: Int): Bitmap {
+        if (entry.asset.isNotBlank()) {
+            WeatherWallpapers.decodeAsset(context, entry.asset, width, height)?.let { return it }
+        }
+        return render(entry, width, height)
+    }
+
+    // The wallpaper at width x height (drawn entries; photo entries need
+    // the context overload above).
     fun render(entry: Entry, width: Int, height: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -101,6 +158,7 @@ object BuiltInWallpapers {
             Kind.STARS -> drawStars(canvas, paint, entry, width, height, rnd)
             Kind.CITY -> drawCity(canvas, paint, entry, width, height, rnd)
             Kind.ARCH -> drawArches(canvas, paint, entry, width, height)
+            Kind.PHOTO -> Unit // decoded from assets by the context overload
         }
         return bitmap
     }

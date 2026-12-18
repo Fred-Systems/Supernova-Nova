@@ -114,7 +114,7 @@ object PermissionPrompts {
         // The full agent-inclusive terms are shown once; after that a short
         // reminder with the same way in, so gestures stop nagging.
         val store = activity.getSharedPreferences(ASKED_PREFS, Context.MODE_PRIVATE)
-        val explained = store.getBoolean("accessibility_explained_v2", false)
+        val explained = store.getBoolean("accessibility_explained_v3", false)
         if (explained) {
             MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.accessibility_needed_title)
@@ -128,11 +128,11 @@ object PermissionPrompts {
             .setTitle(R.string.accessibility_needed_title)
             .setMessage(R.string.accessibility_needed_message)
             .setPositiveButton(R.string.accessibility_agree) { _, _ ->
-                store.edit().putBoolean("accessibility_explained_v2", true).apply()
+                store.edit().putBoolean("accessibility_explained_v3", true).apply()
                 openAccessibilitySettings(activity)
             }
             .setNegativeButton(R.string.accessibility_decline) { _, _ ->
-                store.edit().putBoolean("accessibility_explained_v2", true).apply()
+                store.edit().putBoolean("accessibility_explained_v3", true).apply()
             }
             .show()
     }

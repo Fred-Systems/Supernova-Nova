@@ -182,6 +182,22 @@ class SafeModeActivity : AppCompatActivity() {
             }
         }
         root.addView(allowFeed)
+        // The system Settings app behind the Safe code (on unless unticked):
+        // opening Settings from the home screen or the status bar asks for
+        // the code that leaves Safe Mode. A specific setting panel opened
+        // directly still opens straight away.
+        val lockSettings = CheckBox(this).apply {
+            text = "Lock the Settings app behind the Safe code"
+            isChecked = FeatureStore.safeLockSettings(this@SafeModeActivity)
+            setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+            setOnCheckedChangeListener { _, checked ->
+                FeatureStore.setSafeLockSettings(this@SafeModeActivity, checked)
+            }
+        }
+        root.addView(lockSettings)
+        root.addView(NovaUi.body(this,
+            "With this on, tapping Settings while Safe Mode is locked asks for the Safe Mode code first. " +
+                "Once Settings is open, every setting inside works as usual."))
     }
 
     private fun renderAppChooser(root: LinearLayout) {

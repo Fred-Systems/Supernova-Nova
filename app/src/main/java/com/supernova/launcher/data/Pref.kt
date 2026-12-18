@@ -403,6 +403,8 @@ object Pref {
     val animatedWallpaper = bool("animated_wallpaper")
     val searchT9 = bool("search_t9")
     val searchAskAi = bool("search_ask_ai")
+    val feedOpenWay = text("feed_open_way")
+    val feedCloseWay = text("feed_close_way")
 
     private val byField: Map<String, PrefSpec<*>> = specs.associateBy { it.field }
 

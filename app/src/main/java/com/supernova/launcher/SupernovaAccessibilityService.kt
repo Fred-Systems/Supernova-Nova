@@ -39,127 +39,15 @@ class SupernovaAccessibilityService : AccessibilityService() {
     }
 
     // ---- Keyboard shortcuts (physical keys) -----------------------------------
-    // The service asks for key events; a bound key's press is consumed and
-    // its action runs: taps counted for double/triple, a timer for hold, and
-    // a held pair for a chord.
+    // The service asks for key events; the shared engine counts and runs
+    // them (the launcher's own key dispatch uses the same engine, so a
+    // bound key works on the home screen with or without this service).
 
-    private val keysHandler = Handler(Looper.getMainLooper())
-    private val pressCounts = HashMap<Int, Int>()
-    private val pressTimers = HashMap<Int, Runnable>()
-    private val heldKeys = HashSet<Int>()
-    private val holdTimers = HashMap<Int, Runnable>()
+    override fun onKeyEvent(event: android.view.KeyEvent): Boolean =
+        com.supernova.launcher.features.KeyShortcutEngine.onKeyEvent(this, event)
 
-    override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
-        val bindings = runCatching { com.supernova.launcher.features.FeatureStore.keyBindings(this) }
-            .getOrDefault(emptyList())
-        if (bindings.isEmpty()) return false
-        val code = event.keyCode
-        val down = event.action == android.view.KeyEvent.ACTION_DOWN
-        if (down && event.repeatCount > 0) {
-            // Auto-repeat: still held, not a new press.
-            return bindings.any { it.keyCode == code || it.secondKeyCode == code }
-        }
-        val matched = bindings.filter { it.keyCode == code || it.secondKeyCode == code }
-        if (matched.isEmpty()) return false
-        if (down) heldKeys += code else heldKeys -= code
-
-        var consumed = false
-        matched.forEach { binding ->
-            when (binding.mode) {
-                "CHORD" -> {
-                    if (binding.secondKeyCode in heldKeys && binding.keyCode in heldKeys) {
-                        consumed = true
-                        runKeyAction(binding)
-                    } else if (down || !down) {
-                        consumed = true
-                    }
-                }
-                "HOLD" -> {
-                    consumed = true
-                    if (down) {
-                        cancelHold(binding.id.hashCode())
-                        val timer = Runnable {
-                            holdTimers.remove(binding.id.hashCode())
-                            runKeyAction(binding)
-                        }
-                        holdTimers[binding.id.hashCode()] = timer
-                        keysHandler.postDelayed(timer, binding.holdMs.toLong())
-                    } else {
-                        cancelHold(binding.id.hashCode())
-                    }
-                }
-                "DOUBLE", "TRIPLE" -> {
-                    consumed = true
-                    if (down) {
-                        val wanted = if (binding.mode == "DOUBLE") 2 else 3
-                        val count = (pressCounts[binding.id.hashCode()] ?: 0) + 1
-                        pressCounts[binding.id.hashCode()] = count
-                        pressTimers.remove(binding.id.hashCode())?.let { keysHandler.removeCallbacks(it) }
-                        if (count >= wanted) {
-                            pressCounts.remove(binding.id.hashCode())
-                            runKeyAction(binding)
-                        } else {
-                            val timer = Runnable {
-                                pressTimers.remove(binding.id.hashCode())
-                                pressCounts.remove(binding.id.hashCode())
-                                runKeyAction(binding)
-                            }
-                            pressTimers[binding.id.hashCode()] = timer
-                            keysHandler.postDelayed(timer, 450)
-                        }
-                    }
-                }
-                else -> { // SINGLE
-                    consumed = true
-                    if (down) runKeyAction(binding)
-                }
-            }
-        }
-        return consumed
-    }
-
-    private fun cancelHold(key: Int) {
-        holdTimers.remove(key)?.let { keysHandler.removeCallbacks(it) }
-    }
-
-    private fun runKeyAction(binding: com.supernova.launcher.features.FeatureStore.KeyBinding) {
-        runCatching {
-            when (binding.action) {
-                "LOCK_SCREEN" -> performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
-                "RECENTS" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
-                "EXPAND_NOTIFICATIONS" -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-                "QUICK_SETTINGS" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
-                "HOME" -> performGlobalAction(GLOBAL_ACTION_HOME)
-                "BACK" -> performGlobalAction(GLOBAL_ACTION_BACK)
-                "OPEN_SETTINGS" -> startActivity(
-                    Intent(android.provider.Settings.ACTION_SETTINGS)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-                "ASSISTANT" -> startActivity(
-                    Intent(this, com.supernova.launcher.features.AiActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-                "OPEN_DRAWER", "OPEN_SEARCH", "OPEN_FEED", "DEFAULT_PAGE" -> startActivity(
-                    Intent(this, LauncherActivity::class.java)
-                        .putExtra("nova_key_action", binding.action)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                )
-                "LAUNCH_APP" -> {
-                    val parts = binding.payload.split('/')
-                    val pkg = parts.getOrNull(0).orEmpty()
-                    val cls = parts.getOrNull(1).orEmpty()
-                    if (pkg.isNotBlank() && cls.isNotBlank()) {
-                        startActivity(
-                            Intent(Intent.ACTION_MAIN)
-                                .addCategory(Intent.CATEGORY_LAUNCHER)
-                                .setComponent(android.content.ComponentName(pkg, cls))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }
-                }
-                else -> Unit
-            }
-        }
+    fun performShortcutAction(block: (AccessibilityService) -> Boolean) {
+        runCatching { block(this) }
     }
 
     override fun onDestroy() {
@@ -181,6 +69,20 @@ class SupernovaAccessibilityService : AccessibilityService() {
         ) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg == "com.android.systemui") return
+        // Safe Mode's Settings lock, for the status-bar route the launcher
+        // cannot see: the Settings app's main screen asks for the Safe code;
+        // a specific settings panel (any other activity) opens straight away.
+        if (pkg == "com.android.settings" &&
+            event.className?.toString() == "com.android.settings.Settings" &&
+            com.supernova.launcher.features.SafeSettingsGateActivity.shouldGate(this)
+        ) {
+            runCatching {
+                startActivity(
+                    com.supernova.launcher.features.SafeSettingsGateActivity.gateIntent(this)
+                )
+            }
+            return
+        }
         if (pkg == limitLastPackage) return
         limitLastPackage = pkg
         val now = System.currentTimeMillis()
@@ -223,6 +125,8 @@ class SupernovaAccessibilityService : AccessibilityService() {
         }
 
         fun isConnected(): Boolean = instance != null
+
+        fun instanceOrNull(): SupernovaAccessibilityService? = instance
 
         fun lockScreen(): Boolean = perform(GLOBAL_ACTION_LOCK_SCREEN)
 

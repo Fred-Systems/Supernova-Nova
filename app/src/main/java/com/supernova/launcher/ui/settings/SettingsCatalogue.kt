@@ -151,7 +151,8 @@ object SettingsCatalogue {
         val changeAdminCode: () -> Unit = {},
         val pickDailyRandomTheme: () -> Unit = {},
         val openKeyShortcuts: () -> Unit = {},
-        val changeSafeCode: () -> Unit = {}
+        val changeSafeCode: () -> Unit = {},
+        val openPrivacy: () -> Unit = {}
     )
 
     // Builds the rows whose tap offers one value out of a list. The pick
@@ -1404,6 +1405,79 @@ object SettingsCatalogue {
                         set = { viewModel.set(Pref.feedEdgeSwipe, it) }
                     ).waitsOn(R.string.feed_enabled, feedOff)
                 )
+                // Which swipes open and close the feed (defaults: right to
+                // open, left to close). Up-to-close needs a swipe from the
+                // bottom edge, so scrolling the feed never closes it.
+                add(
+                    SettingItem.Row(
+                        R.string.feed_open_way,
+                        subtitle = { prefs ->
+                            context.getString(
+                                when (prefs.feedOpenWay) {
+                                    "DOWN" -> R.string.feed_way_down
+                                    "BOTH" -> R.string.feed_way_both
+                                    else -> R.string.feed_way_right
+                                }
+                            )
+                        },
+                        onClick = {
+                            actions.pickChoice(
+                                Choice(
+                                    R.string.feed_open_way,
+                                    listOf(
+                                        context.getString(R.string.feed_way_right),
+                                        context.getString(R.string.feed_way_down),
+                                        context.getString(R.string.feed_way_both)
+                                    ),
+                                    listOf("RIGHT", "DOWN", "BOTH").indexOf(
+                                        viewModel.state.value.prefs.feedOpenWay
+                                    ).coerceAtLeast(0),
+                                    { picked ->
+                                        viewModel.set(
+                                            Pref.feedOpenWay,
+                                            listOf("RIGHT", "DOWN", "BOTH")[picked]
+                                        )
+                                    }
+                                )
+                            )
+                        }
+                    ).waitsOn(R.string.feed_enabled, feedOff)
+                )
+                add(
+                    SettingItem.Row(
+                        R.string.feed_close_way,
+                        subtitle = { prefs ->
+                            context.getString(
+                                when (prefs.feedCloseWay) {
+                                    "UP" -> R.string.feed_way_up
+                                    "BOTH" -> R.string.feed_way_both
+                                    else -> R.string.feed_way_left
+                                }
+                            )
+                        },
+                        onClick = {
+                            actions.pickChoice(
+                                Choice(
+                                    R.string.feed_close_way,
+                                    listOf(
+                                        context.getString(R.string.feed_way_left),
+                                        context.getString(R.string.feed_way_up),
+                                        context.getString(R.string.feed_way_both)
+                                    ),
+                                    listOf("LEFT", "UP", "BOTH").indexOf(
+                                        viewModel.state.value.prefs.feedCloseWay
+                                    ).coerceAtLeast(0),
+                                    { picked ->
+                                        viewModel.set(
+                                            Pref.feedCloseWay,
+                                            listOf("LEFT", "UP", "BOTH")[picked]
+                                        )
+                                    }
+                                )
+                            )
+                        }
+                    ).waitsOn(R.string.feed_enabled, feedOff)
+                )
                 add(
                     SettingItem.Toggle(
                         R.string.feed_show_search,
@@ -2155,17 +2229,44 @@ object SettingsCatalogue {
                     look = SettingItem.RowLook(R.drawable.ic_feat_phone)
                 ),
                 SettingItem.Row(
+                    R.string.nova_privacy_title,
+                    subtitle = { context.getString(R.string.nova_privacy_summary) },
+                    onClick = actions.openPrivacy,
+                    look = SettingItem.RowLook(R.drawable.ic_feat_safe)
+                ),
+                SettingItem.Row(
                     R.string.locked_apps,
                     subtitle = { context.getString(R.string.nova_locked_apps_summary) },
                     onClick = actions.openLockedApps,
                     look = SettingItem.RowLook(R.drawable.ic_padlock)
+                ).hiddenWhen {
+                    if (com.supernova.launcher.features.FeatureStore.restrictedHidden(context)) {
+                        SettingItem.HiddenBy(
+                            R.string.nova_restricted_hide, SettingItem.HiddenBy.Needs.ON
+                        )
+                    } else null
+                },
+                SettingItem.Toggle(
+                    R.string.nova_restricted_hide,
+                    get = { com.supernova.launcher.features.FeatureStore.restrictedHidden(context) },
+                    set = { com.supernova.launcher.features.FeatureStore.setRestrictedHidden(context, it) },
+                    subtitle = R.string.nova_restricted_hide_summary,
+                    visibleIf = {
+                        com.supernova.launcher.features.FeatureStore.adminHasCode(context)
+                    }
                 ),
                 SettingItem.Row(
                     R.string.nova_admin_code_title,
                     subtitle = { context.getString(R.string.nova_admin_code_summary) },
                     onClick = actions.changeAdminCode,
                     look = SettingItem.RowLook(R.drawable.ic_padlock)
-                ),
+                ).hiddenWhen {
+                    if (com.supernova.launcher.features.FeatureStore.restrictedHidden(context)) {
+                        SettingItem.HiddenBy(
+                            R.string.nova_restricted_hide, SettingItem.HiddenBy.Needs.ON
+                        )
+                    } else null
+                },
                 SettingItem.Row(
                     R.string.nova_safe_code_title,
                     subtitle = { context.getString(R.string.nova_safe_code_summary) },
@@ -2258,13 +2359,31 @@ object SettingsCatalogue {
                     visibleIf = { it.dynamicWallpaper }
                 ),
                 SettingItem.Toggle(
-                    R.string.nova_animated_wallpaper,
-                    get = { it.animatedWallpaper },
+                    R.string.nova_live_weather_effects,
+                    get = { com.supernova.launcher.features.FeatureStore.liveWeatherEffects(context) },
                     set = { enabled ->
-                        viewModel.set(Pref.animatedWallpaper, enabled)
+                        com.supernova.launcher.features.FeatureStore.setLiveWeatherEffects(context, enabled)
                         if (enabled) actions.applyAnimatedWallpaper()
                     },
-                    subtitle = R.string.nova_animated_wallpaper_summary
+                    subtitle = R.string.nova_live_weather_effects_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_search_settings,
+                    get = { com.supernova.launcher.features.FeatureStore.searchNovaSettings(context) },
+                    set = { com.supernova.launcher.features.FeatureStore.setSearchNovaSettings(context, it) },
+                    subtitle = R.string.nova_search_settings_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_longpress_settings_chip,
+                    get = { com.supernova.launcher.features.FeatureStore.longPressSettingsChip(context) },
+                    set = { com.supernova.launcher.features.FeatureStore.setLongPressSettingsChip(context, it) },
+                    subtitle = R.string.nova_longpress_settings_chip_summary
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_agent_panel,
+                    get = { com.supernova.launcher.features.FeatureStore.agentPanelEnabled(context) },
+                    set = { com.supernova.launcher.features.FeatureStore.setAgentPanelEnabled(context, it) },
+                    subtitle = R.string.nova_agent_panel_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_habit_dock,
@@ -2366,7 +2485,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.18" },
+                    subtitle = { "Supernova Nova v0.4.19" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

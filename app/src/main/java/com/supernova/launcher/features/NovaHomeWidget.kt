@@ -28,7 +28,8 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                 if (weather != null) {
                     FeatureStore.saveLastLocation(context, weather.latLon.lat, weather.latLon.lon)
                 }
-                val loc = GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
+                val loc = weather?.latLon
+                    ?: GeoWeather.lastLocation(context) ?: FeatureStore.cachedLocation(context)
                 val now = Date()
                 val nextZman = loc?.let {
                     val z = GeoWeather.zmanim(it.lat, it.lon)
@@ -37,6 +38,17 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                         "Chatzos" to z.chatzos, "Mincha Gedola" to z.minchaGedola,
                         "Sunset" to z.sunset, "Tzeis" to z.tzeis
                     ).firstOrNull { (_, t) -> t.after(now) }
+                        // After tonight's last zman the next one is tomorrow's
+                        // sunrise — not "needs Location" (the standalone
+                        // Zmanim widget always had the location; this widget
+                        // only lacked a tomorrow).
+                        ?: run {
+                            val tomorrow = java.util.Calendar.getInstance().apply {
+                                add(java.util.Calendar.DAY_OF_YEAR, 1)
+                            }.time
+                            val zt = GeoWeather.zmanim(it.lat, it.lon, tomorrow)
+                            "Sunrise tomorrow" to zt.sunrise
+                        }
                 }
                 val nextEvent = nextCalendarEvent(context)
                 ids.forEach { id ->
@@ -67,7 +79,11 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                         R.id.widget_novahome_zman,
                         nextZman?.let { (name, time) ->
                             "$name ${GeoWeather.formatTime(time)}"
-                        } ?: "Zmanim need Location"
+                        } ?: if (GeoWeather.hasLocationPermission(context)) {
+                            "Zmanim: tap to find your location"
+                        } else {
+                            "Zmanim need Location"
+                        }
                     )
                     views.setTextViewText(
                         R.id.widget_novahome_event,

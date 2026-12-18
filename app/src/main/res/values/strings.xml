@@ -170,7 +170,7 @@
     <string name="nova_locked_chip">Locked apps button in edit mode</string>
     <string name="nova_locked_chip_summary">Off: open the restricted area by typing the admin code into any search bar</string>
     <string name="accessibility_needed_short">Accessibility is off. Supernova needs it for Recent apps, Quick settings, locking the screen, the AI agent and app limits. Turn it on in the next screen (you can turn it off there any time).</string>
-    <string name="accessibility_needed_message">Supernova uses Android\'s Accessibility API only to lock the screen, open Recent apps and open Quick settings when you use a gesture set to one of them.\n\nIt does not read what is on the screen or what you type, and it collects no data. Supernova has no internet access, so nothing leaves this phone.\n\nIf you agree, turn on Supernova on the next screen. You can turn it off there at any time.</string>
+    <string name="accessibility_needed_message">Supernova uses the Accessibility API for: locking the screen, Recent apps and Quick settings gestures; running your physical-key shortcuts; enforcing app limits you set; and the Nova AI agent.\n\nFor the agent: when you start a task, Supernova reads what is on your screen, taps, types and swipes on your behalf, and can take screenshots — always with the live screen shown to you and a stop button, and only while a task you started is running. Screen contents used by a task go only to the AI provider you chose, as part of that task.\n\nOutside agent tasks, Supernova does not read what is on the screen or what you type, and collects no data. If you agree, turn on Supernova on the next screen. You can turn it off there at any time.</string>
     <string name="accessibility_agree">Agree</string>
     <string name="accessibility_decline">Decline</string>
     <string name="gestures_need_accessibility">Needs the accessibility service</string>
@@ -894,7 +894,7 @@
     <string name="permissions">Permissions</string>
     <string name="section_permissions_subtitle">Contacts, calendar, notification access and more</string>
     <string name="permission_location">Location</string>
-    <string name="permission_location_use">weather, Zmanim and dynamic wallpapers</string>
+    <string name="permission_location_use">weather, Zmanim and the weather wallpaper (also used for the AI agent\'s weather tasks)</string>
     <string name="permission_contacts">Contacts</string>
     <!-- Each "_use" says what its permission is for, after its state, so no capital and
          no full stop: "Allowed · contacts in search and the feed". -->
@@ -906,7 +906,7 @@
     <string name="permission_post_notifications">Post notifications</string>
     <string name="permission_post_notifications_use">the test notification badge</string>
     <string name="permission_accessibility">Accessibility</string>
-    <string name="permission_accessibility_use">gestures that lock the screen or open recents and quick settings</string>
+    <string name="permission_accessibility_use">lock/recents/quick-settings gestures, keyboard shortcuts, app limits, and the AI agent (sees and controls the screen only during tasks you start, with a stop button)</string>
     <string name="permission_device_admin">Device admin</string>
     <string name="permission_device_admin_use">locking the screen with the device admin method</string>
     <string name="permission_status_line">%1$s · %2$s</string>
@@ -1104,6 +1104,26 @@
     <string name="feed_enabled_subtitle">Show the feed as an additional home screen page before the first</string>
     <string name="feed_card_colors">Card colors</string>
     <string name="feed_edge_swipe">Open with a left-edge swipe</string>
+    <string name="feed_open_way">Open the feed by</string>
+    <string name="feed_close_way">Close the feed by</string>
+    <string name="feed_way_right">Swiping right</string>
+    <string name="feed_way_down">Swiping down</string>
+    <string name="feed_way_left">Swiping left</string>
+    <string name="feed_way_up">Swiping up from the bottom</string>
+    <string name="feed_way_both">Both swipes</string>
+    <string name="nova_search_settings">Search Supernova settings in search</string>
+    <string name="nova_search_settings_summary">Typing in search also finds settings rows, which open that setting</string>
+    <string name="nova_longpress_settings_chip">Settings in the hold-anywhere menu</string>
+    <string name="nova_longpress_settings_chip_summary">Offer Supernova Settings alongside Add app and Wallpapers when you hold empty space</string>
+    <string name="nova_live_weather_effects">Live weather effects</string>
+    <string name="nova_live_weather_effects_summary">Rain, snow and fog move over the weather wallpaper image</string>
+    <string name="nova_agent_panel">Show the agent panel in AI chat</string>
+    <string name="nova_agent_panel_summary">The agent\'s live screen and steps, inside the chat (scroll past it freely)</string>
+    <string name="nova_weather_auto_state">Weather and time based — now: %1$s, %2$s</string>
+    <string name="nova_restricted_hide">Hide the restricted area from Settings</string>
+    <string name="nova_restricted_hide_summary">The restricted area and its settings leave this list. Type the restricted code in search — or in widget search — to open it; its Settings button is inside.</string>
+    <string name="nova_privacy_title">Privacy policy</string>
+    <string name="nova_privacy_summary">What stays on your phone, what the AI agent can see, and who is responsible for what</string>
     <string name="feed_show_search">Search bar</string>
     <string name="feed_bg_blur">Background blur</string>
     <string name="feed_shade_color">Shade color</string>

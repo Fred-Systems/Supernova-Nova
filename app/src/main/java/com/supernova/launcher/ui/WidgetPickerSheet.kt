@@ -82,7 +82,53 @@ object WidgetPickerSheet {
         // expanded. The general picker is searchable and starts collapsed.
         val singleApp = filterPackage != null
         binding.widgetSearch.visibility = if (singleApp) View.GONE else View.VISIBLE
-        binding.widgetSearch.doAfterTextChanged { adapter.filter(it?.toString().orEmpty()) }
+        var codeRevealed = false
+        fun loadGroups(includeLocked: Boolean) {
+            activity.lifecycleScope.launch {
+                // The launcher's own actions are not search widgets either. Its
+                // row heads the list, so it shows at once while the apps load.
+                val own = if (singleApp || filter != null) null
+                else withContext(Dispatchers.Default) {
+                    WidgetPickerGroups.launcherGroup(activity, icons, cellWidthPx, cellHeightPx, cols, rows,
+                        cornerButtons = prefs.showCornerButtons &&
+                            !com.supernova.launcher.features.FeatureStore.safeLocked(activity))
+                }
+                own?.let { adapter.submit(listOf(it), expandAll = false) }
+                val groups = withContext(Dispatchers.Default) {
+                    listOfNotNull(own) + WidgetPickerGroups.build(
+                        activity, cellWidthPx, cellHeightPx, cols, rows, filterPackage, filter, icons,
+                        hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
+                            prefs.hiddenApps,
+                            if (includeLocked) emptySet()
+                            else com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
+                        )
+                    )
+                }
+                if (groups.isEmpty()) {
+                    binding.widgetPickerEmpty.visibility = View.VISIBLE
+                    binding.widgetSearch.visibility = View.GONE
+                }
+                adapter.submit(groups, expandAll = singleApp)
+            }
+        }
+        binding.widgetSearch.doAfterTextChanged { text ->
+            val query = text?.toString().orEmpty()
+            // Typing the restricted code here reveals the restricted apps'
+            // widgets (and clears the field, so they are not filtered out).
+            val typed = query.trim()
+            if (!codeRevealed && typed.length >= 4 &&
+                com.supernova.launcher.features.FeatureStore.checkAdminCode(activity, typed)
+            ) {
+                codeRevealed = true
+                binding.widgetSearch.setText("")
+                loadGroups(includeLocked = true)
+                android.widget.Toast.makeText(
+                    activity, "Restricted widgets shown.", android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return@doAfterTextChanged
+            }
+            adapter.filter(query)
+        }
         sayNoMatches(activity, binding, adapter)
         // Searching opens the sheet fully, above the keyboard.
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -90,31 +136,7 @@ object WidgetPickerSheet {
             if (focused) dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         }
 
-        activity.lifecycleScope.launch {
-            // The launcher's own actions are not search widgets either. Its
-            // row heads the list, so it shows at once while the apps load.
-            val own = if (singleApp || filter != null) null
-            else withContext(Dispatchers.Default) {
-                WidgetPickerGroups.launcherGroup(activity, icons, cellWidthPx, cellHeightPx, cols, rows,
-                    cornerButtons = prefs.showCornerButtons &&
-                        !com.supernova.launcher.features.FeatureStore.safeLocked(activity))
-            }
-            own?.let { adapter.submit(listOf(it), expandAll = false) }
-            val groups = withContext(Dispatchers.Default) {
-                listOfNotNull(own) + WidgetPickerGroups.build(
-                    activity, cellWidthPx, cellHeightPx, cols, rows, filterPackage, filter, icons,
-                    hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
-                        prefs.hiddenApps,
-                        com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
-                    )
-                )
-            }
-            if (groups.isEmpty()) {
-                binding.widgetPickerEmpty.visibility = View.VISIBLE
-                binding.widgetSearch.visibility = View.GONE
-            }
-            adapter.submit(groups, expandAll = singleApp)
-        }
+        loadGroups(includeLocked = false)
 
         dialog.show()
     }

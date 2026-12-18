@@ -141,19 +141,35 @@ class LockedAppsActivity : AppCompatActivity() {
     }
 
     private fun showOptions() {
-        val visible = (application as SupernovaApp).graph.preferences.latest
-            ?.lockedAppsVisible ?: false
+        val prefs = (application as SupernovaApp).graph.preferences
+        val visible = prefs.latest?.lockedAppsVisible ?: false
+        val hiddenArea = FeatureStore.restrictedHidden(this)
         NovaUi.menu(
             this, "Restricted area",
             listOf(
                 if (visible) "Hide locked apps from the home screen"
-                else "Keep locked apps visible on the home screen"
+                else "Keep locked apps visible on the home screen",
+                "Open Supernova Settings",
+                if (hiddenArea) "Show the restricted area in Settings again"
+                else "Hide the restricted area from Settings"
             )
-        ) {
-            lifecycleScope.launch {
-                (application as SupernovaApp).graph.preferences.set(Pref.lockedAppsVisible, !visible)
+        ) { which ->
+            when (which) {
+                0 -> {
+                    lifecycleScope.launch { prefs.set(Pref.lockedAppsVisible, !visible) }
+                    toast(if (visible) "Locked apps will be hidden." else "Locked apps stay visible behind the code.")
+                }
+                1 -> startActivity(
+                    Intent(this, com.supernova.launcher.SettingsActivity::class.java)
+                )
+                else -> {
+                    FeatureStore.setRestrictedHidden(this, !hiddenArea)
+                    toast(
+                        if (hiddenArea) "The restricted area is listed in Settings again."
+                        else "Hidden from Settings. Type the restricted code in search any time to come back here."
+                    )
+                }
             }
-            toast(if (visible) "Locked apps will be hidden." else "Locked apps stay visible behind the code.")
         }
     }
 

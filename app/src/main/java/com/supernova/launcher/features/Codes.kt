@@ -43,7 +43,12 @@ object Codes {
             NovaUi.body(
                 context,
                 if (creating) {
-                    "Create the ${kind.title.lowercase()} that guards this area. Use at least 4 characters."
+                    buildString {
+                        append("Create the ${kind.title.lowercase()} that guards this area. Use at least 4 characters.")
+                        if (kind == Kind.ADMIN) {
+                            append("\n\nYou can hide the restricted area from Settings (a toggle there, once this code exists) and open it any time by typing this code into the search bar — or into widget search, which then shows the restricted apps' widgets. Inside the restricted area, its Options hold its settings.")
+                        }
+                    }
                 } else {
                     "Enter the current ${kind.title.lowercase()}, then the new one twice."
                 }

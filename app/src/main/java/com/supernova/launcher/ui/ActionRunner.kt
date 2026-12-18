@@ -144,10 +144,9 @@ class ActionRunner(
                 true
             }
             GestureAction.OPEN_FEED -> {
+                // Feed off: swiping does nothing at all — no hint message.
                 if (viewModel.state.value.prefs.feedEnabled) {
                     host.openFeed()
-                } else {
-                    Toast.makeText(activity, R.string.feed_disabled_hint, Toast.LENGTH_SHORT).show()
                 }
                 true
             }

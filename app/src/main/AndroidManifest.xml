@@ -331,6 +331,18 @@
             android:launchMode="singleTop"
             android:taskAffinity="${applicationId}.safe" />
 
+        <activity
+            android:name=".features.SafeSettingsGateActivity"
+            android:exported="false"
+            android:label="Settings are locked"
+            android:launchMode="singleTop"
+            android:taskAffinity="${applicationId}.safe" />
+
+        <activity
+            android:name=".features.PrivacyActivity"
+            android:exported="false"
+            android:label="Privacy policy" />
+
         <activity-alias
             android:name=".features.SafeLauncherAlias"
             android:targetActivity=".features.SafeModeActivity"
@@ -587,11 +599,6 @@
 
         <service
             android:name=".features.WorldClockWidgetService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
-
-        <service
-            android:name=".features.CarouselWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 

@@ -431,7 +431,10 @@ class SearchController(
                 val prefs = viewModel.state.value.prefs
                 prefs.searchAskAi && prefs.aiEnabled &&
                     !com.supernova.launcher.features.FeatureStore.aiHiddenBySafe(context.applicationContext)
-            }
+            },
+            com.supernova.launcher.search.NovaSettingsSearchProvider(
+                context.applicationContext, viewModel
+            ) { viewModel.state.value.prefs }
         )
         return SearchOrchestrator(
             immediateProviders = immediate,
@@ -452,19 +455,44 @@ class SearchController(
             com.supernova.launcher.search.SmsSearchProvider.ID -> prefs.searchSms
             com.supernova.launcher.search.FileSearchProvider.ID -> prefs.searchFiles
             com.supernova.launcher.search.AskAiSearchProvider.ID -> prefs.searchAskAi && prefs.aiEnabled
+            com.supernova.launcher.search.NovaSettingsSearchProvider.ID ->
+                com.supernova.launcher.features.FeatureStore.searchNovaSettings(binding.root.context.applicationContext) &&
+                    !com.supernova.launcher.features.FeatureStore.safeLocked(
+                        binding.root.context.applicationContext
+                    )
             else -> true
         }
     }
 
     private fun onQueryChanged(surface: Surface, query: String) {
-        // Safe Mode exit: typing the full code into search unlocks and
-        // closes — there is no button to tap out with.
+        // Typing a full code into search is a way in: the Safe code leaves
+        // Safe Mode, the restricted (admin) code opens the restricted area
+        // — including inside Safe Mode. When one typed code is both (the
+        // two codes are the same), Safe Mode unlock wins.
         val queryContext = binding.root.context.applicationContext
-        if (com.supernova.launcher.features.FeatureStore.safeLocked(queryContext)) {
-            val typed = query.trim()
-            if (typed.length >= 4 &&
+        val typed = query.trim()
+        if (typed.length >= 4) {
+            val safeLockedNow =
+                com.supernova.launcher.features.FeatureStore.safeLocked(queryContext)
+            val matchesSafe = safeLockedNow &&
                 com.supernova.launcher.features.FeatureStore.checkSafeCode(queryContext, typed)
-            ) {
+            val matchesAdmin =
+                com.supernova.launcher.features.FeatureStore.checkAdminCode(queryContext, typed) &&
+                    com.supernova.launcher.features.FeatureStore.lockedApps(queryContext).isNotEmpty()
+            if (matchesAdmin && !matchesSafe) {
+                surface.orchestrator.cancel()
+                surface.dismiss()
+                binding.root.context.startActivity(
+                    android.content.Intent(
+                        binding.root.context,
+                        com.supernova.launcher.features.LockedAppsActivity::class.java
+                    ).putExtra(
+                        com.supernova.launcher.features.LockedAppsActivity.EXTRA_UNLOCKED, true
+                    )
+                )
+                return
+            }
+            if (matchesSafe) {
                 com.supernova.launcher.features.FeatureStore.setSafeLocked(queryContext, false)
                 // Back to the regular mode's own layout.
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
@@ -479,27 +507,6 @@ class SearchController(
                 android.widget.Toast.makeText(
                     binding.root.context, "Safe Mode unlocked.", android.widget.Toast.LENGTH_LONG
                 ).show()
-                return
-            }
-        }
-        // The admin code typed here opens the locked-apps drawer (in Safe
-        // Mode the Safe code above always wins when both codes match).
-        if (!com.supernova.launcher.features.FeatureStore.safeLocked(queryContext)) {
-            val typedAdmin = query.trim()
-            if (typedAdmin.length >= 4 &&
-                com.supernova.launcher.features.FeatureStore.checkAdminCode(queryContext, typedAdmin) &&
-                com.supernova.launcher.features.FeatureStore.lockedApps(queryContext).isNotEmpty()
-            ) {
-                surface.orchestrator.cancel()
-                surface.dismiss()
-                binding.root.context.startActivity(
-                    android.content.Intent(
-                        binding.root.context,
-                        com.supernova.launcher.features.LockedAppsActivity::class.java
-                    ).putExtra(
-                        com.supernova.launcher.features.LockedAppsActivity.EXTRA_UNLOCKED, true
-                    )
-                )
                 return
             }
         }

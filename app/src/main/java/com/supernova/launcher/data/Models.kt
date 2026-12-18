@@ -689,7 +689,14 @@ data class LauncherPrefs(
     // T9 keypad matching for number-letterpad queries ("testing" on 8388464).
     val searchT9: Boolean = true,
     // "Ask AI" row in search results.
-    val searchAskAi: Boolean = true
+    val searchAskAi: Boolean = true,
+    // How the feed opens and closes by swipe: open RIGHT (default), DOWN or
+    // BOTH; close LEFT (default), UP (from the bottom edge only) or BOTH.
+    val feedOpenWay: String = "RIGHT",
+    val feedCloseWay: String = "LEFT",
+    // (searchNovaSettings, longPressSettingsChip, liveWeatherEffects,
+    // agentPanelEnabled and restrictedHidden live in FeatureStore: this
+    // class is at the JVM constructor-argument limit.)
 )
 
 object BadgeLimits {

@@ -61,6 +61,8 @@ class AiActivity : AppCompatActivity() {
     private lateinit var dotsView: TextView
     private var dotsAnimator: android.animation.ObjectAnimator? = null
     private var agentJob: Job? = null
+    private var agentRunning: Boolean = false
+    private lateinit var stopTaskButton: android.widget.TextView
     private var resumed: Boolean = false
 
     private var pendingAttachment: AiAttachment? = null
@@ -271,12 +273,7 @@ class AiActivity : AppCompatActivity() {
         liveRow.addView(NovaUi.smallButton(this, "Hide") {
             liveImage.visibility = if (liveImage.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         })
-        liveRow.addView(NovaUi.smallButton(this, "Stop") {
-            AgentControl.stopRequested = true
-            agentJob?.cancel()
-            AgentOverlay.hide()
-            toast("Agent stopped.")
-        })
+        liveRow.addView(NovaUi.smallButton(this, "Stop") { stopAgentTask() })
         liveRow.addView(NovaUi.smallButton(this, "Minimize") {
             val shown = AgentOverlay.show(this, onStop = { AgentControl.stopRequested = true }) {}
             if (!shown) toast("Minimized panel needs Display over other apps; the live view stays here.")
@@ -383,6 +380,14 @@ class AiActivity : AppCompatActivity() {
         inputRow.addView(NovaUi.chip(this, "Send", R.drawable.ic_nova_send) {
             safeAction("Send") { sendText(input.text.toString()) }
         })
+        // Pinned stop for a running agent task, visible only while it runs.
+        stopTaskButton = NovaUi.button(this, "■  Stop task") { stopAgentTask() }.apply {
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiActivity, 6) }
+        }
+        root.addView(stopTaskButton)
         root.addView(inputRow)
         setContentView(root)
         refreshHeader()
@@ -443,13 +448,19 @@ class AiActivity : AppCompatActivity() {
             empty.addView(suggestions)
             messagesColumn.addView(empty)
         }
-        msgs.forEach { msg ->
+        msgs.forEachIndexed { index, msg ->
             val mine = msg.role == "user"
             val column = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = if (mine) android.view.Gravity.END else android.view.Gravity.START
                 setPadding(NovaUi.dp(this@AiActivity, 6), NovaUi.dp(this@AiActivity, 3),
                     NovaUi.dp(this@AiActivity, 6), NovaUi.dp(this@AiActivity, 3))
+                // Hold any message (mine or Nova's) for Copy / Select text /
+                // Edit / Delete — there is no button under the message.
+                setOnLongClickListener {
+                    showMessageMenu(index, msg)
+                    true
+                }
             }
             if (!mine) {
                 val head = NovaUi.body(this,
@@ -471,15 +482,143 @@ class AiActivity : AppCompatActivity() {
                     android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                     android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { width = (widthPixels * 0.82f).toInt() }
+                bubble.setOnLongClickListener {
+                    showMessageMenu(index, msg)
+                    true
+                }
                 column.addView(bubble, params)
             } else {
-                // Assistant replies are formatted: code blocks, bold, copies,
-                // file links, and tappable choices from a numbered list.
-                addFormattedMessage(column, msg.text)
+                // Assistant replies are formatted: code blocks, bold,
+                // embedded pictures, file links, and tappable choices from a
+                // numbered list. No buttons under the message: holding it
+                // offers Copy and Select text instead.
+                addFormattedMessage(column, msg.text) {
+                    showMessageMenu(index, msg)
+                }
             }
             messagesColumn.addView(column)
         }
-        messagesScroll?.post { messagesScroll?.fullScroll(View.FOCUS_DOWN) }
+        messagesScroll?.post {
+            // While the agent works its panel (at the top of the stack)
+            // stays in view; otherwise the newest message does.
+            if (agentRunning) messagesScroll?.scrollTo(0, 0)
+            else messagesScroll?.fullScroll(View.FOCUS_DOWN)
+        }
+    }
+
+    // Store the message list (temporary chat or the saved chat) as-is.
+    private fun saveMessages(messages: List<FeatureStore.ChatMsg>) {
+        val temp = tempChat
+        if (temp != null) {
+            tempChat = temp.copy(messages = messages)
+            return
+        }
+        val chat = FeatureStore.chats(this).firstOrNull { it.id == chatId } ?: FeatureStore.mainChat(this)
+        FeatureStore.putChat(this, chat.copy(messages = messages))
+    }
+
+    // Hold a message: Copy, Select text (choose the words), Edit, Delete.
+    // Editing my own message re-asks (Nova answers the edit); editing
+    // Nova's answer just changes that answer, with no reply.
+    private fun showMessageMenu(index: Int, msg: FeatureStore.ChatMsg) {
+        val mine = msg.role == "user"
+        NovaUi.menu(
+            this,
+            if (mine) "Your message" else "Nova's message",
+            listOf("Copy", "Select text", "Edit", "Delete")
+        ) { which ->
+            when (which) {
+                0 -> copyText(msg.text)
+                1 -> showSelectableText(msg.text)
+                2 -> editMessage(index, msg)
+                else -> {
+                    val msgs = currentMessages().toMutableList()
+                    if (index in msgs.indices) {
+                        msgs.removeAt(index)
+                        saveMessages(msgs)
+                        refreshMessages()
+                        toast("Message deleted.")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showSelectableText(text: String) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(NovaUi.body(this, "Select the text you want, then copy it.", 13f))
+        val view = android.widget.TextView(this).apply {
+            this.text = text
+            textSize = 15f
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            setTextIsSelectable(true)
+            setPadding(NovaUi.dp(this@AiActivity, 4), NovaUi.dp(this@AiActivity, 8),
+                NovaUi.dp(this@AiActivity, 4), NovaUi.dp(this@AiActivity, 8))
+        }
+        column.addView(view)
+        dialog("Select text", column)
+    }
+
+    private fun editMessage(index: Int, msg: FeatureStore.ChatMsg) {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val field = NovaUi.input(this, if (msg.role == "user") "Your message" else "Nova's answer").apply {
+            setText(msg.text)
+            setSelection(msg.text.length)
+        }
+        column.addView(field)
+        var dlg: android.app.Dialog? = null
+        column.addView(NovaUi.button(this, "Save") {
+            val edited = field.text?.toString().orEmpty().trim()
+            if (edited.isBlank()) {
+                toast("The message is empty.")
+                return@button
+            }
+            dlg?.dismiss()
+            val msgs = currentMessages()
+            if (index !in msgs.indices) return@button
+            if (msg.role == "user") {
+                // My message edited: everything after it goes, and Nova
+                // answers the edit as the next message.
+                val before = msgs.take(index)
+                saveMessages(before)
+                refreshMessages()
+                val temp = tempChat
+                if (temp != null) {
+                    tempChat = temp.copy(
+                        messages = before + FeatureStore.ChatMsg("user", edited)
+                    )
+                    refreshMessages()
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val result = AiEngine.reply(
+                            this@AiActivity, before, edited,
+                            useMemory = tempPersonalized, saveMemory = false
+                        )
+                        val answer = result.getOrElse { "I could not answer that. ${it.message ?: ""}" }
+                        withContext(Dispatchers.Main) {
+                            val cur = tempChat ?: return@withContext
+                            tempChat = cur.copy(
+                                messages = cur.messages + FeatureStore.ChatMsg("assistant", answer)
+                            )
+                            refreshMessages()
+                        }
+                    }
+                } else {
+                    AiEngine.sendChatMessage(this, chatId, edited, useMemory = true, saveMemory = true) {
+                        runOnUiThread { refreshMessages(); maybeNameChat(chatId) }
+                    }
+                    refreshMessages()
+                }
+            } else {
+                // Nova's answer edited: change it in place, no reply.
+                val updated = msgs.toMutableList().apply {
+                    this[index] = FeatureStore.ChatMsg("assistant", edited)
+                }
+                saveMessages(updated)
+                refreshMessages()
+                toast("Answer updated.")
+            }
+        })
+        dlg = NovaUi.dialog(this, "Edit message", column)
     }
 
     // -- Sending --------------------------------------------------------------
@@ -572,11 +711,17 @@ class AiActivity : AppCompatActivity() {
         )
     }
 
-    // An assistant reply, rendered: markdown fences become code blocks with a
-    // Copy button, **bold** and # headings get their style, file links get a
+    // An assistant reply, rendered: markdown fences become code blocks,
+    // **bold** and # headings get their style, pictures the AI embeds
+    // (markdown images or bare image links) show inline, file links get a
     // Save chip, and a trailing numbered list becomes choice chips that send
-    // the choice as the next message.
-    private fun addFormattedMessage(column: LinearLayout, text: String) {
+    // the choice as the next message. Holding the bubble offers Copy,
+    // Select text, Edit and Delete.
+    private fun addFormattedMessage(
+        column: LinearLayout,
+        text: String,
+        onLongPress: (() -> Unit)? = null
+    ) {
         val widthPixels = resources.displayMetrics.widthPixels
         val params = LinearLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -610,21 +755,23 @@ class AiActivity : AppCompatActivity() {
                     setTextIsSelectable(true)
                 }
                 bubble.addView(codeView)
-                val copyRow = NovaUi.row(this)
-                copyRow.addView(NovaUi.smallButton(this, "Copy code") { copyText(code) })
-                bubble.addView(copyRow)
             } else if (part.isNotBlank()) {
-                bubble.addView(styledText(part.trim()))
+                addTextWithImages(bubble, part.trim())
             }
+        }
+        onLongPress?.let { handler ->
+            bubble.setOnLongClickListener { handler(); true }
         }
         column.addView(bubble, params)
 
-        val actions = NovaUi.row(this)
-        actions.addView(NovaUi.smallButton(this, "Copy") { copyText(text) })
-        fileUrls(text).take(3).forEach { url ->
-            actions.addView(NovaUi.smallButton(this, "Save file") { saveFileUrl(url) })
+        val saves = fileUrls(text).filter { !isImageUrl(it) }.take(3)
+        if (saves.isNotEmpty()) {
+            val actions = NovaUi.row(this)
+            saves.forEach { url ->
+                actions.addView(NovaUi.smallButton(this, "Save file") { saveFileUrl(url) })
+            }
+            column.addView(actions)
         }
-        column.addView(actions)
 
         val choices = trailingChoices(text)
         if (choices.isNotEmpty()) {
@@ -637,6 +784,76 @@ class AiActivity : AppCompatActivity() {
                 choiceRow.addView(NovaUi.chip(this, choice) { sendText(choice) })
             }
             column.addView(scroll)
+        }
+    }
+
+    private fun isImageUrl(url: String): Boolean {
+        val path = url.substringBefore('?').lowercase()
+        return listOf(".png", ".jpg", ".jpeg", ".gif", ".webp").any { path.endsWith(it) }
+    }
+
+    // Text with the AI's embedded pictures in place: markdown images and
+    // bare image links become pictures; the words around them stay text.
+    private val embeddedImage = Regex(
+        "!\\[[^\\]]*]\\((https?://[^)\\s]+)\\)|(https?://\\S+)\\b"
+    )
+
+    private fun addTextWithImages(bubble: LinearLayout, body: String) {
+        var last = 0
+        embeddedImage.findAll(body).forEach { match ->
+            val url = (match.groupValues.getOrNull(1).orEmpty()
+                .ifBlank { match.groupValues.getOrNull(2).orEmpty() })
+                .trimEnd('.', ',', ')')
+            val isMarkdown = match.value.startsWith("!")
+            if (!isMarkdown && !isImageUrl(url)) return@forEach
+            if (match.range.first > last) {
+                val before = body.substring(last, match.range.first).trim()
+                if (before.isNotBlank()) bubble.addView(styledText(before))
+            }
+            val image = android.widget.ImageView(this).apply {
+                adjustViewBounds = true
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(0x33000000)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this@AiActivity, 200)
+                ).apply { topMargin = NovaUi.dp(this@AiActivity, 6); bottomMargin = NovaUi.dp(this@AiActivity, 6) }
+            }
+            bubble.addView(image)
+            loadChatImage(url, image)
+            last = match.range.last + 1
+        }
+        if (last == 0) {
+            bubble.addView(styledText(body))
+            return
+        }
+        if (last < body.length) {
+            val rest = body.substring(last).trim()
+            if (rest.isNotBlank()) bubble.addView(styledText(rest))
+        }
+    }
+
+    // A picture the AI put in: cached on the phone, fetched once.
+    private fun loadChatImage(url: String, target: android.widget.ImageView) {
+        val dir = java.io.File(filesDir, "chat_images").apply { mkdirs() }
+        val file = java.io.File(dir, url.hashCode().toString() + ".img")
+        if (file.exists()) {
+            runCatching { BitmapFactory.decodeFile(file.absolutePath) }
+                .getOrNull()?.let { target.setImageBitmap(it); return }
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bytes = runCatching {
+                val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 15_000; conn.readTimeout = 20_000
+                try {
+                    conn.inputStream.use { it.readBytes() }
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull() ?: return@launch
+            if (bytes.size > 8_000_000) return@launch
+            runCatching { file.writeBytes(bytes) }
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@launch
+            withContext(Dispatchers.Main) { target.setImageBitmap(bitmap) }
         }
     }
 
@@ -823,8 +1040,25 @@ class AiActivity : AppCompatActivity() {
     // The agent's work reads as a conversation: the instruction goes into the
     // chat, every step shows on the live screen, and the final summary is one
     // assistant message when the task ends.
+    // The pinned stop: ends the task wherever the panel has scrolled to.
+    private fun stopAgentTask() {
+        AgentControl.stopRequested = true
+        agentJob?.cancel()
+        agentRunning = false
+        AgentOverlay.hide()
+        setThinking(false)
+        if (::stopTaskButton.isInitialized) stopTaskButton.visibility = View.GONE
+        if (::liveStatus.isInitialized) liveStatus.text = "Agent stopped."
+        appendAssistant("Agent stopped.")
+        toast("Agent stopped.")
+    }
+
     private fun runAgent(instruction: String) {
-        livePanel.visibility = View.VISIBLE
+        AgentControl.stopRequested = false
+        agentRunning = true
+        val panelOn = FeatureStore.agentPanelEnabled(this)
+        livePanel.visibility = if (panelOn) View.VISIBLE else View.GONE
+        if (::stopTaskButton.isInitialized) stopTaskButton.visibility = View.VISIBLE
         liveStatus.text = "Starting agent..."
         setThinking(true)
         appendUser(instruction)
@@ -854,6 +1088,8 @@ class AiActivity : AppCompatActivity() {
                 }
             }
             withContext(Dispatchers.Main) {
+                agentRunning = false
+                if (::stopTaskButton.isInitialized) stopTaskButton.visibility = View.GONE
                 setThinking(false)
                 // Always a closing line, whichever way it ended.
                 val closing = result.getOrElse {
@@ -1118,22 +1354,88 @@ class AiActivity : AppCompatActivity() {
         }
     }
 
+    // Nova's long-term memory, organized: what the file is (the header it
+    // opens with in every conversation), the facts by kind, and the tools
+    // to add or forget. Facts are grouped by their opening words so
+    // preferences, people and commitments read apart at a glance.
     private fun showMemory() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun fill() {
             column.removeAllViews()
-            val mem = FeatureStore.memory(this)
-            if (mem.isEmpty()) column.addView(NovaUi.body(this, "Memory is empty. Ask me to remember things, or add one below."))
-            mem.forEachIndexed { index, fact ->
-                val row = NovaUi.row(this)
-                row.addView(NovaUi.body(this, fact, 14f, NovaUi.primaryText(this)),
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(NovaUi.smallButton(this, "Delete") {
-                    val updated = FeatureStore.memory(this).toMutableList().apply { removeAt(index) }
-                    FeatureStore.saveMemory(this, updated); fill()
-                })
-                column.addView(row)
+            // About this file — the note that heads MEMORY.md.
+            val about = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                NovaUi.cardBackground(this@AiActivity, this)
+                setPadding(NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 10),
+                    NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 10))
             }
+            about.addView(NovaUi.body(this,
+                "**About this file.** This is Nova’s long-term memory. It holds the facts and " +
+                    "preferences Muse has decided are worth keeping about you and your life, " +
+                    "gathered over time from your conversations and from your mail, chats, phone " +
+                    "notifications, bank records and social activity. Nova reads it at the start " +
+                    "of each conversation, and a background job brings it up to date after your " +
+                    "conversations go quiet. It reflects Nova's understanding and can be out of " +
+                    "date. You can edit anything here, or ask Nova to forget something. This " +
+                    "note is not part of the file.", 13f, NovaUi.primaryText(this)))
+            about.addView(NovaUi.body(this,
+                "# MEMORY.md\n" +
+                    "<!-- Your curated long-term memory: durable facts, preferences, and " +
+                    "commitments. Keep it tight: promote what lasts here, and leave raw " +
+                    "day-to-day detail in your daily notes. -->", 12f))
+            column.addView(about)
+
+            val mem = FeatureStore.memory(this)
+            column.addView(NovaUi.title(this, "Remembered facts", 17f))
+            if (mem.isEmpty()) {
+                column.addView(NovaUi.body(this,
+                    "Nothing remembered yet. Ask Nova to remember things, or add one below."))
+            } else {
+                column.addView(NovaUi.body(this, "${mem.size} fact(s), kept on this phone."))
+                fun groupOf(fact: String): String {
+                    val t = fact.lowercase()
+                    return when {
+                        t.startsWith("prefer") || t.contains("likes") ||
+                            t.contains("favourite") || t.contains("favorite") -> "Preferences"
+                        t.contains("family") || t.contains("wife") || t.contains("husband") ||
+                            t.contains("mother") || t.contains("father") || t.contains("son") ||
+                            t.contains("daughter") || t.contains("friend") -> "People"
+                        t.contains("work") || t.contains("job") || t.contains("school") ||
+                            t.contains("lives") || t.contains("live in") ||
+                            t.contains("address") -> "Life and work"
+                        t.startsWith("must") || t.contains("never") ||
+                            t.contains("always") || t.contains("allergic") ||
+                            t.contains("kosher") -> "Rules and care"
+                        else -> "Facts"
+                    }
+                }
+                mem.withIndex().groupBy { groupOf(it.value) }
+                    .entries.sortedBy { it.key }.forEach { (group, items) ->
+                        column.addView(NovaUi.body(this, group, 13f, NovaUi.primaryText(this)))
+                        items.forEach { (index, fact) ->
+                            val card = LinearLayout(this).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = android.view.Gravity.CENTER_VERTICAL
+                                NovaUi.cardBackground(this@AiActivity, this)
+                                setPadding(NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 8),
+                                    NovaUi.dp(this@AiActivity, 10), NovaUi.dp(this@AiActivity, 8))
+                            }
+                            card.addView(NovaUi.body(this, fact, 14f, NovaUi.primaryText(this)),
+                                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                            card.addView(NovaUi.smallButton(this, "Forget") {
+                                val updated = FeatureStore.memory(this).toMutableList()
+                                    .apply { removeAt(index) }
+                                FeatureStore.saveMemory(this, updated); fill()
+                            })
+                            card.layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = NovaUi.dp(this@AiActivity, 6) }
+                            column.addView(card)
+                        }
+                    }
+            }
+            column.addView(NovaUi.title(this, "Add or forget", 17f))
             val add = NovaUi.input(this, "Add a fact about me...")
             column.addView(add)
             column.addView(NovaUi.button(this, "Add to memory") {
@@ -1145,7 +1447,8 @@ class AiActivity : AppCompatActivity() {
             })
         }
         fill()
-        dialog("Memory", column)
+        val scroll = android.widget.ScrollView(this).apply { addView(column) }
+        dialog("Memory", scroll)
     }
 
     private fun showSoul() {
@@ -1347,17 +1650,11 @@ class AiActivity : AppCompatActivity() {
         dialog("Scheduled tasks", column)
     }
 
-    // The post's picture, generated in the background and filed with it.
+    // The post's picture in the background: the image the AI embedded from
+    // the internet when it gave a URL, else one generated from its IMAGE line.
     private fun generatePostImage(post: FeatureStore.AiPost) {
         lifecycleScope.launch(Dispatchers.IO) {
-            val bytes = AiClient.generateImageBytes(this@AiActivity, post.imagePrompt).getOrNull()
-                ?: return@launch
-            runCatching {
-                val dir = FeatureStore.postImagesDir(this@AiActivity)
-                val file = java.io.File(dir, "post_${post.ts}.jpg")
-                file.writeBytes(bytes)
-                FeatureStore.setPostImage(this@AiActivity, post.ts, file.absolutePath)
-            }
+            FeatureStore.attachPostImage(this@AiActivity, post)
         }
     }
 
@@ -1386,7 +1683,7 @@ class AiActivity : AppCompatActivity() {
                 val prompt = buildString {
                     append("Write one feed post of about ").append(words.coerceIn(40, 1200))
                     append(" words. Topic: ").append(topicText.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }).append("\n")
-                    append("Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE: <one line describing an image that fits the post>")
+                    append("Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE_URL: <a direct URL of an image from the internet that fits the post, or blank if you do not know one>\nIMAGE: <one line describing an image that fits the post>")
                 }
                 val raw = AiEngine.askOnce(this@AiActivity, prompt).getOrElse {
                     withContext(Dispatchers.Main) { toast("Could not write a post: ${it.message ?: ""}") }
@@ -1395,7 +1692,16 @@ class AiActivity : AppCompatActivity() {
                 val (title, body) = AiEngine.parsePost(raw, "Feed post")
                 val imageLine = raw.lineSequence().firstOrNull { it.startsWith("IMAGE:") }
                     ?.removePrefix("IMAGE:")?.trim().orEmpty()
-                val post = FeatureStore.AiPost(title, body, imageLine.ifBlank { title })
+                val imageUrl = raw.lineSequence().firstOrNull { it.startsWith("IMAGE_URL:") }
+                    ?.removePrefix("IMAGE_URL:")?.trim().orEmpty()
+                    .substringBefore(' ').trim(' ', '"', '\'')
+                    .ifBlank {
+                        Regex("!\\[[^\\]]*]\\((https?://[^)\\s]+)\\)").find(body)
+                            ?.groupValues?.getOrNull(1).orEmpty()
+                    }
+                val post = FeatureStore.AiPost(
+                    title, body, imageLine.ifBlank { title }, imageUrl = imageUrl
+                )
                 FeatureStore.addPost(this@AiActivity, post)
                 generatePostImage(post)
                 withContext(Dispatchers.Main) {

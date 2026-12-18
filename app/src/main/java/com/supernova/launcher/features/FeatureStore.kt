@@ -293,6 +293,87 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setClockColor(context: Context, hex: String) =
         prefs(context).edit().putString("clock_color", hex).apply()
 
+    // The clock widget blends into the wallpaper by default (70%); its
+    // setup screen's slider stores the amount per widget like every other.
+    const val CLOCK_BLEND_DEFAULT = 70
+    fun clockBlendAmount(context: Context, widgetId: Int): Int {
+        val key = "widget_blend_amount_$widgetId"
+        if (!prefs(context).contains(key)) setWidgetBlendAmount(context, widgetId, CLOCK_BLEND_DEFAULT)
+        return widgetBlendAmount(context, widgetId)
+    }
+
+    // The carousel widget's current page (advanced by its flip alarm).
+    fun carouselIndex(context: Context): Int = prefs(context).getInt("carousel_index", 0)
+    fun setCarouselIndex(context: Context, index: Int) =
+        prefs(context).edit().putInt("carousel_index", index).apply()
+
+    // -- Safe Mode locks the system Settings app behind its code -------------
+    // On by default; the Safe setup screen can untick it. After a correct
+    // code the Settings app stays open for a while without asking again.
+    fun safeLockSettings(context: Context): Boolean =
+        prefs(context).getBoolean("safe_lock_settings", true)
+    fun setSafeLockSettings(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("safe_lock_settings", on).apply()
+    fun markSettingsUnlocked(context: Context) =
+        prefs(context).edit().putLong("settings_unlocked_at", System.currentTimeMillis()).apply()
+    fun settingsUnlockedRecently(context: Context): Boolean =
+        System.currentTimeMillis() - prefs(context).getLong("settings_unlocked_at", 0L) < 10 * 60 * 1000L
+
+    // -- Small Nova toggles kept here, off LauncherPrefs (it is at the JVM
+    // constructor-argument limit). Defaults: everything on except hiding
+    // the restricted area.
+    fun searchNovaSettings(context: Context): Boolean =
+        prefs(context).getBoolean("search_nova_settings", true)
+    fun setSearchNovaSettings(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("search_nova_settings", on).apply()
+    fun longPressSettingsChip(context: Context): Boolean =
+        prefs(context).getBoolean("long_press_settings_chip", true)
+    fun setLongPressSettingsChip(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("long_press_settings_chip", on).apply()
+    fun liveWeatherEffects(context: Context): Boolean =
+        prefs(context).getBoolean("live_weather_effects", true)
+    fun setLiveWeatherEffects(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("live_weather_effects", on).apply()
+    fun agentPanelEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("agent_panel_enabled", true)
+    fun setAgentPanelEnabled(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("agent_panel_enabled", on).apply()
+    fun restrictedHidden(context: Context): Boolean =
+        prefs(context).getBoolean("restricted_hidden", false)
+    fun setRestrictedHidden(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("restricted_hidden", on).apply()
+
+    // -- Privacy policy seen ---------------------------------------------------
+    fun privacySeen(context: Context): Boolean =
+        prefs(context).getBoolean("privacy_seen_v1", false)
+    fun setPrivacySeen(context: Context) =
+        prefs(context).edit().putBoolean("privacy_seen_v1", true).apply()
+
+    // -- Weather wallpaper (the 33-image auto set) ------------------------------
+    // mode: "auto" (weather+time picks the image) or "manual" (one picked
+    // image, never overridden). The applied file and the last known weather
+    // condition code let unlock updates be instant and silent.
+    fun weatherWpMode(context: Context): String =
+        prefs(context).getString("weather_wp_mode", "auto") ?: "auto"
+    fun setWeatherWpMode(context: Context, mode: String) =
+        prefs(context).edit().putString("weather_wp_mode", mode).apply()
+    fun weatherWpManualFile(context: Context): String =
+        prefs(context).getString("weather_wp_manual", "") ?: ""
+    fun setWeatherWpManualFile(context: Context, file: String) =
+        prefs(context).edit().putString("weather_wp_manual", file).apply()
+    fun weatherWpApplied(context: Context): String =
+        prefs(context).getString("weather_wp_applied", "") ?: ""
+    fun setWeatherWpApplied(context: Context, file: String) =
+        prefs(context).edit().putString("weather_wp_applied", file).apply()
+    fun weatherWpConditionCode(context: Context): Int =
+        prefs(context).getInt("weather_wp_code", -1)
+    fun setWeatherWpConditionCode(context: Context, code: Int) =
+        prefs(context).edit().putInt("weather_wp_code", code).apply()
+    fun weatherWpFetchedAt(context: Context): Long =
+        prefs(context).getLong("weather_wp_fetched_at", 0L)
+    fun setWeatherWpFetchedAt(context: Context, at: Long) =
+        prefs(context).edit().putLong("weather_wp_fetched_at", at).apply()
+
     // The daily random built-in wallpaper: on, its source theme ("" = all),
     // and the day it last ran.
     fun dailyRandom(context: Context): Boolean =
@@ -510,7 +591,9 @@ If you change this file, tell the user. It's your soul, and they should know."""
         val imagePrompt: String,
         val ts: Long = System.currentTimeMillis(),
         // The generated picture that belongs to the post, if it has one.
-        val imageFile: String = ""
+        val imageFile: String = "",
+        // A picture URL the AI embedded in the post itself, if it gave one.
+        val imageUrl: String = ""
     )
 
     fun posts(context: Context): List<AiPost> {
@@ -521,7 +604,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
                 val o = a.getJSONObject(i)
                 AiPost(
                     o.optString("title"), o.optString("body"), o.optString("image"),
-                    o.optLong("ts"), o.optString("imageFile")
+                    o.optLong("ts"), o.optString("imageFile"), o.optString("imageUrl")
                 )
             }
         }.getOrDefault(emptyList())
@@ -533,7 +616,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
         all.forEach { p ->
             arr.put(
                 JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt)
-                    .put("ts", p.ts).put("imageFile", p.imageFile)
+                    .put("ts", p.ts).put("imageFile", p.imageFile).put("imageUrl", p.imageUrl)
             )
         }
         prefs(context).edit().putString("ai_posts", arr.toString()).apply()
@@ -542,6 +625,43 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun postImagesDir(context: Context): java.io.File =
         java.io.File(context.filesDir, "ai_post_images").apply { mkdirs() }
 
+    // Gives a post its picture: the internet image the AI embedded when it
+    // gave a direct URL (downloaded and kept with the post), else a picture
+    // generated from the post's IMAGE line. Call off the main thread.
+    suspend fun attachPostImage(context: Context, post: AiPost): Boolean {
+        val dir = postImagesDir(context)
+        val file = java.io.File(dir, "post_${post.ts}.img")
+        val url = post.imageUrl.trim()
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            val bytes = runCatching {
+                val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 15_000; conn.readTimeout = 25_000
+                conn.setRequestProperty("User-Agent", "Supernova-Nova")
+                try {
+                    conn.inputStream.use { it.readBytes() }
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+            if (bytes != null && bytes.isNotEmpty() && bytes.size <= 10_000_000 &&
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) != null
+            ) {
+                return runCatching {
+                    file.writeBytes(bytes)
+                    setPostImage(context, post.ts, file.absolutePath)
+                    true
+                }.getOrDefault(false)
+            }
+        }
+        val generated = AiClient.generateImageBytes(context, post.imagePrompt).getOrNull()
+            ?: return false
+        return runCatching {
+            file.writeBytes(generated)
+            setPostImage(context, post.ts, file.absolutePath)
+            true
+        }.getOrDefault(false)
+    }
+
     // Attaches a generated picture to the post stamped `ts`.
     fun setPostImage(context: Context, ts: Long, path: String) {
         val all = posts(context).map { if (it.ts == ts) it.copy(imageFile = path) else it }
@@ -549,7 +669,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
         all.forEach { p ->
             arr.put(
                 JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt)
-                    .put("ts", p.ts).put("imageFile", p.imageFile)
+                    .put("ts", p.ts).put("imageFile", p.imageFile).put("imageUrl", p.imageUrl)
             )
         }
         prefs(context).edit().putString("ai_posts", arr.toString()).apply()
@@ -571,15 +691,24 @@ If you change this file, tell the user. It's your soul, and they should know."""
         val action: String = "",
         val payload: String = ""
     ) {
+        companion object {
+            // Number keys are T9 keys: KEYCODE_0..9 (7..16) and the numpad
+            // (144..153) always read "T9 <n>", whatever an older label stored.
+            fun t9Label(code: Int, stored: String): String = when (code) {
+                in 7..16 -> "T9 ${code - 7}"
+                in 144..153 -> "T9 numpad ${code - 144}"
+                else -> stored
+            }
+        }
         fun describe(): String {
             val what = when (mode) {
                 "DOUBLE" -> "double tap"
                 "TRIPLE" -> "triple tap"
                 "HOLD" -> "hold ${"%.1f".format(holdMs / 1000f)}s"
-                "CHORD" -> "with $secondKeyLabel together"
+                "CHORD" -> "with ${t9Label(secondKeyCode, secondKeyLabel)} together"
                 else -> "tap"
             }
-            return "$keyLabel — $what"
+            return "${t9Label(keyCode, keyLabel)} — $what"
         }
     }
 

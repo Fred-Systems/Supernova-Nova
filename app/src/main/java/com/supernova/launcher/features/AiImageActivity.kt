@@ -81,6 +81,17 @@ class AiImageActivity : AppCompatActivity() {
         }
         promptInput = NovaUi.input(this, "A quiet mountain lake at sunrise, painterly")
         promptCard.addView(promptInput)
+        // Ideas, one tap away.
+        val ideas = NovaUi.row(this)
+        listOf(
+            "Mountain lake at sunrise" to "A quiet mountain lake at sunrise, painterly",
+            "Snowy cabin night" to "A cozy cabin in falling snow at night, warm windows",
+            "Desert under stars" to "Sand dunes under a starry desert sky",
+            "Futuristic city rain" to "A futuristic city street in the rain, neon reflections"
+        ).forEach { (chip, prompt) ->
+            ideas.addView(NovaUi.chip(this, chip) { promptInput.setText(prompt) })
+        }
+        promptCard.addView(ideas)
         promptCard.addView(NovaUi.button(this, "Generate image") {
             val prompt = promptInput.text.toString().trim()
             if (prompt.isBlank()) toast("Describe the image first.") else generate(prompt)
@@ -125,7 +136,7 @@ class AiImageActivity : AppCompatActivity() {
         }
         builtInCard.addView(NovaUi.title(this, "Built-in wallpapers", 17f))
         builtInCard.addView(NovaUi.body(this,
-            "Drawn on the phone, in sections: Dark, Abstract, Nature, Water, Great views and Landmarks."))
+            "Drawn pictures, real photographs, and all 33 weather images, in sections: Dark, Abstract, Nature, Water, Great views, Landmarks, Weather and Photos."))
         builtInCard.addView(NovaUi.button(this, "Browse built-in wallpapers") {
             runCatching {
                 startActivity(Intent(this, BuiltInWallpapersActivity::class.java))
@@ -156,24 +167,28 @@ class AiImageActivity : AppCompatActivity() {
         refreshEngineRow()
 
         dynamicCard.addView(NovaUi.title(this, "Weather wallpapers", 17f))
-        val dynamicRow = NovaUi.row(this)
+        val weatherStatus = NovaUi.body(this,
+            "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this)}", 13f)
+        dynamicCard.addView(weatherStatus)
         val dynamic = CheckBox(this).apply {
-            text = "Match wallpaper to weather and time"
+            text = "Weather and time based (auto, updates on unlock)"
             setTextColor(NovaUi.primaryText(this@AiImageActivity))
         }
-        val daily = CheckBox(this).apply {
-            text = "Change it every day"
+        dynamicCard.addView(dynamic)
+        val live = CheckBox(this).apply {
+            text = "Live weather effects over the image"
             setTextColor(NovaUi.primaryText(this@AiImageActivity))
         }
-        dynamicRow.addView(dynamic); dynamicRow.addView(daily)
-        dynamicCard.addView(dynamicRow)
-        dynamicCard.addView(NovaUi.button(this, "Apply a weather/time wallpaper now") { chooseDynamicTargets(animated = false) }.apply {
+        dynamicCard.addView(live)
+        dynamicCard.addView(NovaUi.button(this, "Use weather and time based") {
+            chooseDynamicTargets(animated = false)
+        }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             )
         })
-        dynamicCard.addView(NovaUi.button(this, "Use the animated weather wallpaper") { chooseDynamicTargets(animated = true) }.apply {
+        dynamicCard.addView(NovaUi.button(this, "Use live weather effects") { chooseDynamicTargets(animated = true) }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -193,21 +208,18 @@ class AiImageActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val prefs = graph.preferences.snapshot()
             withContext(Dispatchers.Main) {
-                dynamic.isChecked = prefs.dynamicWallpaper
-                daily.isChecked = prefs.dailyWallpaper
+                dynamic.isChecked = prefs.dynamicWallpaper || prefs.animatedWallpaper
+                live.isChecked = FeatureStore.liveWeatherEffects(this@AiImageActivity)
+                weatherStatus.text =
+                    "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this@AiImageActivity)}"
             }
         }
         dynamic.setOnCheckedChangeListener { _, checked ->
             lifecycleScope.launch { graph.preferences.set(Pref.dynamicWallpaper, checked) }
             if (checked) applyDynamicNow()
         }
-        daily.setOnCheckedChangeListener { _, checked ->
-            lifecycleScope.launch { graph.preferences.set(Pref.dailyWallpaper, checked) }
-            if (checked) {
-                lifecycleScope.launch { graph.preferences.set(Pref.dynamicWallpaper, true) }
-                if (!dynamic.isChecked) dynamic.isChecked = true
-                applyDynamicNow()
-            }
+        live.setOnCheckedChangeListener { _, checked ->
+            FeatureStore.setLiveWeatherEffects(this, checked)
         }
 
         root.addView(NovaUi.title(this, "Saved wallpaper options", 17f).apply {
@@ -415,9 +427,30 @@ class AiImageActivity : AppCompatActivity() {
             optionsColumn.addView(NovaUi.body(this, "No saved options yet. Generate one above and tap Save to wallpaper options."))
             return
         }
+        // A thumbnail grid: tap one to preview it above.
+        val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
+        val cellW = (resources.displayMetrics.widthPixels - NovaUi.dp(this, 44)) / 3
         files.take(24).forEach { file ->
-            optionsColumn.addView(NovaUi.smallButton(this, file.name) { showSaved(file) })
+            val thumb = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = file.name
+                setBackgroundColor(android.graphics.Color.DKGRAY)
+                layoutParams = android.widget.GridLayout.LayoutParams().apply {
+                    width = cellW - NovaUi.dp(this@AiImageActivity, 6)
+                    height = (cellW - NovaUi.dp(this@AiImageActivity, 6)) * 16 / 9
+                    setMargins(NovaUi.dp(this@AiImageActivity, 3), NovaUi.dp(this@AiImageActivity, 3),
+                        NovaUi.dp(this@AiImageActivity, 3), NovaUi.dp(this@AiImageActivity, 3))
+                }
+                setOnClickListener { showSaved(file) }
+            }
+            grid.addView(thumb)
+            lifecycleScope.launch(Dispatchers.IO) {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 6 }
+                val bmp = BitmapFactory.decodeFile(file.absolutePath, opts)
+                withContext(Dispatchers.Main) { thumb.setImageBitmap(bmp) }
+            }
         }
+        optionsColumn.addView(grid)
     }
 
     private fun showSaved(file: File) {

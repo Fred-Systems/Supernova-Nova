@@ -795,6 +795,34 @@ class LauncherActivity :
             android.content.IntentFilter(Intent.ACTION_SCREEN_OFF),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        // Opening the phone re-picks the weather wallpaper image at once
+        // (time bucket first, then fresh weather), silently.
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, unlockReceiver,
+            android.content.IntentFilter(Intent.ACTION_USER_PRESENT),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    private val unlockReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            refreshWeatherWallpaperOnOpen()
+        }
+    }
+
+    // Weather auto mode is on by either the dynamic toggle or the old
+    // animated toggle (migration: the animated option becomes the new
+    // auto set, with live effects if that toggle is on).
+    private fun weatherAutoOn(): Boolean {
+        val prefs = viewModel.state.value.prefs
+        return prefs.dynamicWallpaper || prefs.animatedWallpaper
+    }
+
+    private fun refreshWeatherWallpaperOnOpen() {
+        if (!weatherAutoOn()) return
+        lifecycleScope.launch {
+            com.supernova.launcher.features.WeatherWallpapers.refreshForUnlock(this@LauncherActivity)
+        }
     }
 
     // Short-and-wide window. Read from the live configuration rather than
@@ -1050,6 +1078,7 @@ class LauncherActivity :
         if (::feed.isInitialized) feed.release()
         WallpaperManager.getInstance(this).removeOnColorsChangedListener(wallpaperColorsListener)
         runCatching { unregisterReceiver(screenOffReceiver) }
+        runCatching { unregisterReceiver(unlockReceiver) }
         // It takes itself off once the dock has settled; a destroy can come
         // first, and the window it is on may be handed to the next instance.
         if (::binding.isInitialized) binding.root.viewTreeObserver.removeOnPreDrawListener(dockChromeWatch)
@@ -1359,6 +1388,25 @@ class LauncherActivity :
 
     override fun onResume() {
         super.onResume()
+        // First open: the privacy policy, once. It also lives in Settings.
+        if (!com.supernova.launcher.features.FeatureStore.privacySeen(this)) {
+            val column = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+            }
+            column.addView(com.supernova.launcher.features.NovaUi.body(
+                this,
+                com.supernova.launcher.features.PrivacyActivity.POLICY,
+                13f,
+                com.supernova.launcher.features.NovaUi.primaryText(this)
+            ))
+            var privacyDialog: android.app.Dialog? = null
+            column.addView(com.supernova.launcher.features.NovaUi.button(this, "I understand — continue") {
+                com.supernova.launcher.features.FeatureStore.setPrivacySeen(this)
+                privacyDialog?.dismiss()
+            })
+            val scroll = android.widget.ScrollView(this).apply { addView(column) }
+            privacyDialog = com.supernova.launcher.features.NovaUi.dialog(this, "Privacy policy", scroll)
+        }
         pendingKeyAction?.let { action ->
             pendingKeyAction = null
             window.decorView.postDelayed({ performKeyAction(action) }, 250)
@@ -1391,7 +1439,7 @@ class LauncherActivity :
                         runCatching {
                             val metrics = resources.displayMetrics
                             val bitmap = com.supernova.launcher.features.BuiltInWallpapers
-                                .render(entry, metrics.widthPixels, metrics.heightPixels)
+                                .render(this@LauncherActivity, entry, metrics.widthPixels, metrics.heightPixels)
                             com.supernova.launcher.features.NovaMedia.setWallpaper(
                                 this@LauncherActivity, bitmap,
                                 android.app.WallpaperManager.FLAG_SYSTEM or
@@ -1411,6 +1459,9 @@ class LauncherActivity :
                 com.supernova.launcher.features.DynamicWallpaper.applyIfDailyDue(this@LauncherActivity)
             }
         }
+        // Every open re-picks the weather wallpaper image (silently):
+        // the time bucket at once, then fresh weather if it is stale.
+        refreshWeatherWallpaperOnOpen()
         // AI feed posts (Nova): about one a day in the background while the
         // feature is on, written to the user's topic or interests and news.
         if (viewModel.state.value.prefs.aiFeedEnabled) {
@@ -1422,28 +1473,25 @@ class LauncherActivity :
                         .joinToString("; ")
                     val prompt = "Write one feed post of about ${prefs.aiFeedLengthWords.coerceIn(40, 1200)} words. " +
                         "Topic: ${prefs.aiFeedTopic.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }}. " +
-                        "Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE: <one line describing an image that fits the post>"
+                        "Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE_URL: <a direct URL of an image from the internet that fits the post, or blank if you do not know one>\nIMAGE: <one line describing an image that fits the post>"
                     val raw = com.supernova.launcher.features.AiEngine.askOnce(this@LauncherActivity, prompt)
                         .getOrNull() ?: return@launch
                     val (title, body) = com.supernova.launcher.features.AiEngine.parsePost(raw, "Feed post")
                     val imageLine = raw.lineSequence().firstOrNull { it.startsWith("IMAGE:") }
                         ?.removePrefix("IMAGE:")?.trim().orEmpty()
+                    val imageUrl = raw.lineSequence().firstOrNull { it.startsWith("IMAGE_URL:") }
+                        ?.removePrefix("IMAGE_URL:")?.trim().orEmpty()
+                        .substringBefore(' ').trim(' ', '"', '\'')
+                        .ifBlank {
+                            Regex("!\\[[^\\]]*]\\((https?://[^)\\s]+)\\)").find(body)
+                                ?.groupValues?.getOrNull(1).orEmpty()
+                        }
                     val post = com.supernova.launcher.features.FeatureStore.AiPost(
-                        title, body, imageLine.ifBlank { title }
+                        title, body, imageLine.ifBlank { title }, imageUrl = imageUrl
                     )
                     com.supernova.launcher.features.FeatureStore.addPost(this@LauncherActivity, post)
-                    val bytes = com.supernova.launcher.features.AiClient
-                        .generateImageBytes(this@LauncherActivity, post.imagePrompt).getOrNull()
-                    if (bytes != null) {
-                        runCatching {
-                            val dir = com.supernova.launcher.features.FeatureStore
-                                .postImagesDir(this@LauncherActivity)
-                            val file = java.io.File(dir, "post_${post.ts}.jpg")
-                            file.writeBytes(bytes)
-                            com.supernova.launcher.features.FeatureStore
-                                .setPostImage(this@LauncherActivity, post.ts, file.absolutePath)
-                        }
-                    }
+                    com.supernova.launcher.features.FeatureStore
+                        .attachPostImage(this@LauncherActivity, post)
                 }
             }
         }
@@ -1485,6 +1533,17 @@ class LauncherActivity :
         // A drawer tab swipe still settling has the list most of a width
         // over, off from under the finger (#542).
         if (::drawer.isInitialized) drawer.onPress()
+    }
+
+    // Physical-key shortcuts on the home screen: a bound key (T9 keys
+    // included) does its action instead of typing into search. The
+    // accessibility service's key filter runs the same engine system-wide;
+    // when it consumes a key this dispatch never sees it.
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.supernova.launcher.features.KeyShortcutEngine.onKeyEvent(this, event)) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -2065,7 +2124,22 @@ class LauncherActivity :
             scope = lifecycleScope,
             onLaunchApp = { view, app -> launchApp(app, view) },
             onLaunchShortcut = { view, shortcut ->
-                launchShortcut(shortcut.packageName, shortcut.shortcutId, shortcut.userSerial, view)
+                if (shortcut.shortcutId.startsWith(
+                        com.supernova.launcher.search.NovaSettingsSearchProvider.PREFIX
+                    )
+                ) {
+                    val section = com.supernova.launcher.search.NovaSettingsSearchProvider
+                        .sectionOf(shortcut.shortcutId)
+                    startActivity(
+                        Intent(this, SettingsActivity::class.java).apply {
+                            if (section != null) {
+                                putExtra(SettingsActivity.EXTRA_SECTION_TITLE_RES, section)
+                            }
+                        }
+                    )
+                } else {
+                    launchShortcut(shortcut.packageName, shortcut.shortcutId, shortcut.userSerial, view)
+                }
             },
             onOpenUri = ::openUri,
             onAppInfo = { app ->
@@ -3598,6 +3672,17 @@ class LauncherActivity :
     }
 
     private fun launchApp(app: LaunchableApp, anchor: View? = null) {
+        // Safe Mode's Settings lock: opening the system Settings app asks
+        // for the Safe code first (specific setting panels opened directly
+        // by tile or shortcut are not LaunchableApp launches and pass).
+        if (app.packageName == "com.android.settings" &&
+            com.supernova.launcher.features.SafeSettingsGateActivity.shouldGate(this)
+        ) {
+            startActivity(
+                com.supernova.launcher.features.SafeSettingsGateActivity.gateIntent(this)
+            )
+            return
+        }
         // Nova guards: admin-locked apps never open (or ask for the admin
         // code first when locked apps stay visible), and neither do apps
         // past their limits (focus schedule, daily/weekly allowance, bedtime).
@@ -3829,62 +3914,79 @@ class LauncherActivity :
         return x to y
     }
 
-    // Drag the search bar anywhere with a full-screen catcher over the home
-    // screen, so the bar's own taps and text field are untouched.
+    // Drag the search bar itself anywhere: a ⠿ handle appears at its end
+    // while dragging, and lifting the finger places it. (The previous
+    // full-screen catcher crashed the app on this machine's CoordinatorLayout
+    // root; dragging the bar directly cannot.)
     private fun startSearchBarMove() {
         val bar = binding.desktopSearchBar
         if (!bar.isShown) {
             Toast.makeText(this, "The search bar is not on screen.", Toast.LENGTH_SHORT).show()
             return
         }
-        val overlay = android.view.View(this).apply {
-            setBackgroundColor(0x33000000)
-            isClickable = true
-        }
-        // The root is a CoordinatorLayout: it casts every child's params to
-        // its own type on measure, so generic ones crash it.
-        binding.root.addView(
-            overlay,
-            androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        runCatching {
+            val handle = android.widget.TextView(this).apply {
+                text = "⠿"
+                textSize = 20f
+                setTextColor(android.graphics.Color.WHITE)
+                tag = "nova_drag_handle"
+                setPadding(dp(6), 0, dp(2), 0)
+                contentDescription = "Drag to move the search bar"
+            }
+            bar.addView(
+                handle,
+                android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { gravity = Gravity.CENTER_VERTICAL }
             )
-        )
-        var downRawX = 0f
-        var downRawY = 0f
-        overlay.setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downRawX = event.rawX
-                    downRawY = event.rawY
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val maxShiftY = binding.root.height - bar.height - bar.top
-                    val minShiftY = -bar.top
-                    bar.translationY = (event.rawY - downRawY).coerceIn(
-                        minShiftY.toFloat(), maxShiftY.coerceAtLeast(0).toFloat()
-                    )
-                    // Sideways too: the moved bar narrows to keep ending at
-                    // the right edge, so it can be pulled inward.
-                    val maxShiftX = binding.root.width - bar.width - bar.left
-                    bar.translationX = (event.rawX - downRawX).coerceIn(
-                        (-bar.left).toFloat(), maxShiftX.coerceAtLeast(0).toFloat()
-                    )
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val density = resources.displayMetrics.density
-                    val finalLeft = (bar.left + bar.translationX).coerceAtLeast(0f)
-                    val finalTop = (bar.top + bar.translationY).coerceAtLeast(0f)
-                    val value = "${(finalLeft / density).toInt()},${(finalTop / density).toInt()}"
-                    bar.translationX = 0f
-                    bar.translationY = 0f
-                    binding.root.removeView(overlay)
-                    viewModel.set(Pref.searchBarPos, value)
-                    Toast.makeText(
-                        this, "Search bar placed. Long-press it to reset.", Toast.LENGTH_SHORT
-                    ).show()
+            Toast.makeText(
+                this, "Drag the search bar by its ⠿ handle, then lift your finger.", Toast.LENGTH_LONG
+            ).show()
+            var downRawX = 0f
+            var downRawY = 0f
+            bar.setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downRawX = event.rawX
+                        downRawY = event.rawY
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val maxShiftY = binding.root.height - bar.height - bar.top
+                        bar.translationY = (event.rawY - downRawY).coerceIn(
+                            (-bar.top).toFloat(), maxShiftY.coerceAtLeast(0).toFloat()
+                        )
+                        // Sideways too: the moved bar narrows to keep ending at
+                        // the right edge, so it can be pulled inward.
+                        val maxShiftX = binding.root.width - bar.width - bar.left
+                        bar.translationX = (event.rawX - downRawX).coerceIn(
+                            (-bar.left).toFloat(), maxShiftX.coerceAtLeast(0).toFloat()
+                        )
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        val density = resources.displayMetrics.density
+                        val finalLeft = (bar.left + bar.translationX).coerceAtLeast(0f)
+                        val finalTop = (bar.top + bar.translationY).coerceAtLeast(0f)
+                        val value = "${(finalLeft / density).toInt()},${(finalTop / density).toInt()}"
+                        bar.translationX = 0f
+                        bar.translationY = 0f
+                        bar.removeView(handle)
+                        v.setOnTouchListener(null)
+                        com.supernova.launcher.ui.PressScale.attach(v)
+                        if (event.actionMasked == MotionEvent.ACTION_UP) {
+                            viewModel.set(Pref.searchBarPos, value)
+                            Toast.makeText(
+                                this, "Search bar placed. Long-press it to reset.", Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        true
+                    }
+                    else -> true
                 }
             }
-            true
+        }.onFailure {
+            Toast.makeText(this, "Could not move the search bar: ${it.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -4390,6 +4492,11 @@ class LauncherActivity :
     }
 
     private fun longPressNewShortcut(view: View, shortcut: DragPayload.DrawerShortcut) {
+        // A Supernova Settings search hit has nothing to drag or place.
+        if (shortcut.shortcutId.startsWith(
+                com.supernova.launcher.search.NovaSettingsSearchProvider.PREFIX
+            )
+        ) return
         drawer.hideKeyboardIfShowing()
         drag.arm(view, shortcut, draggable = !viewModel.isPrivateSerial(shortcut.userSerial)) {
             showShortcutItemMenu(view, shortcut)
@@ -6131,19 +6238,20 @@ class LauncherActivity :
     }
 
     // Wallpapers: the installed wallpaper apps, an image from any folder,
-    // an AI generated image, or a weather-matched wallpaper (still or
-    // animated). Not offered while Safe Mode is locked.
+    // an AI generated image, the weather-and-time set, or the built-in
+    // collection. Not offered while Safe Mode is locked.
     private fun showWallpaperSources() {
         if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) {
             Toast.makeText(this, "Wallpaper is not available in Safe Mode.", Toast.LENGTH_LONG).show()
             return
         }
+        val weatherNow = com.supernova.launcher.features.WeatherWallpapers
+            .currentStateLabel(this)
         val sources = arrayOf(
             getString(R.string.wallpaper_apps),
             getString(R.string.wallpaper_from_files),
             getString(R.string.wallpaper_ai_generated),
-            getString(R.string.wallpaper_weather_static),
-            getString(R.string.wallpaper_weather_animated),
+            "Weather and time based — now: $weatherNow",
             getString(R.string.wallpaper_built_in)
         )
         MaterialAlertDialogBuilder(this)
@@ -6159,15 +6267,22 @@ class LauncherActivity :
                     2 -> startActivity(
                         Intent(this, com.supernova.launcher.features.AiImageActivity::class.java)
                     )
-                    5 -> startActivity(
+                    4 -> startActivity(
                         Intent(this, com.supernova.launcher.features.BuiltInWallpapersActivity::class.java)
                     )
                     3 -> lifecycleScope.launch {
-                        val result = com.supernova.launcher.features.DynamicWallpaper
-                            .applyForNow(this@LauncherActivity)
+                        // Weather and time based: auto mode on, the right
+                        // image applied now (and silently on every unlock).
+                        viewModel.set(com.supernova.launcher.data.Pref.dynamicWallpaper, true)
+                        val result = com.supernova.launcher.features.WeatherWallpapers
+                            .enableAuto(this@LauncherActivity)
                         Toast.makeText(
                             this@LauncherActivity,
-                            result.getOrElse { "Could not apply: ${it.message ?: ""}" },
+                            result.map {
+                                "Weather and time based — now: " +
+                                    com.supernova.launcher.features.WeatherWallpapers
+                                        .currentStateLabel(this@LauncherActivity)
+                            }.getOrElse { "Could not apply: ${it.message ?: ""}" },
                             Toast.LENGTH_LONG
                         ).show()
                         if (result.isSuccess) {
@@ -6177,7 +6292,7 @@ class LauncherActivity :
                             )
                         }
                     }
-                    else -> applyAnimatedWeatherWallpaper()
+                    else -> Unit
                 }
             }
             .showTracked()
@@ -6202,7 +6317,7 @@ class LauncherActivity :
         }
         Toast.makeText(
             this,
-            if (ok) "Animated weather wallpaper on." else "Could not start the animated wallpaper.",
+            if (ok) "Live weather wallpaper on." else "Could not start the live weather wallpaper.",
             Toast.LENGTH_LONG
         ).show()
     }

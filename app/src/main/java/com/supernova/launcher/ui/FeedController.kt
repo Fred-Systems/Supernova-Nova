@@ -133,11 +133,19 @@ class FeedController(
     private var edgeTracking = false
     // Armed by the page-0 pull rather than the edge gutter.
     private var pullTracking = false
-    // Armed while open: a leftward swipe closes.
+    // Armed while closed: a downward swipe pulls the pane in from the top,
+    // following the finger (when the open-way setting allows it).
+    private var downTracking = false
+    // Armed while open: a leftward swipe closes (or, from the bottom edge
+    // only, an upward one), following the finger.
     private var closeTracking = false
     private var dragging = false
+    // The axis this drag moves the pane along.
+    private var dragVertical = false
     // translationX at the drag's start (0 open, -width closed).
     private var dragOrigin = 0f
+    // translationY at the drag's start (0 open, -height closed).
+    private var dragOriginY = 0f
     private var downX = 0f
     private var downY = 0f
     private var velocityTracker: VelocityTracker? = null
@@ -150,8 +158,30 @@ class FeedController(
 
     private var openedFromTop = false
 
+    // The swipe ways the user picked in Settings (defaults: right to open,
+    // left to close).
+    private fun openWayAllowsDown(): Boolean {
+        val way = viewModel.state.value.prefs.feedOpenWay
+        return way == "DOWN" || way == "BOTH"
+    }
+    private fun openWayAllowsRight(): Boolean {
+        val way = viewModel.state.value.prefs.feedOpenWay
+        return way == "RIGHT" || way == "BOTH" || way.isBlank()
+    }
+    private fun closeWayAllowsLeft(): Boolean {
+        val way = viewModel.state.value.prefs.feedCloseWay
+        return way == "LEFT" || way == "BOTH" || way.isBlank()
+    }
+    private fun closeWayAllowsUp(): Boolean {
+        val way = viewModel.state.value.prefs.feedCloseWay
+        return way == "UP" || way == "BOTH"
+    }
+
     fun open(fromTop: Boolean = false) {
         if (isOpen || dragging) return
+        // A swipe-down opening only when the open-way setting allows it
+        // (a programmatic open from the side is an action, not a swipe).
+        if (fromTop && !openWayAllowsDown()) return
         // No feed in Safe Mode, unless the admin allowed it in setup.
         if (com.supernova.launcher.features.FeatureStore.safeLocked(context) &&
             !com.supernova.launcher.features.FeatureStore.safeFeedEnabled(context)
@@ -302,13 +332,14 @@ class FeedController(
 
     // True while a swipe that began on the workspace may still become a
     // feed pull; the pager's overscroll opener stands down for it.
-    val isTracking: Boolean get() = edgeTracking || pullTracking || dragging
+    val isTracking: Boolean get() = edgeTracking || pullTracking || downTracking || dragging
 
     fun onTouch(ev: MotionEvent): TouchResult {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 edgeTracking = false
                 pullTracking = false
+                downTracking = false
                 closeTracking = false
                 dragging = false
                 val prefs = viewModel.state.value.prefs
@@ -321,10 +352,17 @@ class FeedController(
                 ) {
                     // Not inside Safe Mode, where the feed is off unless
                     // allowed (the edge swipe used to get round that).
-                    edgeTracking = prefs.feedEdgeSwipe && ev.x <= context.dp(EDGE_GUTTER_DP)
-                    pullTracking = !edgeTracking && canPullFromWorkspace(ev.x, ev.y)
+                    if (openWayAllowsRight()) {
+                        edgeTracking = prefs.feedEdgeSwipe && ev.x <= context.dp(EDGE_GUTTER_DP)
+                        pullTracking = !edgeTracking && canPullFromWorkspace(ev.x, ev.y)
+                    }
+                    // Down from below the status-bar zone (that strip is the
+                    // shade's), anywhere the workspace pull may start.
+                    downTracking = openWayAllowsDown() &&
+                        ev.y > context.dp(TOP_ZONE_DP) &&
+                        !itemDragArmed()
                 }
-                if (edgeTracking || pullTracking || closeTracking) {
+                if (edgeTracking || pullTracking || downTracking || closeTracking) {
                     downX = ev.x
                     downY = ev.y
                     velocityTracker = VelocityTracker.obtain().also { it.addMovement(ev) }
@@ -340,7 +378,7 @@ class FeedController(
             MotionEvent.ACTION_MOVE -> {
                 if (dragging) {
                     velocityTracker?.addMovement(ev)
-                    dragTo(ev.x)
+                    dragTo(ev.x, ev.y)
                     return TouchResult.CONSUMED
                 }
                 // A card picked up in the pane is being moved: a sideways
@@ -349,20 +387,49 @@ class FeedController(
                     stopTracking()
                     return TouchResult.PASS
                 }
-                if (edgeTracking || pullTracking || closeTracking) {
+                if (edgeTracking || pullTracking || downTracking || closeTracking) {
                     velocityTracker?.addMovement(ev)
                     val dx = ev.x - downX
                     val dy = ev.y - downY
-                    // Back with a swipe up (either way it opened), or a
-                    // swipe left for one opened from the top: the sideways
-                    // one already follows the finger left.
-                    val swipeUp = dy < -touchSlop && abs(dy) > abs(dx)
-                    val swipeLeft = dx < -touchSlop && abs(dx) > abs(dy)
-                    if (closeTracking && (swipeUp || swipeLeft)) {
-                        stopTracking()
-                        // Out the way the finger went.
-                        close(towardsTop = swipeUp)
-                        return TouchResult.CONSUMED
+                    if (closeTracking) {
+                        // Closing follows the finger like opening does, in
+                        // whichever way the setting allows: left, or up —
+                        // and up only when the swipe began at the bottom
+                        // edge, so scrolling the feed up never closes it.
+                        val fromBottom = binding.root.height > 0 &&
+                            binding.root.height - downY <= context.dp(BOTTOM_ZONE_DP)
+                        val swipeLeft = dx < -touchSlop && abs(dx) > abs(dy)
+                        val swipeUp = dy < -touchSlop && abs(dy) > abs(dx)
+                        when {
+                            swipeLeft && closeWayAllowsLeft() -> {
+                                if (itemDragArmed()) { stopTracking(); return TouchResult.PASS }
+                                startDrag(vertical = false, ev.x, ev.y)
+                                return TouchResult.TAKE_OVER
+                            }
+                            swipeUp && closeWayAllowsUp() && fromBottom -> {
+                                if (itemDragArmed()) { stopTracking(); return TouchResult.PASS }
+                                startDrag(vertical = true, ev.x, ev.y)
+                                return TouchResult.TAKE_OVER
+                            }
+                            // Decided, but not a closing swipe: it is the
+                            // list's (scrolling), so let it have the stream.
+                            swipeLeft || swipeUp -> stopTracking()
+                        }
+                        return TouchResult.PASS
+                    }
+                    if (downTracking && !edgeTracking && !pullTracking) {
+                        // A downward swipe pulls the feed in from the top,
+                        // under the finger, like the sideways pull.
+                        if (dy > touchSlop && dy > abs(dx) * DIRECTION_BIAS) {
+                            if (itemDragArmed()) {
+                                stopTracking()
+                                return TouchResult.PASS
+                            }
+                            startDrag(vertical = true, ev.x, ev.y)
+                            return TouchResult.TAKE_OVER
+                        }
+                        if (abs(dx) > touchSlop && abs(dx) >= dy) stopTracking()
+                        return TouchResult.PASS
                     }
                     val opening = edgeTracking || pullTracking
                     val towards = if (opening) dx else -dx
@@ -382,7 +449,7 @@ class FeedController(
                         }
                         // Take over the stream: the activity cancels the
                         // underlying views and routes every further event here.
-                        startDrag(ev.x)
+                        startDrag(vertical = false, ev.x, ev.y)
                         return TouchResult.TAKE_OVER
                     }
                     // Decided vertical (or moving the wrong way): this swipe
@@ -408,92 +475,111 @@ class FeedController(
     private fun stopTracking() {
         edgeTracking = false
         pullTracking = false
+        downTracking = false
         closeTracking = false
         recycleVelocityTracker()
     }
 
-    private fun startDrag(currentX: Float) {
+    private fun startDrag(vertical: Boolean, currentX: Float, currentY: Float) {
         dragging = true
+        dragVertical = vertical
         edgeTracking = false
         pullTracking = false
+        downTracking = false
         closeTracking = false
         val pane = ensureInflated().root
         pane.animate().cancel()
         if (isOpen) {
             dragOrigin = 0f
+            dragOriginY = 0f
         } else {
             dragOrigin = -paneWidth().toFloat()
+            dragOriginY = -paneHeight().toFloat()
             beginShown()
             pane.visibility = View.VISIBLE
-            // A feed last closed from the top kept its upward offset: the
-            // sideways drag would move it while it stayed off screen.
-            pane.translationY = 0f
+            // Parked on the axis not being dragged, at rest on this one.
+            if (vertical) {
+                pane.translationX = 0f
+                pane.translationY = dragOriginY
+            } else {
+                // A feed last closed from the top kept its upward offset: the
+                // sideways drag would move it while it stayed off screen.
+                pane.translationY = 0f
+                pane.translationX = dragOrigin
+            }
         }
-        dragTo(currentX)
+        dragTo(currentX, currentY)
     }
 
-    private fun dragTo(x: Float) {
+    private fun dragTo(x: Float, y: Float) {
         val pane = ui?.root ?: return
-        val width = paneWidth().toFloat()
-        pane.translationX = (dragOrigin + (x - downX)).coerceIn(-width, 0f)
-        applyHomeFade((width + pane.translationX) / width)
+        if (dragVertical) {
+            val height = paneHeight().toFloat()
+            pane.translationX = 0f
+            pane.translationY = (dragOriginY + (y - downY)).coerceIn(-height, 0f)
+            applyHomeFade((height + pane.translationY) / height)
+        } else {
+            val width = paneWidth().toFloat()
+            pane.translationY = 0f
+            pane.translationX = (dragOrigin + (x - downX)).coerceIn(-width, 0f)
+            applyHomeFade((width + pane.translationX) / width)
+        }
     }
 
     private fun settle(cancelled: Boolean) {
         val pane = ui?.root
         dragging = false
         val tracker = velocityTracker
-        var xVelocity = 0f
+        var velocity = 0f
         if (tracker != null) {
             tracker.computeCurrentVelocity(1000)
-            xVelocity = tracker.xVelocity
+            velocity = if (dragVertical) tracker.yVelocity else tracker.xVelocity
         }
         recycleVelocityTracker()
         if (pane == null) return
-        val width = paneWidth().toFloat()
+        val extent = (if (dragVertical) paneHeight() else paneWidth()).toFloat()
+        val offset = if (dragVertical) pane.translationY else pane.translationX
+        val wasOpen = if (dragVertical) dragOriginY == 0f else dragOrigin == 0f
         val shouldOpen = when {
             // A cancelled stream leaves things as they were.
-            cancelled -> dragOrigin == 0f
-            xVelocity > minFlingVelocity -> true
-            xVelocity < -minFlingVelocity -> false
-            else -> pane.translationX > -width / 2f
+            cancelled -> wasOpen
+            velocity > minFlingVelocity -> true
+            velocity < -minFlingVelocity -> false
+            else -> offset > -extent / 2f
         }
         // The pane carries on from the finger's own speed rather than leaping
-        // into a fixed slide (SwipeSettle).
+        // into a fixed slide (SwipeSettle) — on either axis, the same way.
         val nominal = Animations.duration(viewModel.state.value.prefs, SwipeSettle.NOMINAL_MS)
         val settle = if (shouldOpen) {
-            SwipeSettle.of(-pane.translationX, xVelocity, nominal)
+            SwipeSettle.of(-offset, velocity, nominal)
         } else {
-            SwipeSettle.of(width + pane.translationX, -xVelocity, nominal)
+            SwipeSettle.of(extent + offset, -velocity, nominal)
         }
         val duration = settle.durationMs
+        val anim = pane.animate()
+        if (dragVertical) anim.translationY(if (shouldOpen) 0f else -extent)
+        else anim.translationX(if (shouldOpen) 0f else -extent)
         if (shouldOpen) {
             isOpen = true
-            pane.translationY = 0f
+            openedFromTop = dragVertical
+            if (dragVertical) pane.translationX = 0f else pane.translationY = 0f
             if (Animations.enabled(viewModel.state.value.prefs)) {
-                pane.animate()
-                    .translationX(0f)
-                    .setDuration(duration)
-                    .setInterpolator(settle)
-                    .start()
+                anim.setDuration(duration).setInterpolator(settle).start()
                 animateHomeFade(1f, duration, settle)
             } else {
-                pane.translationX = 0f
+                if (dragVertical) pane.translationY = 0f else pane.translationX = 0f
                 applyHomeFade(1f)
             }
         } else {
             isOpen = false
             endShown()
             if (Animations.enabled(viewModel.state.value.prefs)) {
-                pane.animate()
-                    .translationX(-width)
-                    .setDuration(duration)
-                    .setInterpolator(settle)
+                anim.setDuration(duration).setInterpolator(settle)
                     .withEndAction { if (!isOpen && !dragging) pane.visibility = View.GONE }
                     .start()
                 animateHomeFade(0f, duration, settle)
             } else {
-                pane.translationX = -width
+                if (dragVertical) pane.translationY = -extent else pane.translationX = -extent
                 pane.visibility = View.GONE
                 applyHomeFade(0f)
             }
@@ -723,6 +809,11 @@ class FeedController(
         return if (width > 0) width else binding.root.width.coerceAtLeast(1)
     }
 
+    private fun paneHeight(): Int {
+        val height = ui?.root?.height ?: 0
+        return if (height > 0) height else binding.root.height.coerceAtLeast(1)
+    }
+
     // Settings reach an open pane as well. Changed from the pane's own menu
     // (the ⋮, then Settings) and back, it went on showing its old rows and
     // styling; turned off, an open pane could no longer be swiped shut.
@@ -894,6 +985,8 @@ class FeedController(
         // Horizontal must beat vertical by this much before a drag is ours.
         const val DIRECTION_BIAS = 2f
         const val EDGE_GUTTER_DP = 24
+        const val TOP_ZONE_DP = 48
+        const val BOTTOM_ZONE_DP = 56
         // The card list's own padding, inside the system bars.
         const val LIST_SIDE_DP = 12
         const val LIST_TOP_DP = 8

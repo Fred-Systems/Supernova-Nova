@@ -1,0 +1,36 @@
+Supernova Nova v0.4.19
+
+Widgets
+- The new Clock blends into the wallpaper by default (70%); its setup screen gains a blend slider. It now actually applies when Blend is selected.
+- The all-in-one clock widget no longer says Zmanim needs Location after the last zman of the day — it shows tomorrow's sunrise.
+- The app carousel is rebuilt as a flipping single page (the old flipper page rendered blank): apps flip every 3 seconds and open on tap.
+
+Feed
+- Gestures follow your finger on both axes: swiping left to close and swiping down/up now slide smoothly like the right-swipe open, instead of flashing.
+- Settings choose how the feed opens (right, down, or both — right by default) and closes (left, up, or both — left by default). Swiping up inside the feed scrolls; it only closes from the bottom edge. With the feed off, swiping down does nothing at all.
+
+Search bar
+- Moving the search bar no longer crashes: drag the bar itself by its new ⠿ handle.
+
+AI chat and agent
+- Hold any message (yours or Nova's) for Copy, Select text, Edit and Delete — no more buttons under messages. Editing your message makes Nova answer the edit; editing Nova's answer just changes it.
+- Pictures Nova puts in a reply (markdown images and image links) now show inline, cached on the phone.
+- AI feed posts use the internet image the AI embeds (downloaded and kept with the post), falling back to a generated picture.
+- A pinned Stop task button while the agent works; its live panel stays in view (and can be turned off in Settings, or scrolled past).
+
+Safe Mode, restricted apps, settings search
+- Safe Mode setup gains a default-on option locking the system Settings app behind the Safe code (opened from home or the status bar); a specific setting panel opened directly still opens straight away, and once Settings is unlocked everything inside works as usual.
+- Restricted area: a toggle hides it and its settings from Supernova Settings — type the restricted code in search (or in widget search, which then shows restricted widgets) to get in; its settings live in its Options. Creating the code explains this. In Safe Mode the restricted code opens the restricted area, unless it is exactly the Safe code too, which unlocks Safe Mode.
+- Launcher search also searches Supernova's own settings (toggleable), and hold-anywhere on the home screen can also offer Supernova Settings (toggleable), beside Add app and Wallpapers.
+
+Keyboard shortcuts
+- Number keys are T9 keys now ("T9 2"), and typing a bound key actually does its action — on the home screen and system-wide. The shortcuts screen is rebuilt as cards, and picking an app shows its icon.
+
+Permissions and privacy
+- Accessibility and other agent permissions now say plainly, in the Permissions area and at request time, that the agent uses them. A privacy policy (developers not responsible; the agent can view the screen during tasks you start) shows on first open and lives in Settings.
+
+Wallpapers and memory
+- The weather-and-time wallpaper is a new set of 33 lake scenes matched to the weather and day/sunset/night, updated silently every time you open the phone; all 33 are in Built-in wallpapers under Weather, and picking one by hand turns auto off. Live weather effects (rain, snow, fog, lightning) move over the image — a toggle, on by default.
+- Built-in wallpapers gain a Photos section of real photographs. The AI wallpaper screen is redesigned: suggestion chips, a big preview, and saved options as a thumbnail grid.
+- The Memory screen is reorganized around its MEMORY.md header, with facts grouped by kind.
+- README and store description rewritten to match the app as it is.

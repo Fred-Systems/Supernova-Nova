@@ -26,6 +26,10 @@ class ClockWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_clock_time, color)
             views.setTextColor(R.id.widget_clock_date, color)
             views.setTextColor(R.id.widget_clock_hebrew, color)
+            // Blends into the wallpaper by default (70%); the setup slider
+            // adjusts it. (This provider never applied the blend before.)
+            FeatureStore.clockBlendAmount(context, id)
+            applyBlend(views, R.id.widget_clock_root, context, id)
             views.setTextViewText(
                 R.id.widget_clock_date,
                 com.supernova.launcher.AppFormat.date(context, System.currentTimeMillis(), "EEEEMMMd")

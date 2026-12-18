@@ -44,14 +44,14 @@ class KeyShortcutsActivity : AppCompatActivity() {
         root.addView(NovaUi.title(this, "Keyboard shortcuts"))
         root.addView(NovaUi.body(this,
             "A physical key doing an action: a tap, a double or triple tap, a hold, " +
-                "or two keys together. They run through the accessibility service, which has to be on " +
-                "(the same consent as the agent and gestures)."))
+                "or two keys together. Number keys are T9 keys. They run through the accessibility " +
+                "service — the same one the AI agent uses to see and control the screen for tasks " +
+                "you start — which has to be on. On the home screen they also work through the " +
+                "launcher itself."))
         if (!SupernovaAccessibilityService.isEnabled(this)) {
             column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             root.addView(NovaUi.button(this, "Turn on the accessibility service") {
-                runCatching {
-                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }
+                com.supernova.launcher.ui.PermissionPrompts.explainAccessibility(this)
             })
         } else {
             column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -76,17 +76,51 @@ class KeyShortcutsActivity : AppCompatActivity() {
             return
         }
         bindings.forEach { binding ->
-            val row = NovaUi.row(this)
             val label = keyActions.firstOrNull { it.first == binding.action }?.second ?: binding.action
-            val extra = if (binding.payload.isNotBlank()) " (${binding.payload.substringBefore('/')})" else ""
-            row.addView(NovaUi.body(this, "${binding.describe()}  →  $label$extra", 14f,
-                NovaUi.primaryText(this)),
-                LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(NovaUi.smallButton(this, "Delete") {
+            val pkg = binding.payload.substringBefore('/')
+            val cls = KeyShortcutEngine.expandClass(pkg, binding.payload.substringAfter('/', ""))
+            val appLabel = if (binding.action == "LAUNCH_APP") {
+                runCatching {
+                    packageManager.getActivityInfo(
+                        android.content.ComponentName(pkg, cls), 0
+                    ).let { packageManager.getApplicationLabel(it.applicationInfo).toString() }
+                }.getOrDefault(pkg)
+            } else ""
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                NovaUi.cardBackground(this@KeyShortcutsActivity, this)
+                setPadding(NovaUi.dp(this@KeyShortcutsActivity, 12), NovaUi.dp(this@KeyShortcutsActivity, 10),
+                    NovaUi.dp(this@KeyShortcutsActivity, 12), NovaUi.dp(this@KeyShortcutsActivity, 10))
+            }
+            if (binding.action == "LAUNCH_APP") {
+                val icon = runCatching {
+                    packageManager.getActivityIcon(android.content.ComponentName(pkg, cls))
+                }.getOrNull()
+                card.addView(android.widget.ImageView(this).apply {
+                    setImageDrawable(icon)
+                    layoutParams = LinearLayout.LayoutParams(
+                        NovaUi.dp(this@KeyShortcutsActivity, 40), NovaUi.dp(this@KeyShortcutsActivity, 40)
+                    ).apply { marginEnd = NovaUi.dp(this@KeyShortcutsActivity, 10) }
+                })
+            }
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(NovaUi.body(this, binding.describe(), 15f, NovaUi.primaryText(this)))
+            texts.addView(NovaUi.body(
+                this,
+                if (appLabel.isNotBlank()) "$label · $appLabel" else label,
+                13f
+            ))
+            card.addView(texts, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(NovaUi.smallButton(this, "Delete") {
                 FeatureStore.setKeyBindings(this, FeatureStore.keyBindings(this) - binding)
                 refresh()
             })
-            column.addView(row)
+            card.layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = NovaUi.dp(this@KeyShortcutsActivity, 8) }
+            column.addView(card)
         }
     }
 
@@ -123,9 +157,10 @@ class KeyShortcutsActivity : AppCompatActivity() {
                 field.text = null
                 return@setOnKeyListener true
             }
-            onKey(keyCode, KeyEvent.keyCodeToString(keyCode)
+            val raw = KeyEvent.keyCodeToString(keyCode)
                 .removePrefix("KEYCODE_")
-                .split("_").joinToString(" ") { it.lowercase().replaceFirstChar { c -> c.uppercase() } })
+                .split("_").joinToString(" ") { it.lowercase().replaceFirstChar { c -> c.uppercase() } }
+            onKey(keyCode, FeatureStore.KeyBinding.t9Label(keyCode, raw))
             true
         }
         val column = LinearLayout(this).apply {
@@ -194,7 +229,11 @@ class KeyShortcutsActivity : AppCompatActivity() {
                     val info = resolve.activityInfo
                     val key = "0/${info.packageName}/${info.name}"
                     if (key in locked) null
-                    else resolve.loadLabel(pm).toString() to "${info.packageName}/${info.name}"
+                    else Triple(
+                        resolve.loadLabel(pm).toString(),
+                        "${info.packageName}/${info.name}",
+                        runCatching { resolve.loadIcon(pm) }.getOrNull()
+                    )
                 }
                 .distinctBy { it.second }
                 .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.first })
@@ -203,9 +242,34 @@ class KeyShortcutsActivity : AppCompatActivity() {
                     toast("No apps to launch.")
                     return@withContext
                 }
-                NovaUi.menu(this@KeyShortcutsActivity, "Launch which app?", apps.map { it.first }) { which ->
-                    saveBinding(action, apps[which].second)
+                // Each app with its icon, so the choice reads at a glance.
+                val listColumn = LinearLayout(this@KeyShortcutsActivity).apply {
+                    orientation = LinearLayout.VERTICAL
                 }
+                var dlg: android.app.Dialog? = null
+                apps.forEach { (label, payload, icon) ->
+                    val row = NovaUi.row(this@KeyShortcutsActivity)
+                    row.addView(android.widget.ImageView(this@KeyShortcutsActivity).apply {
+                        setImageDrawable(icon)
+                        layoutParams = LinearLayout.LayoutParams(
+                            NovaUi.dp(this@KeyShortcutsActivity, 36),
+                            NovaUi.dp(this@KeyShortcutsActivity, 36)
+                        ).apply { marginEnd = NovaUi.dp(this@KeyShortcutsActivity, 10) }
+                    })
+                    row.addView(NovaUi.body(
+                        this@KeyShortcutsActivity, label, 15f, NovaUi.primaryText(this@KeyShortcutsActivity)
+                    ), LinearLayout.LayoutParams(
+                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                    row.isClickable = true
+                    row.setOnClickListener {
+                        dlg?.dismiss()
+                        saveBinding(action, payload)
+                    }
+                    listColumn.addView(row)
+                }
+                val scroll = ScrollView(this@KeyShortcutsActivity).apply { addView(listColumn) }
+                dlg = NovaUi.dialog(this@KeyShortcutsActivity, "Launch which app?", scroll)
             }
         }
     }

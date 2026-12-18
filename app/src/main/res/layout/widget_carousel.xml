@@ -7,24 +7,42 @@
     android:orientation="vertical"
     android:padding="8dp">
 
-    <AdapterViewFlipper
-        android:id="@+id/carousel_flipper"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:animateFirstView="true"
-        android:autoStart="true"
-        android:flipInterval="3000" />
-
-    <TextView
-        android:id="@+id/carousel_empty"
+    <!-- One app at a time, flipping: a single page the provider redraws.
+         (The old AdapterViewFlipper page never rendered in this host.) -->
+    <LinearLayout
+        android:id="@+id/carousel_page"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="Pick apps for the carousel"
-        android:textColor="#BFFFFFFF"
-        android:textSize="12sp" />
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/carousel_icon"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/carousel_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/carousel_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Pick apps for the carousel"
+            android:textColor="#BFFFFFFF"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/carousel_edit"
