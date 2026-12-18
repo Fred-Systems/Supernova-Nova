@@ -2,6 +2,7 @@ package com.supernova.launcher.feed
 
 import com.supernova.launcher.feed.FeedOrder.CALENDAR
 import com.supernova.launcher.feed.FeedOrder.CONTACTS
+import com.supernova.launcher.feed.FeedOrder.AI_POSTS
 import com.supernova.launcher.feed.FeedOrder.MEDIA
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,7 +13,7 @@ class FeedOrderTest {
     @Test
     fun emptyOrderKeepsBuiltInsFirstThenCardsInStoredOrder() {
         assertEquals(
-            listOf(MEDIA, CALENDAR, CONTACTS, "a", "b"),
+            listOf(MEDIA, CALENDAR, CONTACTS, AI_POSTS, "a", "b"),
             FeedOrder.resolve(emptyList(), listOf("a", "b"))
         )
     }
@@ -21,7 +22,7 @@ class FeedOrderTest {
     fun resolveDropsGoneKeysAndAddsNewCardsLast() {
         val stored = listOf("b", CONTACTS, "gone", MEDIA, "a", CALENDAR, "b")
         assertEquals(
-            listOf("b", CONTACTS, MEDIA, "a", CALENDAR, "c"),
+            listOf(AI_POSTS, "b", CONTACTS, MEDIA, "a", CALENDAR, "c"),
             FeedOrder.resolve(stored, listOf("a", "b", "c"))
         )
     }
@@ -29,7 +30,7 @@ class FeedOrderTest {
     @Test
     fun resolvePutsAMissingBuiltInAtTheFront() {
         assertEquals(
-            listOf(CONTACTS, "a", MEDIA, CALENDAR),
+            listOf(CONTACTS, AI_POSTS, "a", MEDIA, CALENDAR),
             FeedOrder.resolve(listOf("a", MEDIA, CALENDAR), listOf("a"))
         )
     }

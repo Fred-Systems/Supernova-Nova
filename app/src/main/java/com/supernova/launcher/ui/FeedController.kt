@@ -83,6 +83,9 @@ class FeedController(
 
         fun openContact(contact: ContactsCardSource.Starred, anchor: View)
 
+        // Discuss an AI-written post with the assistant.
+        fun discussAiPost(post: com.supernova.launcher.features.FeatureStore.AiPost)
+
         // The empty page goes straight to either kind of card.
         fun addWidgetCard()
 
@@ -105,6 +108,7 @@ class FeedController(
             onGrantContacts = { host.requestContactsPermission() },
             onOpenEvent = { id -> host.openCalendarEvent(id) },
             onOpenContact = { contact, view -> host.openContact(contact, view) },
+            onDiscussPost = { post -> host.discussAiPost(post) },
             onFeedSettings = { host.openFeedSettings() },
             onAddWidget = { host.addWidgetCard() },
             onAddShortcuts = { host.addShortcutsCard() },
@@ -588,6 +592,12 @@ class FeedController(
                     // Granted but empty week: no card beats an empty card.
                     if (state.events.isNotEmpty()) builtIns[FeedOrder.CALENDAR] = FeedAdapter.Row.CalendarRow(state)
                 null -> Unit
+            }
+        }
+        if (prefs.aiFeedInFeed) {
+            val posts = com.supernova.launcher.features.FeatureStore.posts(context)
+            if (posts.isNotEmpty()) {
+                builtIns[FeedOrder.AI_POSTS] = FeedAdapter.Row.AiPosts(posts)
             }
         }
         if (prefs.feedShowContacts) {

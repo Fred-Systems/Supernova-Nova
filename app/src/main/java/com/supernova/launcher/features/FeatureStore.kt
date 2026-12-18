@@ -504,7 +504,14 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     // -- AI feed posts --------------------------------------------------------
 
-    data class AiPost(val title: String, val body: String, val imagePrompt: String, val ts: Long = System.currentTimeMillis())
+    data class AiPost(
+        val title: String,
+        val body: String,
+        val imagePrompt: String,
+        val ts: Long = System.currentTimeMillis(),
+        // The generated picture that belongs to the post, if it has one.
+        val imageFile: String = ""
+    )
 
     fun posts(context: Context): List<AiPost> {
         val raw = prefs(context).getString("ai_posts", null) ?: return emptyList()
@@ -512,7 +519,10 @@ If you change this file, tell the user. It's your soul, and they should know."""
             val a = JSONArray(raw)
             (0 until a.length()).map { i ->
                 val o = a.getJSONObject(i)
-                AiPost(o.optString("title"), o.optString("body"), o.optString("image"), o.optLong("ts"))
+                AiPost(
+                    o.optString("title"), o.optString("body"), o.optString("image"),
+                    o.optLong("ts"), o.optString("imageFile")
+                )
             }
         }.getOrDefault(emptyList())
     }
@@ -520,8 +530,92 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun addPost(context: Context, post: AiPost) {
         val all = (listOf(post) + posts(context)).take(30)
         val arr = JSONArray()
-        all.forEach { p -> arr.put(JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt).put("ts", p.ts)) }
+        all.forEach { p ->
+            arr.put(
+                JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt)
+                    .put("ts", p.ts).put("imageFile", p.imageFile)
+            )
+        }
         prefs(context).edit().putString("ai_posts", arr.toString()).apply()
+    }
+
+    fun postImagesDir(context: Context): java.io.File =
+        java.io.File(context.filesDir, "ai_post_images").apply { mkdirs() }
+
+    // Attaches a generated picture to the post stamped `ts`.
+    fun setPostImage(context: Context, ts: Long, path: String) {
+        val all = posts(context).map { if (it.ts == ts) it.copy(imageFile = path) else it }
+        val arr = JSONArray()
+        all.forEach { p ->
+            arr.put(
+                JSONObject().put("title", p.title).put("body", p.body).put("image", p.imagePrompt)
+                    .put("ts", p.ts).put("imageFile", p.imageFile)
+            )
+        }
+        prefs(context).edit().putString("ai_posts", arr.toString()).apply()
+    }
+
+    // -- Keyboard shortcuts ----------------------------------------------------
+    // A physical key (or two together) doing a launcher action: single tap,
+    // double tap, triple tap, hold, or a chord. Run by the accessibility
+    // service, which is also where the bindings are read.
+
+    data class KeyBinding(
+        val id: String,
+        val keyCode: Int,
+        val keyLabel: String,
+        val mode: String, // SINGLE, DOUBLE, TRIPLE, HOLD, CHORD
+        val holdMs: Int = 1000,
+        val secondKeyCode: Int = -1,
+        val secondKeyLabel: String = "",
+        val action: String = "",
+        val payload: String = ""
+    ) {
+        fun describe(): String {
+            val what = when (mode) {
+                "DOUBLE" -> "double tap"
+                "TRIPLE" -> "triple tap"
+                "HOLD" -> "hold ${"%.1f".format(holdMs / 1000f)}s"
+                "CHORD" -> "with $secondKeyLabel together"
+                else -> "tap"
+            }
+            return "$keyLabel — $what"
+        }
+    }
+
+    fun keyBindings(context: Context): List<KeyBinding> {
+        val raw = prefs(context).getString("key_bindings", null) ?: return emptyList()
+        return runCatching {
+            val a = JSONArray(raw)
+            (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                KeyBinding(
+                    id = o.optString("id"),
+                    keyCode = o.optInt("key"),
+                    keyLabel = o.optString("label"),
+                    mode = o.optString("mode", "SINGLE"),
+                    holdMs = o.optInt("holdMs", 1000),
+                    secondKeyCode = o.optInt("second", -1),
+                    secondKeyLabel = o.optString("secondLabel"),
+                    action = o.optString("action"),
+                    payload = o.optString("payload")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun setKeyBindings(context: Context, bindings: List<KeyBinding>) {
+        val arr = JSONArray()
+        bindings.forEach { b ->
+            arr.put(
+                JSONObject()
+                    .put("id", b.id).put("key", b.keyCode).put("label", b.keyLabel)
+                    .put("mode", b.mode).put("holdMs", b.holdMs)
+                    .put("second", b.secondKeyCode).put("secondLabel", b.secondKeyLabel)
+                    .put("action", b.action).put("payload", b.payload)
+            )
+        }
+        prefs(context).edit().putString("key_bindings", arr.toString()).apply()
     }
 
     // -- Zmanim alarms + widget blend + location cache -------------------------

@@ -742,6 +742,9 @@ class SettingsActivity : AppCompatActivity() {
             changeAdminCode = {
                 com.supernova.launcher.features.Codes.change(this, com.supernova.launcher.features.Codes.Kind.ADMIN)
             },
+            openKeyShortcuts = {
+                startActivity(Intent(this, com.supernova.launcher.features.KeyShortcutsActivity::class.java))
+            },
             pickDailyRandomTheme = {
                 val themes = listOf("", "Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks")
                 com.supernova.launcher.features.NovaUi.menu(

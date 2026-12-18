@@ -11,9 +11,10 @@ object FeedOrder {
     const val MEDIA = "builtin:media"
     const val CALENDAR = "builtin:calendar"
     const val CONTACTS = "builtin:contacts"
+    const val AI_POSTS = "builtin:aiposts"
 
     // Where they stood before the order could be changed: first.
-    val BUILT_INS = listOf(MEDIA, CALENDAR, CONTACTS)
+    val BUILT_INS = listOf(MEDIA, CALENDAR, CONTACTS, AI_POSTS)
 
     // One card as the feed shows it; card is null for a built-in.
     data class Entry(val key: String, val card: FeedCard?)

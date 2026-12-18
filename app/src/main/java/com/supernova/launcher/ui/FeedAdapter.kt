@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.core.view.isNotEmpty
 import androidx.recyclerview.widget.RecyclerView
 import com.supernova.launcher.R
+import com.supernova.launcher.databinding.ItemFeedAipostsBinding
 import com.supernova.launcher.databinding.ItemFeedCalendarBinding
 import com.supernova.launcher.databinding.ItemFeedContactsBinding
 import com.supernova.launcher.databinding.ItemFeedCustomBinding
@@ -42,6 +43,8 @@ class FeedAdapter(
         val onGrantContacts: () -> Unit,
         val onOpenEvent: (Long) -> Unit,
         val onOpenContact: (ContactsCardSource.Starred, View) -> Unit,
+        // Discuss an AI-written post with the assistant.
+        val onDiscussPost: (com.supernova.launcher.features.FeatureStore.AiPost) -> Unit = {},
         // The footer's Add card (the add sheet) and Feed settings; the empty
         // page's two kinds of card, and a ready-made card turned on by its
         // order key.
@@ -57,6 +60,7 @@ class FeedAdapter(
         class Media(val state: MediaCardSource.MediaState) : Row(FeedOrder.MEDIA)
         class CalendarRow(val state: CalendarCardSource.CalendarState) : Row(FeedOrder.CALENDAR)
         class Contacts(val state: ContactsCardSource.ContactsState) : Row(FeedOrder.CONTACTS)
+        class AiPosts(val posts: List<com.supernova.launcher.features.FeatureStore.AiPost>) : Row(FeedOrder.AI_POSTS)
         class Custom(val card: FeedCard) : Row(card.id)
         // No card at all: the page explains itself. readyMade holds the
         // order keys of the built-in cards that are turned off.
@@ -113,6 +117,7 @@ class FeedAdapter(
         is Row.Contacts -> TYPE_CONTACTS
         is Row.Custom -> TYPE_CUSTOM
         is Row.Empty -> TYPE_EMPTY
+        is Row.AiPosts -> TYPE_AIPOSTS
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -123,6 +128,7 @@ class FeedAdapter(
             TYPE_CALENDAR -> CalendarHolder(ItemFeedCalendarBinding.inflate(inflater, parent, false))
             TYPE_CONTACTS -> ContactsHolder(ItemFeedContactsBinding.inflate(inflater, parent, false))
             TYPE_CUSTOM -> CustomHolder(ItemFeedCustomBinding.inflate(inflater, parent, false))
+            TYPE_AIPOSTS -> AiPostsHolder(ItemFeedAipostsBinding.inflate(inflater, parent, false))
             else -> EmptyHolder(ItemFeedEmptyBinding.inflate(inflater, parent, false))
         }
     }
@@ -134,6 +140,7 @@ class FeedAdapter(
             is Row.Contacts -> (holder as ContactsHolder).bind(row.state)
             is Row.Custom -> (holder as CustomHolder).bind(row.card)
             is Row.Empty -> (holder as EmptyHolder).bind(row.readyMade)
+            is Row.AiPosts -> (holder as AiPostsHolder).bind(row.posts)
         }
     }
 
@@ -296,6 +303,72 @@ class FeedAdapter(
         }
     }
 
+    // Nova's own posts: the picture, the words, and a Discuss button that
+    // opens a chat about the post.
+    private inner class AiPostsHolder(private val binding: ItemFeedAipostsBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(posts: List<com.supernova.launcher.features.FeatureStore.AiPost>) {
+            tintCard(binding.root)
+            val context = binding.root.context
+            binding.aiPostsColumn.removeAllViews()
+            posts.take(3).forEach { post ->
+                val column = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, dp(8), 0, dp(8))
+                }
+                if (post.imageFile.isNotBlank()) {
+                    val file = java.io.File(post.imageFile)
+                    if (file.exists()) {
+                        val bitmap = runCatching {
+                            android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                        }.getOrNull()
+                        if (bitmap != null) {
+                            column.addView(ImageView(context).apply {
+                                setImageBitmap(bitmap)
+                                adjustViewBounds = true
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                layoutParams = LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, dp(180)
+                                )
+                            })
+                        }
+                    }
+                }
+                column.addView(TextView(context).apply {
+                    text = post.title
+                    textSize = 16f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(textColor)
+                    setPadding(0, dp(6), 0, dp(2))
+                })
+                column.addView(TextView(context).apply {
+                    text = post.body
+                    textSize = 14f
+                    setTextColor(textColor)
+                    maxLines = 6
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                val actions = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, dp(6), 0, 0)
+                }
+                actions.addView(android.widget.TextView(context).apply {
+                    text = "Discuss with Nova"
+                    textSize = 13f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(accentColor)
+                    background = context.getDrawable(R.drawable.bg_nova_chip)
+                    setPadding(dp(12), dp(7), dp(12), dp(7))
+                    isClickable = true
+                    setOnClickListener { callbacks.onDiscussPost(post) }
+                })
+                column.addView(actions)
+                binding.aiPostsColumn.addView(column)
+            }
+        }
+    }
+
     private inner class EmptyHolder(private val binding: ItemFeedEmptyBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
@@ -348,6 +421,7 @@ class FeedAdapter(
         private const val TYPE_CONTACTS = 2
         private const val TYPE_CUSTOM = 3
         private const val TYPE_EMPTY = 5
+        private const val TYPE_AIPOSTS = 6
         private const val EVENT_CORNER_DP = 8
 
         // The ready-made cards as the empty page names them.

@@ -150,6 +150,7 @@ object SettingsCatalogue {
         val openAppLimits: () -> Unit = {},
         val changeAdminCode: () -> Unit = {},
         val pickDailyRandomTheme: () -> Unit = {},
+        val openKeyShortcuts: () -> Unit = {},
         val changeSafeCode: () -> Unit = {}
     )
 
@@ -1984,6 +1985,12 @@ object SettingsCatalogue {
                 rows.gestureRow(Gesture.TWO_FINGER_ROTATE_CW),
                 rows.gestureRow(Gesture.TWO_FINGER_ROTATE_CCW),
                 // The Home button pressed while home shows.
+                SettingItem.Row(
+                    R.string.keyboard_shortcuts,
+                    subtitle = { context.getString(R.string.keyboard_shortcuts_summary) },
+                    onClick = actions.openKeyShortcuts,
+                    look = SettingItem.RowLook(R.drawable.ic_menu_limits)
+                ),
                 SettingItem.Header(R.string.group_home_button),
                 // Supersedes the legacy homeSearch toggle; the pref remains
                 // underneath as the "" fallback.
@@ -2302,6 +2309,13 @@ object SettingsCatalogue {
                     subtitle = R.string.nova_search_ask_ai_summary
                 ),
                 SettingItem.Toggle(
+                    R.string.nova_ai_feed_in_feed,
+                    get = { it.aiFeedInFeed },
+                    set = { viewModel.set(Pref.aiFeedInFeed, it) },
+                    subtitle = R.string.nova_ai_feed_in_feed_summary,
+                    visibleIf = { it.aiFeedEnabled }
+                ),
+                SettingItem.Toggle(
                     R.string.nova_ai_feed,
                     get = { it.aiFeedEnabled },
                     set = { viewModel.set(Pref.aiFeedEnabled, it) },
@@ -2352,7 +2366,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.16" },
+                    subtitle = { "Supernova Nova v0.4.17" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

@@ -120,6 +120,12 @@ class AiActivity : AppCompatActivity() {
                     AiEngine.busy.collect { if (::avatar.isInitialized) avatar.working = it }
                 }
             }
+            // A post's Discuss button: a fresh side chat named for the post.
+            intent.getStringExtra(EXTRA_NEW_SIDE_CHAT)?.takeIf { it.isNotBlank() }?.let { title ->
+                val chat = FeatureStore.newSideChat(this@AiActivity, title)
+                chatId = chat.id
+                tempChat = null
+            }
             val ask = intent.getStringExtra(EXTRA_ASK)?.trim().orEmpty()
             if (FeatureStore.aiName(this).isBlank()) {
                 // Never let the first-run naming dialog take the screen down:
@@ -1341,6 +1347,20 @@ class AiActivity : AppCompatActivity() {
         dialog("Scheduled tasks", column)
     }
 
+    // The post's picture, generated in the background and filed with it.
+    private fun generatePostImage(post: FeatureStore.AiPost) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bytes = AiClient.generateImageBytes(this@AiActivity, post.imagePrompt).getOrNull()
+                ?: return@launch
+            runCatching {
+                val dir = FeatureStore.postImagesDir(this@AiActivity)
+                val file = java.io.File(dir, "post_${post.ts}.jpg")
+                file.writeBytes(bytes)
+                FeatureStore.setPostImage(this@AiActivity, post.ts, file.absolutePath)
+            }
+        }
+    }
+
     private fun showPosts() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(NovaUi.body(this,
@@ -1377,6 +1397,7 @@ class AiActivity : AppCompatActivity() {
                     ?.removePrefix("IMAGE:")?.trim().orEmpty()
                 val post = FeatureStore.AiPost(title, body, imageLine.ifBlank { title })
                 FeatureStore.addPost(this@AiActivity, post)
+                generatePostImage(post)
                 withContext(Dispatchers.Main) {
                     preview.text = "${post.title}\n\n${post.body}"
                     toast("Post written. It also shows in the feed posts list next time.")
@@ -1443,6 +1464,8 @@ class AiActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ASK = "nova_ask"
+        // Opens a new side chat with this title (a feed post's Discuss).
+        const val EXTRA_NEW_SIDE_CHAT = "nova_new_side_chat_title"
         const val EXTRA_CHAT_ID = "nova_chat_id"
     }
 }

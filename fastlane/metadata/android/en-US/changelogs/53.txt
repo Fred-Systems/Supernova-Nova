@@ -1,0 +1,2 @@
+- AI posts in your feed: each post gets a generated picture, appears as a card in the feed (unless you turn Show posts in the feed off in Settings), and Discuss with Nova opens a side chat about it.
+- Keyboard shortcuts (Settings, Gestures): a physical key doing an action by single tap, double tap, triple tap, hold, or two keys together. Runs through the accessibility service, so it has to be on; the service now also asks for key events.

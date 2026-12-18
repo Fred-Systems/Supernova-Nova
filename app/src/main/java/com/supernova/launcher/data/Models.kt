@@ -639,6 +639,8 @@ data class LauncherPrefs(
     // 12-hour). Each can be changed on its own.
     val weatherFahrenheit: Boolean = true,
     val dailyRandom: Boolean = false,
+    // AI-written posts also appear in the feed itself.
+    val aiFeedInFeed: Boolean = true,
     val dailyRandomTheme: String = "",
     val clock24Hour: Boolean = false,
     // Where the user dragged the desktop search bar, "x,y" in dp from the

@@ -720,6 +720,7 @@ class LauncherActivity :
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        intent.getStringExtra("nova_key_action")?.let { pendingKeyAction = it }
         super.onCreate(savedInstanceState)
         com.supernova.launcher.ui.DialogDims.drawDims(theme)
         liveLaunchers.removeAll { it.get() == null }
@@ -1358,6 +1359,10 @@ class LauncherActivity :
 
     override fun onResume() {
         super.onResume()
+        pendingKeyAction?.let { action ->
+            pendingKeyAction = null
+            window.decorView.postDelayed({ performKeyAction(action) }, 250)
+        }
         if (::binding.isInitialized) {
             refreshCornerButtons(viewModel.state.value.prefs)
             // Safe Mode's quiet status-bar hiding is not a pref change (the
@@ -1423,10 +1428,22 @@ class LauncherActivity :
                     val (title, body) = com.supernova.launcher.features.AiEngine.parsePost(raw, "Feed post")
                     val imageLine = raw.lineSequence().firstOrNull { it.startsWith("IMAGE:") }
                         ?.removePrefix("IMAGE:")?.trim().orEmpty()
-                    com.supernova.launcher.features.FeatureStore.addPost(
-                        this@LauncherActivity,
-                        com.supernova.launcher.features.FeatureStore.AiPost(title, body, imageLine.ifBlank { title })
+                    val post = com.supernova.launcher.features.FeatureStore.AiPost(
+                        title, body, imageLine.ifBlank { title }
                     )
+                    com.supernova.launcher.features.FeatureStore.addPost(this@LauncherActivity, post)
+                    val bytes = com.supernova.launcher.features.AiClient
+                        .generateImageBytes(this@LauncherActivity, post.imagePrompt).getOrNull()
+                    if (bytes != null) {
+                        runCatching {
+                            val dir = com.supernova.launcher.features.FeatureStore
+                                .postImagesDir(this@LauncherActivity)
+                            val file = java.io.File(dir, "post_${post.ts}.jpg")
+                            file.writeBytes(bytes)
+                            com.supernova.launcher.features.FeatureStore
+                                .setPostImage(this@LauncherActivity, post.ts, file.absolutePath)
+                        }
+                    }
                 }
             }
         }
@@ -2245,6 +2262,21 @@ class LauncherActivity :
                     }.onFailure {
                         runLogged("open contact") { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     }
+                }
+                override fun discussAiPost(
+                    post: com.supernova.launcher.features.FeatureStore.AiPost
+                ) {
+                    startActivity(
+                        Intent(this@LauncherActivity, com.supernova.launcher.features.AiActivity::class.java)
+                            .putExtra(
+                                com.supernova.launcher.features.AiActivity.EXTRA_ASK,
+                                "Let's discuss this post.\n\n${post.title}\n\n${post.body}"
+                            )
+                            .putExtra(
+                                com.supernova.launcher.features.AiActivity.EXTRA_NEW_SIDE_CHAT,
+                                post.title.take(40)
+                            )
+                    )
                 }
 
                 override fun addWidgetCard() = cards.addWidget()
@@ -3437,8 +3469,31 @@ class LauncherActivity :
         return workspaceAdapter.centerPosition(model.defaultPage.coerceIn(0, model.pageCount - 1))
     }
 
+    // A keyboard shortcut asked for this (see the accessibility service).
+    private var pendingKeyAction: String? = null
+
+    private fun performKeyAction(action: String) {
+        when (action) {
+            "OPEN_DRAWER" -> runCatching { openDrawer() }
+            "OPEN_SEARCH" -> runCatching { if (::search.isInitialized) search.open() }
+            "OPEN_FEED" -> runCatching { if (::feed.isInitialized) feed.open() }
+            "DEFAULT_PAGE" -> runCatching {
+                viewModel.setDefaultPage(viewModel.state.value.model.defaultPage)
+            }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.getStringExtra("nova_key_action")?.let { action ->
+            intent.removeExtra("nova_key_action")
+            if (lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) {
+                performKeyAction(action)
+            } else {
+                pendingKeyAction = action
+            }
+            return
+        }
         // Settings' Add card chose a widget: the feed opens and the picker
         // comes up over it (only the launcher can bind one).
         if (intent.getBooleanExtra(EXTRA_ADD_FEED_WIDGET, false)) {

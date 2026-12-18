@@ -363,6 +363,12 @@
         </activity-alias>
 
         <activity
+            android:name=".features.KeyShortcutsActivity"
+            android:exported="false"
+            android:label="Keyboard shortcuts"
+            android:launchMode="singleTop" />
+
+        <activity
             android:name=".features.MediaActivity"
             android:exported="false"
             android:label="Media"

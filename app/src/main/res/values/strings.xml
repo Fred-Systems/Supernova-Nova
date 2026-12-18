@@ -132,6 +132,10 @@
     <string name="continue_label">Continue</string>
     <string name="accessibility_needed_title">Use the Accessibility API?</string>
     <string name="nova_button_row_subtitle">Puts the button back on the home screen</string>
+    <string name="keyboard_shortcuts">Keyboard shortcuts</string>
+    <string name="keyboard_shortcuts_summary">A physical key doing an action: tap, double tap, hold, or two keys together</string>
+    <string name="nova_ai_feed_in_feed">Show posts in the feed</string>
+    <string name="nova_ai_feed_in_feed_summary">AI posts appear as a card in the feed, with their picture and a Discuss button</string>
     <string name="wallpaper_built_in">Built-in wallpapers</string>
     <string name="nova_daily_random">Random built-in wallpaper daily</string>
     <string name="nova_daily_random_summary">A new built-in wallpaper every day, on the home and lock screens</string>

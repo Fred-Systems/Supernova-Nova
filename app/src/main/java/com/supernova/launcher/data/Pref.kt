@@ -380,6 +380,7 @@ object Pref {
     val cornerAiPos = text("corner_ai_pos")
     val weatherFahrenheit = bool("weather_fahrenheit")
     val dailyRandom = bool("daily_random")
+    val aiFeedInFeed = bool("ai_feed_in_feed")
     val dailyRandomTheme = text("daily_random_theme")
     val clock24Hour = bool("clock_24_hour")
     val searchBarPos = text("search_bar_pos")
