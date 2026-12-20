@@ -28,8 +28,8 @@ android {
         applicationId = "com.supernova.launcher"
         minSdk = 28
         targetSdk = 36
-        versionCode = 55
-        versionName = "v0.4.19"
+        versionCode = 56
+        versionName = "v0.4.20"
         // For app/src/androidTest (SmokeTest): read its warning before
         // running it on a phone in use.
         testInstrumentationRunner = "com.supernova.launcher.LauncherTestRunner"

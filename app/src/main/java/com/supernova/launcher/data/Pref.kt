@@ -404,6 +404,7 @@ object Pref {
     val searchT9 = bool("search_t9")
     val searchAskAi = bool("search_ask_ai")
     val feedOpenWay = text("feed_open_way")
+    val restrictedHidden = bool("restricted_hidden")
     val feedCloseWay = text("feed_close_way")
 
     private val byField: Map<String, PrefSpec<*>> = specs.associateBy { it.field }

@@ -302,10 +302,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
         return widgetBlendAmount(context, widgetId)
     }
 
-    // The carousel widget's current page (advanced by its flip alarm).
+    // The carousel widget's current page (advanced by its flip timer).
     fun carouselIndex(context: Context): Int = prefs(context).getInt("carousel_index", 0)
     fun setCarouselIndex(context: Context, index: Int) =
         prefs(context).edit().putInt("carousel_index", index).apply()
+    fun carouselLastFlipAt(context: Context): Long =
+        prefs(context).getLong("carousel_last_flip_at", 0L)
+    fun setCarouselLastFlipAt(context: Context, at: Long) =
+        prefs(context).edit().putLong("carousel_last_flip_at", at).apply()
+
+    // Per-widget text size (from the widget's edit menu): letters only,
+    // the widget keeps its size. 1f is the layout's own size.
+    fun widgetTextScale(context: Context, widgetId: Int): Float =
+        prefs(context).getFloat("widget_text_scale_$widgetId", 1f)
+    fun setWidgetTextScale(context: Context, widgetId: Int, scale: Float) =
+        prefs(context).edit().putFloat("widget_text_scale_$widgetId", scale).apply()
 
     // -- Safe Mode locks the system Settings app behind its code -------------
     // On by default; the Safe setup screen can untick it. After a correct
@@ -338,10 +349,12 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getBoolean("agent_panel_enabled", true)
     fun setAgentPanelEnabled(context: Context, on: Boolean) =
         prefs(context).edit().putBoolean("agent_panel_enabled", on).apply()
-    fun restrictedHidden(context: Context): Boolean =
-        prefs(context).getBoolean("restricted_hidden", false)
-    fun setRestrictedHidden(context: Context, on: Boolean) =
-        prefs(context).edit().putBoolean("restricted_hidden", on).apply()
+    // Hide the per-app "Lock app" option everywhere (offered in Nova
+    // settings and in the restricted area's Options).
+    fun hideLockOption(context: Context): Boolean =
+        prefs(context).getBoolean("hide_lock_option", false)
+    fun setHideLockOption(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("hide_lock_option", on).apply()
 
     // -- Privacy policy seen ---------------------------------------------------
     fun privacySeen(context: Context): Boolean =

@@ -694,9 +694,11 @@ data class LauncherPrefs(
     // BOTH; close LEFT (default), UP (from the bottom edge only) or BOTH.
     val feedOpenWay: String = "RIGHT",
     val feedCloseWay: String = "LEFT",
-    // (searchNovaSettings, longPressSettingsChip, liveWeatherEffects,
-    // agentPanelEnabled and restrictedHidden live in FeatureStore: this
-    // class is at the JVM constructor-argument limit.)
+    // Restricted area hidden from Supernova Settings (code in search opens it).
+    val restrictedHidden: Boolean = false
+    // (searchNovaSettings, longPressSettingsChip, liveWeatherEffects and
+    // agentPanelEnabled live in FeatureStore: this class is at the JVM
+    // constructor-argument limit.)
 )
 
 object BadgeLimits {

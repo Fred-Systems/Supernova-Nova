@@ -377,6 +377,9 @@ class AiActivity : AppCompatActivity() {
         inputRow.addView(NovaUi.chip(this, "Attach") {
             safeAction("Attach") { pickAttachment() }
         })
+        inputRow.addView(NovaUi.chip(this, "Voice") {
+            safeAction("Voice") { startVoiceTyping() }
+        })
         inputRow.addView(NovaUi.chip(this, "Send", R.drawable.ic_nova_send) {
             safeAction("Send") { sendText(input.text.toString()) }
         })
@@ -662,6 +665,51 @@ class AiActivity : AppCompatActivity() {
         pickDocument.launch(arrayOf("*/*"))
     }
 
+    // Voice-to-text for the message field: speech in, text in the box.
+    private val voicePermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchSpeech() else toast("Microphone permission denied — voice typing needs it.")
+    }
+
+    private val voiceInput = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+        val spoken = result.data
+            ?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull().orEmpty()
+        if (spoken.isNotBlank()) {
+            val existing = input.text?.toString().orEmpty()
+            val merged = if (existing.isBlank()) spoken
+            else existing.trimEnd() + " " + spoken
+            input.setText(merged)
+            input.setSelection(merged.length)
+        }
+    }
+
+    private fun startVoiceTyping() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            launchSpeech()
+        } else {
+            voicePermission.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun launchSpeech() {
+        val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(
+                android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak your message")
+        }
+        runCatching { voiceInput.launch(intent) }
+            .onFailure { toast("Voice typing is not available on this phone.") }
+    }
+
     // Reads the picked file: images are shrunk to a sane size and encoded,
     // text-like files ride along as text, anything else is named only.
     private fun readAttachment(uri: android.net.Uri): AiAttachment? {
@@ -681,6 +729,29 @@ class AiActivity : AppCompatActivity() {
         val isText = mime.startsWith("text/") || ext in setOf(
             "txt", "md", "json", "xml", "csv", "log", "kt", "java", "html", "ini", "yml", "yaml", "srt", "vtt"
         )
+        // Documents the model can actually read: PDFs become page pictures,
+        // DOCX/ODT become their text.
+        val isPdf = mime == "application/pdf" || ext == "pdf"
+        if (isPdf) {
+            val pages = runCatching { pdfPageImages(uri, bytes) }.getOrDefault(emptyList())
+            if (pages.isNotEmpty()) {
+                return AiAttachment(
+                    name, "image/jpeg",
+                    imageBase64 = pages.first(),
+                    textContent = "[Attached PDF: $name — ${pages.size} page(s) shown as pictures.]",
+                    sizeBytes = size,
+                    extraImages = pages.drop(1).map { "image/jpeg" to it }
+                )
+            }
+        }
+        val docText = when (ext) {
+            "docx" -> decompressXmlText(bytes, "word/document.xml")
+            "odt" -> decompressXmlText(bytes, "content.xml")
+            else -> null
+        }
+        if (!docText.isNullOrBlank()) {
+            return AiAttachment(name, "text/plain", textContent = docText.take(20_000), sizeBytes = size)
+        }
         return when {
             mime.startsWith("image/") -> {
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
@@ -698,6 +769,64 @@ class AiActivity : AppCompatActivity() {
             else -> AiAttachment(name, mime.ifBlank { "application/octet-stream" }, sizeBytes = size)
         }
     }
+
+    // A PDF's first pages as JPEG pictures (the model sees documents).
+    private fun pdfPageImages(uri: android.net.Uri, bytes: ByteArray): List<String> {
+        val fd = contentResolver.openFileDescriptor(uri, "r") ?: return emptyList()
+        val renderer = android.graphics.pdf.PdfRenderer(fd)
+        val pages = mutableListOf<String>()
+        try {
+            val count = minOf(renderer.pageCount, 3)
+            for (i in 0 until count) {
+                val page = renderer.openPage(i)
+                try {
+                    val scale = 1000f / page.width.coerceAtLeast(1)
+                    val bmp = Bitmap.createBitmap(
+                        (page.width * scale).toInt().coerceAtLeast(1),
+                        (page.height * scale).toInt().coerceAtLeast(1),
+                        Bitmap.Config.ARGB_8888
+                    )
+                    bmp.eraseColor(android.graphics.Color.WHITE)
+                    page.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    val out = java.io.ByteArrayOutputStream()
+                    bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                    bmp.recycle()
+                    pages += android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                } finally {
+                    page.close()
+                }
+            }
+        } finally {
+            renderer.close()
+            fd.close()
+        }
+        return pages
+    }
+
+    // DOCX/ODT text: unzip the XML part and strip its tags.
+    private fun decompressXmlText(bytes: ByteArray, entry: String): String? = runCatching {
+        val zip = java.util.zip.ZipInputStream(bytes.inputStream())
+        var found: String? = null
+        var item = zip.nextEntry
+        while (item != null && found == null) {
+            if (item.name == entry) {
+                val xml = zip.readBytes().decodeToString()
+                found = xml
+                    .replace(Regex("</w:p>|</text:p>|</text:h>"), "\n")
+                    .replace(Regex("<[^>]+>"), " ")
+                    .replace("&amp;", "&")
+                    .replace("&lt;", "<")
+                    .replace("&gt;", ">")
+                    .replace("&quot;", "\"")
+                    .replace("&apos;", "'")
+                    .replace(Regex("[ \\t]+"), " ")
+                    .trim()
+            }
+            item = zip.nextEntry
+        }
+        zip.close()
+        found?.takeIf { it.isNotBlank() }
+    }.getOrNull()
 
     private fun scaleToFit(source: Bitmap, maxEdge: Int): Bitmap {
         val longest = maxOf(source.width, source.height)
@@ -795,16 +924,20 @@ class AiActivity : AppCompatActivity() {
     // Text with the AI's embedded pictures in place: markdown images and
     // bare image links become pictures; the words around them stay text.
     private val embeddedImage = Regex(
-        "!\\[[^\\]]*]\\((https?://[^)\\s]+)\\)|(https?://\\S+)\\b"
+        "!\\[[^\\]]*]\\((https?://[^)\\s]+)\\)" +
+            "|<img[^>]+src=[\"'](https?://[^\"']+)[\"']" +
+            "|\\[[^\\]]*]\\((https?://[^)\\s]+\\.(?:png|jpe?g|gif|webp))\\)" +
+            "|(https?://\\S+)"
     )
 
     private fun addTextWithImages(bubble: LinearLayout, body: String) {
         var last = 0
         embeddedImage.findAll(body).forEach { match ->
-            val url = (match.groupValues.getOrNull(1).orEmpty()
-                .ifBlank { match.groupValues.getOrNull(2).orEmpty() })
+            val url = (1..4).firstNotNullOfOrNull { match.groupValues.getOrNull(it)?.takeIf { g -> g.isNotBlank() } }
+                .orEmpty()
                 .trimEnd('.', ',', ')')
-            val isMarkdown = match.value.startsWith("!")
+            val isMarkdown = match.value.startsWith("!") || match.value.startsWith("<img") ||
+                match.groupValues.getOrNull(3).isNullOrBlank().not()
             if (!isMarkdown && !isImageUrl(url)) return@forEach
             if (match.range.first > last) {
                 val before = body.substring(last, match.range.first).trim()
@@ -832,27 +965,42 @@ class AiActivity : AppCompatActivity() {
         }
     }
 
-    // A picture the AI put in: cached on the phone, fetched once.
+    // A picture the AI put in: cached on the phone, fetched once with a
+    // browser-like request (many hosts refuse the bare default agent),
+    // and decoded downsampled so a huge source cannot OOM the chat.
     private fun loadChatImage(url: String, target: android.widget.ImageView) {
         val dir = java.io.File(filesDir, "chat_images").apply { mkdirs() }
         val file = java.io.File(dir, url.hashCode().toString() + ".img")
+        fun decodeSampled(bytes: ByteArray): Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0) return null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= 1080) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        }
         if (file.exists()) {
-            runCatching { BitmapFactory.decodeFile(file.absolutePath) }
+            runCatching { decodeSampled(file.readBytes()) }
                 .getOrNull()?.let { target.setImageBitmap(it); return }
         }
         lifecycleScope.launch(Dispatchers.IO) {
             val bytes = runCatching {
                 val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                conn.connectTimeout = 15_000; conn.readTimeout = 20_000
+                conn.connectTimeout = 15_000; conn.readTimeout = 25_000
+                conn.instanceFollowRedirects = true
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) SupernovaNova")
+                conn.setRequestProperty("Accept", "image/png,image/jpeg,image/webp,image/gif,*/*")
                 try {
+                    if (conn.responseCode !in 200..299) return@runCatching null
                     conn.inputStream.use { it.readBytes() }
                 } finally {
                     conn.disconnect()
                 }
             }.getOrNull() ?: return@launch
-            if (bytes.size > 8_000_000) return@launch
+            if (bytes.size > 15_000_000) return@launch
+            val bitmap = decodeSampled(bytes) ?: return@launch
             runCatching { file.writeBytes(bytes) }
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@launch
             withContext(Dispatchers.Main) { target.setImageBitmap(bitmap) }
         }
     }
@@ -1682,7 +1830,7 @@ class AiActivity : AppCompatActivity() {
                 val interests = FeatureStore.memory(this@AiActivity).joinToString("; ")
                 val prompt = buildString {
                     append("Write one feed post of about ").append(words.coerceIn(40, 1200))
-                    append(" words. Topic: ").append(topicText.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }).append("\n")
+                    append(" words, focused on current news from around the world today, chosen and framed for this user. Topic: ").append(topicText.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and what is happening in the world right now" }).append("\n")
                     append("Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE_URL: <a direct URL of an image from the internet that fits the post, or blank if you do not know one>\nIMAGE: <one line describing an image that fits the post>")
                 }
                 val raw = AiEngine.askOnce(this@AiActivity, prompt).getOrElse {

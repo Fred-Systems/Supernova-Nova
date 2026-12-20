@@ -48,7 +48,9 @@ data class AiMessage(
     val text: String,
     // An attached image (base64), only ever on the latest user message.
     val imageMime: String = "",
-    val imageBase64: String = ""
+    val imageBase64: String = "",
+    // Further attached images (PDF pages after the first), mime to base64.
+    val extraImages: List<Pair<String, String>> = emptyList()
 )
 
 // Something the user attached to a chat message: an image the model can see,
@@ -58,7 +60,9 @@ data class AiAttachment(
     val mime: String,
     val imageBase64: String = "",
     val textContent: String = "",
-    val sizeBytes: Long = 0L
+    val sizeBytes: Long = 0L,
+    // Further page images (PDF pages after the first), mime to base64.
+    val extraImages: List<Pair<String, String>> = emptyList()
 )
 
 object AiClient {
@@ -170,10 +174,15 @@ object AiClient {
             .put("model", model)
             .put("messages", JSONArray(all.map { msg ->
                 val content: Any = if (msg.imageBase64.isNotBlank()) {
-                    JSONArray()
+                    val arr = JSONArray()
                         .put(JSONObject().put("type", "text").put("text", msg.text))
                         .put(JSONObject().put("type", "image_url").put("image_url",
                             JSONObject().put("url", "data:${msg.imageMime};base64,${msg.imageBase64}")))
+                    msg.extraImages.forEach { (mime, data) ->
+                        arr.put(JSONObject().put("type", "image_url").put("image_url",
+                            JSONObject().put("url", "data:$mime;base64,$data")))
+                    }
+                    arr
                 } else msg.text
                 JSONObject().put("role", msg.role).put("content", content)
             }))
@@ -193,13 +202,21 @@ object AiClient {
             .put("max_tokens", 4096)
             .put("messages", JSONArray(messages.map { msg ->
                 val content: Any = if (msg.imageBase64.isNotBlank()) {
-                    JSONArray()
+                    val arr = JSONArray()
                         .put(JSONObject().put("type", "image").put("source",
                             JSONObject()
                                 .put("type", "base64")
                                 .put("media_type", msg.imageMime)
                                 .put("data", msg.imageBase64)))
-                        .put(JSONObject().put("type", "text").put("text", msg.text))
+                    msg.extraImages.forEach { (mime, data) ->
+                        arr.put(JSONObject().put("type", "image").put("source",
+                            JSONObject()
+                                .put("type", "base64")
+                                .put("media_type", mime)
+                                .put("data", data)))
+                    }
+                    arr.put(JSONObject().put("type", "text").put("text", msg.text))
+                    arr
                 } else msg.text
                 JSONObject()
                     .put("role", if (msg.role == "assistant") "assistant" else "user")
@@ -222,6 +239,12 @@ object AiClient {
                     JSONObject()
                         .put("mime_type", msg.imageMime)
                         .put("data", msg.imageBase64)))
+                msg.extraImages.forEach { (mime, data) ->
+                    parts.put(JSONObject().put("inline_data",
+                        JSONObject()
+                            .put("mime_type", mime)
+                            .put("data", data)))
+                }
             }
             JSONObject()
                 .put("role", if (msg.role == "assistant") "model" else "user")
@@ -316,8 +339,18 @@ object AiClient {
         var lastError: Throwable? = null
         attempts.forEachIndexed { index, (label, url) ->
             if (index > 0) {
-                onStatus("The free image service is busy — trying $label...")
-                kotlinx.coroutines.delay(3000)
+                // The free Classic API allows one image every 45 seconds
+                // per IP: a 402 means wait out the slot, not hammer it.
+                val limited = httpCodeOf(lastError) == "402"
+                onStatus(
+                    if (limited) {
+                        "The free service allows one image every 45 seconds — " +
+                            "waiting, then trying $label..."
+                    } else {
+                        "The free image service is busy — trying $label..."
+                    }
+                )
+                kotlinx.coroutines.delay(if (limited) 45_000L else 3_000L)
             }
             val result = fetchBytes(url)
             if (result.isSuccess) return result
@@ -326,7 +359,7 @@ object AiClient {
         return Result.failure(
             IllegalStateException(
                 "The free image service stayed busy (HTTP ${httpCodeOf(lastError)}). " +
-                    "Wait a minute and generate again — it usually clears."
+                    "It allows one image every 45 seconds — wait a bit and generate again."
             )
         )
     }

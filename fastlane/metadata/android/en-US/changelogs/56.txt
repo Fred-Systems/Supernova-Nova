@@ -1,0 +1,26 @@
+Supernova Nova v0.4.20
+
+Built-in wallpapers, redesigned
+- A modern picker: Weather and Photos lead the filters (the new sections come first), with the weather-and-time auto mode and a Switch daily option up top — daily picks rotate through the section you choose, on the launcher.
+- The AI wallpaper screen no longer reads the weather just by opening: it only fetches when you apply something. Live weather effects now actually animate (the first-frame particle build was missing), and the wallpaper menu gains a Live weather wallpaper option beside Weather and time based.
+- The free image service pace is explained in the AI wallpaper screen, verified from Pollinations' own docs: the free Classic API allows one image every 45 seconds per IP. When it answers 402, Nova now waits out the 45 seconds instead of hammering retries. Kid gloves aside, generate about one a minute on the free service; with your own key/provider there is no such wait.
+- Many more AI wallpaper suggestions (16, in scrolling rows).
+
+Search bar
+- "Move the search bar" now offers where to put it — below the dock, above the dock, bottom bar always, top under the status bar, or hidden — instead of a drag that opened the drawer. A custom dragged spot is still there as the last option.
+
+Safe Mode, restricted apps, phone settings
+- The Settings lock in Safe Mode is device-wide: opening the system Settings app from anywhere (home screen, status bar) asks for the Safe code first. A specific setting panel opened directly (a tile or shortcut to one setting) still opens straight away, as intended for special phone settings.
+- Hiding the restricted area from Settings now hides its toggle too: turn the hide off from inside the restricted area (Options, reached by typing the restricted code in search), and only then does everything reappear in Settings. The restricted area's Options also gain "Hide the Lock app option in every app's menu" (also in Nova settings), which removes the per-app Lock row everywhere.
+- In special phone settings, tapping an app now opens its App info page in system Settings (opening the app itself stays in the long-press menu).
+
+AI chat, agent and media
+- Embedded web pictures in chat replies now work fully: the AI is instructed to embed direct image URLs, and replies load them with a browser-like fetch, downsampled and cached (markdown images, HTML img tags and bare image links all show).
+- Voice-to-text button beside Attach in the AI chat: speak, and the words land in the message box.
+- Attachments you can give in chat now include documents the model can read: PDFs arrive as page pictures, DOCX and ODT as their text.
+- Media area: every picture, video, download and AI wallpaper now has a Delete option (the system asks once for gallery items Nova does not own outright).
+
+Widgets, carousel and feed
+- Every Nova widget gains a Text size option in its edit menu — Small/Normal/Large/Extra large letters without changing the widget's size.
+- The carousel flips every 2.5 seconds on a timer (no more minutes-long waits), shows only the apps you picked (picks now save as you tick them), and looks like a music carousel: previous app peeking left, current app big in the middle, next peeking right.
+- Feed posts: long posts get a Read more / Read less button instead of cutting off mid-sentence, and new posts focus on current news from around the world, framed for your interests.

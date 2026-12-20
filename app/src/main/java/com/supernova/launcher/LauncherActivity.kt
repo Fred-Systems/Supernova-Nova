@@ -1471,8 +1471,8 @@ class LauncherActivity :
                     val prefs = viewModel.state.value.prefs
                     val interests = com.supernova.launcher.features.FeatureStore.memory(this@LauncherActivity)
                         .joinToString("; ")
-                    val prompt = "Write one feed post of about ${prefs.aiFeedLengthWords.coerceIn(40, 1200)} words. " +
-                        "Topic: ${prefs.aiFeedTopic.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and today's news" }}. " +
+                    val prompt = "Write one feed post of about ${prefs.aiFeedLengthWords.coerceIn(40, 1200)} words, focused on current news from around the world today, chosen and framed for this user. " +
+                        "Topic: ${prefs.aiFeedTopic.ifBlank { "the user's interests (${interests.ifBlank { "technology and the world today" }}) and what is happening in the world right now" }}. " +
                         "Reply in exactly this format:\nTITLE: <one line title>\nBODY: <the post>\nIMAGE_URL: <a direct URL of an image from the internet that fits the post, or blank if you do not know one>\nIMAGE: <one line describing an image that fits the post>"
                     val raw = com.supernova.launcher.features.AiEngine.askOnce(this@LauncherActivity, prompt)
                         .getOrNull() ?: return@launch
@@ -3914,6 +3914,36 @@ class LauncherActivity :
         return x to y
     }
 
+    // "Move the search bar": the named places first (the placements the
+    // search bar settings offer), then a custom spot by dragging. A named
+    // place clears any dragged spot.
+    private fun showSearchBarPlacementMenu() {
+        val placements = listOf(
+            com.supernova.launcher.ui.SearchBarPlacement.DOCK_BELOW,
+            com.supernova.launcher.ui.SearchBarPlacement.DOCK_ABOVE,
+            com.supernova.launcher.ui.SearchBarPlacement.PERSISTENT,
+            com.supernova.launcher.ui.SearchBarPlacement.TOP,
+            com.supernova.launcher.ui.SearchBarPlacement.NONE
+        )
+        val labels = placements.map { getString(com.supernova.launcher.ui.settings.EnumLabels.of(it)) } +
+            "Custom spot (drag it)"
+        com.supernova.launcher.features.NovaUi.menu(this, "Move the search bar", labels) { which ->
+            if (which == placements.lastIndex + 1) {
+                startSearchBarMove()
+            } else {
+                val full = com.supernova.launcher.ui.SearchBarConfig.decode(
+                    viewModel.state.value.prefs.searchBarConfig
+                )
+                viewModel.set(
+                    com.supernova.launcher.data.Pref.searchBarConfig,
+                    full.copy(desktop = full.desktop.copy(placement = placements[which].name)).encode()
+                )
+                viewModel.set(com.supernova.launcher.data.Pref.searchBarPos, "")
+                Toast.makeText(this, "Search bar placed: ${labels[which]}.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     // Drag the search bar itself anywhere: a ⠿ handle appears at its end
     // while dragging, and lifting the finger places it. (The previous
     // full-screen catcher crashed the app on this machine's CoordinatorLayout
@@ -4003,7 +4033,7 @@ class LauncherActivity :
                 widgets.restoreBuiltInSearchBar()
             }
         }
-        menu.addRow("Move the search bar", R.drawable.ic_menu_resize) { startSearchBarMove() }
+        menu.addRow("Move the search bar", R.drawable.ic_menu_resize) { showSearchBarPlacementMenu() }
         if (viewModel.state.value.prefs.searchBarPos.isNotEmpty()) {
             menu.addRow("Reset the search bar's place", R.drawable.ic_menu_remove) {
                 viewModel.set(Pref.searchBarPos, "")
@@ -4042,7 +4072,7 @@ class LauncherActivity :
                 if (!text.isNullOrBlank()) drawer.pasteIntoSearch(text)
             }
         }
-        menu.addRow("Move the search bar", R.drawable.ic_menu_resize) { startSearchBarMove() }
+        menu.addRow("Move the search bar", R.drawable.ic_menu_resize) { showSearchBarPlacementMenu() }
         if (viewModel.state.value.prefs.searchBarPos.isNotEmpty()) {
             menu.addRow("Reset the search bar's place", R.drawable.ic_menu_remove) {
                 viewModel.set(Pref.searchBarPos, "")
@@ -4556,6 +4586,51 @@ class LauncherActivity :
                     }
                     menu.addRow(getString(R.string.padding), R.drawable.ic_menu_padding) {
                         widgets.showPaddingDialog(item, anchor)
+                    }
+                    // Text size (Nova widgets): letters only, widget keeps
+                    // its size.
+                    if (item.widgetProvider?.startsWith(packageName) == true && item.appWidgetId != null) {
+                        val widgetId = item.appWidgetId!!
+                        val scaleNow = com.supernova.launcher.features.FeatureStore
+                            .widgetTextScale(this, widgetId)
+                        val scaleLabel = when (scaleNow) {
+                            0.85f -> "85%"
+                            1.2f -> "120%"
+                            1.4f -> "140%"
+                            else -> "100%"
+                        }
+                        menu.addRow("Text size ($scaleLabel)", R.drawable.ic_menu_edit) {
+                            val sizes = listOf(0.85f to "Small (85%)", 1f to "Normal (100%)",
+                                1.2f to "Large (120%)", 1.4f to "Extra large (140%)")
+                            com.supernova.launcher.features.NovaUi.menu(
+                                this, "Widget text size", sizes.map { it.second }
+                            ) { which ->
+                                com.supernova.launcher.features.FeatureStore
+                                    .setWidgetTextScale(this, widgetId, sizes[which].first)
+                                item.widgetProvider?.let(ComponentName::unflattenFromString)?.let { provider ->
+                                    sendBroadcast(
+                                        Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                                            .setComponent(provider)
+                                            .putExtra(
+                                                android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS,
+                                                intArrayOf(widgetId)
+                                            )
+                                    )
+                                }
+                                // Collection rows reload with new sizes.
+                                runCatching {
+                                    android.appwidget.AppWidgetManager.getInstance(this)
+                                        .notifyAppWidgetViewDataChanged(widgetId, R.id.widget_zmanim_list)
+                                    android.appwidget.AppWidgetManager.getInstance(this)
+                                        .notifyAppWidgetViewDataChanged(widgetId, R.id.widget_world_clock_list)
+                                    android.appwidget.AppWidgetManager.getInstance(this)
+                                        .notifyAppWidgetViewDataChanged(widgetId, R.id.quick_tiles_list)
+                                    android.appwidget.AppWidgetManager.getInstance(this)
+                                        .notifyAppWidgetViewDataChanged(widgetId, R.id.widget_notifications_list)
+                                }
+                                Toast.makeText(this, "Text size: ${sizes[which].second}.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                     // The quickmenu pair, for a widget that overlaps other
                     // items: which of them draws on top and takes the touch.
@@ -6161,6 +6236,7 @@ class LauncherActivity :
     // Nova popup rows for an app: admin Lock (asks for the admin code the
     // first time) and App limits (the limits screen for this app).
     private fun addNovaAppLockRows(menu: SupernovaPopupMenu, app: LaunchableApp) {
+        if (com.supernova.launcher.features.FeatureStore.hideLockOption(this)) return
         if (!com.supernova.launcher.features.FeatureStore.isAppLocked(
                 this, viewModel.hiddenKey(app)
             )
@@ -6252,6 +6328,7 @@ class LauncherActivity :
             getString(R.string.wallpaper_from_files),
             getString(R.string.wallpaper_ai_generated),
             "Weather and time based — now: $weatherNow",
+            "Live weather wallpaper",
             getString(R.string.wallpaper_built_in)
         )
         MaterialAlertDialogBuilder(this)
@@ -6267,9 +6344,10 @@ class LauncherActivity :
                     2 -> startActivity(
                         Intent(this, com.supernova.launcher.features.AiImageActivity::class.java)
                     )
-                    4 -> startActivity(
+                    5 -> startActivity(
                         Intent(this, com.supernova.launcher.features.BuiltInWallpapersActivity::class.java)
                     )
+                    4 -> applyAnimatedWeatherWallpaper()
                     3 -> lifecycleScope.launch {
                         // Weather and time based: auto mode on, the right
                         // image applied now (and silently on every unlock).
@@ -6315,6 +6393,7 @@ class LauncherActivity :
         } catch (e: Exception) {
             false
         }
+        com.supernova.launcher.features.FeatureStore.setLiveWeatherEffects(this, true)
         Toast.makeText(
             this,
             if (ok) "Live weather wallpaper on." else "Could not start the live weather wallpaper.",

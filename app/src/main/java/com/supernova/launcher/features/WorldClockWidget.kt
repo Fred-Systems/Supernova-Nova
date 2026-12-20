@@ -75,9 +75,13 @@ class WorldClockWidgetProvider : AppWidgetProvider() {
 
 // The world clock's scrolling rows.
 class WorldClockWidgetService : android.widget.RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
 
-    private class Factory(private val context: Context) : RemoteViewsFactory {
+    private class Factory(
+        private val context: Context,
+        private val widgetId: Int = 0
+    ) : RemoteViewsFactory {
         private var cities: List<WorldCity> = emptyList()
 
         override fun onCreate() = Unit
@@ -104,6 +108,14 @@ class WorldClockWidgetService : android.widget.RemoteViewsService() {
             views.setTextViewText(
                 R.id.world_clock_day,
                 WeatherUnits.dayWord(city.zoneId)
+            )
+            applyTextScale(
+                views, context, widgetId,
+                mapOf(
+                    R.id.world_clock_city to 14f,
+                    R.id.world_clock_time to 16f,
+                    R.id.world_clock_day to 10f
+                )
             )
             return views
         }

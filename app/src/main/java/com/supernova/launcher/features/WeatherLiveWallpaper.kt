@@ -45,6 +45,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
         private var effectsOn = true
         private var blend = 1f
         private var lastFrameAt = 0L
+        private var particlesBuilt = false
 
         // Particles (fractional positions; speeds in px/s at 1080 wide,
         // scaled by surface width).
@@ -156,10 +157,15 @@ class WeatherLiveWallpaperService : WallpaperService() {
                         blend = 0f
                         handler.postDelayed({ old?.recycle() }, 900)
                     }
-                    if (newCondition != condition || newBucket != bucket) {
+                    if (!particlesBuilt || newCondition != condition || newBucket != bucket) {
                         condition = newCondition
                         bucket = newBucket
-                        buildParticles(w, h)
+                        val fw = surfaceHolder.surfaceFrame.width().takeIf { it > 0 }
+                            ?: resources.displayMetrics.widthPixels
+                        val fh = surfaceHolder.surfaceFrame.height().takeIf { it > 0 }
+                            ?: resources.displayMetrics.heightPixels
+                        buildParticles(fw, fh)
+                        particlesBuilt = true
                     }
                     if (visible && !running) {
                         running = true

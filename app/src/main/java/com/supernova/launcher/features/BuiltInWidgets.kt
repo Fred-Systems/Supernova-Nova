@@ -49,6 +49,21 @@ private fun rootTapIntent(context: Context, provider: Class<*>): PendingIntent {
     return refreshIntent(context, provider)
 }
 
+// Scales a Nova widget's text (never its size) by the factor picked in
+// its edit menu. sizes maps view id -> the layout's text size in sp.
+internal fun applyTextScale(
+    views: RemoteViews,
+    context: Context,
+    widgetId: Int,
+    sizes: Map<Int, Float>
+) {
+    val scale = FeatureStore.widgetTextScale(context, widgetId)
+    if (scale == 1f) return
+    sizes.forEach { (res, baseSp) ->
+        views.setTextViewTextSize(res, android.util.TypedValue.COMPLEX_UNIT_SP, baseSp * scale)
+    }
+}
+
 internal fun applyBlend(views: RemoteViews, rootRes: Int, context: Context, widgetId: Int) {
     // 0 keeps the card; 100 leaves no background at all; between them the
     // card fades out in steps (the blend bar in Add widget).
@@ -130,6 +145,17 @@ class StatusBarWidgetProvider : AppWidgetProvider() {
             }.getOrNull().orEmpty()
             views.setTextViewText(R.id.widget_statusbar_carrier, carrier)
             applyBlend(views, R.id.widget_statusbar_root, context, id)
+            applyTextScale(
+                views, context, id,
+                mapOf(
+                    R.id.widget_statusbar_clock to 24f,
+                    R.id.widget_statusbar_date to 13f,
+                    R.id.widget_statusbar_alarm to 11f,
+                    R.id.widget_statusbar_carrier to 11f,
+                    R.id.widget_statusbar_battery to 16f,
+                    R.id.widget_statusbar_state to 11f
+                )
+            )
             views.setOnClickPendingIntent(R.id.widget_statusbar_root, refreshIntent(context, StatusBarWidgetProvider::class.java))
             manager.updateAppWidget(id, views)
         }
@@ -205,6 +231,14 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             )
             applyBlend(views, R.id.widget_zmanim_root, context, id)
+            applyTextScale(
+                views, context, id,
+                mapOf(
+                    R.id.widget_zmanim_title to 14f,
+                    R.id.widget_zmanim_date to 15f,
+                    R.id.widget_zmanim_empty to 12f
+                )
+            )
             views.setOnClickPendingIntent(
                 R.id.widget_zmanim_title,
                 rootTapIntent(context, ZmanimWidgetProvider::class.java)
@@ -219,9 +253,13 @@ class ZmanimWidgetProvider : AppWidgetProvider() {
 // The Zmanim widget's scrolling list: every zman of the chosen day, the next
 // one lit, each row opening its alarm screen.
 class ZmanimWidgetService : android.widget.RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
 
-    private class Factory(private val context: Context) : RemoteViewsFactory {
+    private class Factory(
+        private val context: Context,
+        private val widgetId: Int = 0
+    ) : RemoteViewsFactory {
         private data class Row(val key: String, val name: String, val time: String, val isNext: Boolean)
 
         private var rows: List<Row> = emptyList()
@@ -256,6 +294,10 @@ class ZmanimWidgetService : android.widget.RemoteViewsService() {
             val views = RemoteViews(context.packageName, R.layout.widget_zmanim_row)
             views.setTextViewText(R.id.zman_row_name, row.name)
             views.setTextViewText(R.id.zman_row_time, row.time)
+            applyTextScale(
+                views, context, widgetId,
+                mapOf(R.id.zman_row_name to 13f, R.id.zman_row_time to 13f)
+            )
             val lit = Color.parseColor("#FFD166")
             views.setTextColor(R.id.zman_row_name, if (row.isNext) lit else Color.parseColor("#E6FFFFFF"))
             views.setTextColor(R.id.zman_row_time, if (row.isNext) lit else Color.WHITE)
@@ -343,6 +385,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                         }
                     }
                     applyBlend(views, R.id.widget_weather_root, context, id)
+                    applyTextScale(
+                        views, context, id,
+                        mapOf(
+                            R.id.widget_weather_temp to 36f,
+                            R.id.widget_weather_body to 14f,
+                            R.id.widget_weather_hours to 12f,
+                            R.id.widget_weather_sun to 12f,
+                            R.id.widget_weather_extra to 12f
+                        )
+                    )
                     views.setOnClickPendingIntent(
                         R.id.widget_weather_root,
                         rootTapIntent(context, WeatherWidgetProvider::class.java)

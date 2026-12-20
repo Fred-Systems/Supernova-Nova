@@ -143,6 +143,8 @@ class CarouselConfigActivity : AppCompatActivity() {
                 } else {
                     chosen.removeAll(same)
                 }
+                // Saved at once, so leaving without Save keeps the picks.
+                FeatureStore.setCarouselApps(this@CarouselConfigActivity, chosen)
             }
         }
         line.addView(box, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {

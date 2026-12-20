@@ -90,6 +90,16 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                         nextEvent ?: "Next event: allow Calendar to show it"
                     )
                     applyBlend(views, R.id.widget_novahome_root, context, id)
+                    applyTextScale(
+                        views, context, id,
+                        mapOf(
+                            R.id.widget_novahome_date to 11f,
+                            R.id.widget_novahome_hebrew to 11f,
+                            R.id.widget_novahome_weather to 13f,
+                            R.id.widget_novahome_zman to 13f,
+                            R.id.widget_novahome_event to 12f
+                        )
+                    )
                     val tapIntent = if (GeoWeather.hasLocationPermission(context)) {
                         refreshIntent(context)
                     } else {

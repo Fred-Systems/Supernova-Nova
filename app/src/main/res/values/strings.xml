@@ -1122,6 +1122,8 @@
     <string name="nova_weather_auto_state">Weather and time based — now: %1$s, %2$s</string>
     <string name="nova_restricted_hide">Hide the restricted area from Settings</string>
     <string name="nova_restricted_hide_summary">The restricted area and its settings leave this list. Type the restricted code in search — or in widget search — to open it; its Settings button is inside.</string>
+    <string name="nova_hide_lock_option">Hide the Lock app option in every app</string>
+    <string name="nova_hide_lock_option_summary">App menus no longer offer Lock app; locking is done from the restricted area instead</string>
     <string name="nova_privacy_title">Privacy policy</string>
     <string name="nova_privacy_summary">What stays on your phone, what the AI agent can see, and who is responsible for what</string>
     <string name="feed_show_search">Search bar</string>

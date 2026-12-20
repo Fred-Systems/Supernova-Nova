@@ -43,13 +43,13 @@ class CarouselOpenReceiver : BroadcastReceiver() {
     }
 }
 
-// The app carousel widget: the apps the user chose flip past one by one,
+// The app carousel widget: the apps the user chose flip past one by one —
+// previous peeking left, current big in the middle, next peeking right —
 // each opening on a tap. Configure (or Edit apps) changes them any time.
 //
-// Flipping is a single redrawn page advanced by an alarm every few
-// seconds: the previous AdapterViewFlipper/RemoteViewsService page never
-// rendered anything in this host, leaving the widget blank however many
-// apps were picked.
+// Flipping runs on a handler loop in this (the launcher's) process every
+// 2.5 seconds, with an alarm as a process-death backstop: the previous
+// exact-alarm-only flip could be delayed for minutes by the system.
 class CarouselWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -59,21 +59,26 @@ class CarouselWidgetProvider : AppWidgetProvider() {
         val index = if (apps.isEmpty()) 0 else
             ((FeatureStore.carouselIndex(context) % apps.size) + apps.size) % apps.size
         val current = apps.getOrNull(index)
+        val prev = if (apps.size > 1) apps[(index - 1 + apps.size) % apps.size] else null
+        val next = if (apps.size > 1) apps[(index + 1) % apps.size] else null
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_carousel)
             views.setViewVisibility(R.id.carousel_empty, if (current == null) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.carousel_icon, if (current == null) View.GONE else View.VISIBLE)
-            views.setViewVisibility(R.id.carousel_label, if (current == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.carousel_prev, if (prev == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.carousel_next, if (next == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.carousel_main, if (current == null) View.GONE else View.VISIBLE)
+            prev?.let { app ->
+                views.setTextViewText(R.id.carousel_prev_label, app.label)
+                iconBitmap(context, app)?.let { views.setImageViewBitmap(R.id.carousel_prev_icon, it) }
+            }
+            next?.let { app ->
+                views.setTextViewText(R.id.carousel_next_label, app.label)
+                iconBitmap(context, app)?.let { views.setImageViewBitmap(R.id.carousel_next_icon, it) }
+            }
             if (current != null) {
                 views.setTextViewText(R.id.carousel_label, current.label)
-                runCatching {
-                    context.packageManager.getActivityIcon(
-                        ComponentName(current.packageName, current.className)
-                    )
-                }.getOrNull()?.let { drawable ->
-                    bitmapOf(context, drawable)?.let {
-                        views.setImageViewBitmap(R.id.carousel_icon, it)
-                    }
+                iconBitmap(context, current)?.let {
+                    views.setImageViewBitmap(R.id.carousel_icon, it)
                 }
                 runCatching {
                     views.setOnClickPendingIntent(
@@ -88,6 +93,17 @@ class CarouselWidgetProvider : AppWidgetProvider() {
                     )
                 }
             }
+            // Text size from the widget's edit menu (letters only).
+            applyTextScale(
+                views, context, id,
+                mapOf(
+                    R.id.carousel_label to 14f,
+                    R.id.carousel_prev_label to 10f,
+                    R.id.carousel_next_label to 10f,
+                    R.id.carousel_empty to 12f,
+                    R.id.carousel_edit to 11f
+                )
+            )
             runCatching {
                 views.setOnClickPendingIntent(
                     R.id.carousel_edit,
@@ -102,31 +118,70 @@ class CarouselWidgetProvider : AppWidgetProvider() {
             }
             manager.updateAppWidget(id, views)
         }
-        if (apps.size > 1) scheduleFlip(context)
+        if (apps.size > 1) {
+            startFlipLoop(context)
+            scheduleFlip(context)
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action != ACTION_FLIP) return
-        val apps = FeatureStore.carouselApps(context)
-        if (apps.size > 1) {
-            FeatureStore.setCarouselIndex(context, FeatureStore.carouselIndex(context) + 1)
-        }
-        val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(
-            ComponentName(context, CarouselWidgetProvider::class.java)
-        )
-        if (ids.isNotEmpty()) onUpdate(context, manager, ids) else scheduleFlip(context)
+        advance(context, fromAlarm = true)
     }
 
     override fun onDisabled(context: Context) {
+        stopFlipLoop()
         cancelFlip(context)
     }
 
     companion object {
         const val ACTION_FLIP = "com.supernova.launcher.features.CAROUSEL_FLIP"
-        private const val FLIP_MS = 3000L
+        private const val FLIP_MS = 2500L
         private const val REQUEST_FLIP = 9604
+
+        private val flipHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        private var flipRunning = false
+
+        private val flipRunnable = object : Runnable {
+            override fun run() {
+                val ctx = appContext ?: return
+                advance(ctx, fromAlarm = false)
+                if (flipRunning) flipHandler.postDelayed(this, FLIP_MS)
+            }
+        }
+
+        @Volatile
+        private var appContext: Context? = null
+
+        fun startFlipLoop(context: Context) {
+            appContext = context.applicationContext
+            if (flipRunning) return
+            flipRunning = true
+            flipHandler.postDelayed(flipRunnable, FLIP_MS)
+        }
+
+        fun stopFlipLoop() {
+            flipRunning = false
+            flipHandler.removeCallbacks(flipRunnable)
+        }
+
+        // Advance one page unless a flip (handler or alarm) just did.
+        fun advance(context: Context, fromAlarm: Boolean) {
+            val now = System.currentTimeMillis()
+            if (now - FeatureStore.carouselLastFlipAt(context) < 2000L) return
+            val apps = FeatureStore.carouselApps(context)
+            if (apps.size <= 1) return
+            FeatureStore.setCarouselLastFlipAt(context, now)
+            FeatureStore.setCarouselIndex(context, FeatureStore.carouselIndex(context) + 1)
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(
+                ComponentName(context, CarouselWidgetProvider::class.java)
+            )
+            if (ids.isNotEmpty()) {
+                CarouselWidgetProvider().onUpdate(context, manager, ids)
+            }
+        }
 
         private fun flipIntent(context: Context): PendingIntent =
             PendingIntent.getBroadcast(
@@ -160,6 +215,13 @@ class CarouselWidgetProvider : AppWidgetProvider() {
                 alarms.cancel(flipIntent(context))
             }
         }
+
+        private fun iconBitmap(context: Context, app: CarouselApp): Bitmap? =
+            runCatching {
+                context.packageManager.getActivityIcon(
+                    ComponentName(app.packageName, app.className)
+                )
+            }.getOrNull()?.let { bitmapOf(context, it) }
 
         private fun bitmapOf(context: Context, drawable: Drawable): Bitmap? {
             val size = (64 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)

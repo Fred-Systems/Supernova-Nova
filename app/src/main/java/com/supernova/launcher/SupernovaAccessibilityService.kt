@@ -72,8 +72,12 @@ class SupernovaAccessibilityService : AccessibilityService() {
         // Safe Mode's Settings lock, for the status-bar route the launcher
         // cannot see: the Settings app's main screen asks for the Safe code;
         // a specific settings panel (any other activity) opens straight away.
-        if (pkg == "com.android.settings" &&
-            event.className?.toString() == "com.android.settings.Settings" &&
+        val cls = event.className?.toString().orEmpty()
+        val isSettingsHome = cls == "com.android.settings.Settings" ||
+            cls.endsWith(".Settings") ||
+            cls.contains("SettingsHomepageActivity") ||
+            cls.endsWith(".homepage.SettingsHomepageActivity")
+        if ((pkg == "com.android.settings" || pkg.endsWith(".settings")) && isSettingsHome &&
             com.supernova.launcher.features.SafeSettingsGateActivity.shouldGate(this)
         ) {
             runCatching {

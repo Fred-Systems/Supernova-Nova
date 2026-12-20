@@ -2239,8 +2239,8 @@ object SettingsCatalogue {
                     subtitle = { context.getString(R.string.nova_locked_apps_summary) },
                     onClick = actions.openLockedApps,
                     look = SettingItem.RowLook(R.drawable.ic_padlock)
-                ).hiddenWhen {
-                    if (com.supernova.launcher.features.FeatureStore.restrictedHidden(context)) {
+                ).hiddenWhen { prefs ->
+                    if (prefs.restrictedHidden) {
                         SettingItem.HiddenBy(
                             R.string.nova_restricted_hide, SettingItem.HiddenBy.Needs.ON
                         )
@@ -2248,20 +2248,40 @@ object SettingsCatalogue {
                 },
                 SettingItem.Toggle(
                     R.string.nova_restricted_hide,
-                    get = { com.supernova.launcher.features.FeatureStore.restrictedHidden(context) },
-                    set = { com.supernova.launcher.features.FeatureStore.setRestrictedHidden(context, it) },
+                    get = { it.restrictedHidden },
+                    set = { viewModel.set(Pref.restrictedHidden, it) },
                     subtitle = R.string.nova_restricted_hide_summary,
+                    // Gone while on — it only comes back inside the
+                    // restricted area (its Options), never in Settings.
+                    visibleIf = { prefs ->
+                        !prefs.restrictedHidden &&
+                            com.supernova.launcher.features.FeatureStore.adminHasCode(context)
+                    }
+                ),
+                SettingItem.Toggle(
+                    R.string.nova_hide_lock_option,
+                    get = { com.supernova.launcher.features.FeatureStore.hideLockOption(context) },
+                    set = { on ->
+                        com.supernova.launcher.features.FeatureStore.setHideLockOption(context, on)
+                    },
+                    subtitle = R.string.nova_hide_lock_option_summary,
                     visibleIf = {
                         com.supernova.launcher.features.FeatureStore.adminHasCode(context)
                     }
-                ),
+                ).hiddenWhen { prefs ->
+                    if (prefs.restrictedHidden) {
+                        SettingItem.HiddenBy(
+                            R.string.nova_restricted_hide, SettingItem.HiddenBy.Needs.ON
+                        )
+                    } else null
+                },
                 SettingItem.Row(
                     R.string.nova_admin_code_title,
                     subtitle = { context.getString(R.string.nova_admin_code_summary) },
                     onClick = actions.changeAdminCode,
                     look = SettingItem.RowLook(R.drawable.ic_padlock)
-                ).hiddenWhen {
-                    if (com.supernova.launcher.features.FeatureStore.restrictedHidden(context)) {
+                ).hiddenWhen { prefs ->
+                    if (prefs.restrictedHidden) {
                         SettingItem.HiddenBy(
                             R.string.nova_restricted_hide, SettingItem.HiddenBy.Needs.ON
                         )
@@ -2485,7 +2505,7 @@ object SettingsCatalogue {
                 ),
                 SettingItem.Row(
                     R.string.nova_credit,
-                    subtitle = { "Supernova Nova v0.4.19" },
+                    subtitle = { "Supernova Nova v0.4.20" },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
                 )

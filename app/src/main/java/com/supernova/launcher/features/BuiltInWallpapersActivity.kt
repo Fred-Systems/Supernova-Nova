@@ -4,57 +4,177 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.CheckBox
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.supernova.launcher.SupernovaApp
+import com.supernova.launcher.data.Pref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Built-in wallpapers, drawn on the device: pick a theme, tap a picture,
-// choose where it goes (home, lock, drawer), and it is set. A theme can
-// also be the daily random wallpaper's source.
+// Built-in wallpapers, modern picker: the weather-and-time auto mode and
+// the daily switch up top, then filter chips (Weather and Photos first —
+// the newest additions), then a thumbnail grid. Tap a picture, choose
+// where it goes (home, lock, drawer), and it is set.
 class BuiltInWallpapersActivity : AppCompatActivity() {
 
-    private var theme: String = "All"
+    private var theme: String = "Weather"
     private lateinit var grid: GridLayout
     private lateinit var themeRow: LinearLayout
     private lateinit var statusView: android.widget.TextView
+    private lateinit var dailyBox: CheckBox
+    private lateinit var dailyThemeView: android.widget.TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = NovaUi.root(this)
-        root.addView(NovaUi.title(this, "Built-in wallpapers"))
-        root.addView(NovaUi.body(this,
-            "Drawn pictures, real photographs, and the weather set. Tap one, then choose where it goes: home screen, lock screen, the app drawer, or any mix. Picking a weather picture by hand turns weather-and-time auto mode off until it is chosen again."))
-        statusView = NovaUi.body(this, weatherStatus(), 13f, NovaUi.primaryText(this))
-        root.addView(statusView)
-        themeRow = NovaUi.row(this)
-        root.addView(themeRow)
-        grid = GridLayout(this).apply { columnCount = 3 }
-        val scroll = ScrollView(this).apply {
-            addView(grid)
-            layoutParams = LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            )
+        val outer = ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(NovaUi.dp(this@BuiltInWallpapersActivity, 16), NovaUi.dp(this@BuiltInWallpapersActivity, 16),
+                NovaUi.dp(this@BuiltInWallpapersActivity, 16), NovaUi.dp(this@BuiltInWallpapersActivity, 24))
         }
-        root.addView(scroll)
-        setContentView(root)
+        outer.addView(root)
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.gradientHeader(this@BuiltInWallpapersActivity, this)
+        }
+        header.addView(NovaUi.title(this, "Wallpapers", 24f).apply {
+            setTextColor(android.graphics.Color.WHITE)
+        })
+        header.addView(NovaUi.body(this,
+            "Weather scenes, photographs and drawn pictures. Tap one, then choose where it goes.", 14f,
+            0xE6FFFFFF.toInt()))
+        root.addView(header)
+
+        // Weather and time based (auto), with its current state.
+        val weatherCard = card(root)
+        weatherCard.addView(NovaUi.title(this, "Weather and time based", 17f))
+        statusView = NovaUi.body(this, weatherStatus(), 13f)
+        weatherCard.addView(statusView)
+        val weatherRow = NovaUi.row(this)
+        weatherRow.addView(NovaUi.smallButton(this, "Use weather auto") { useWeatherAuto() })
+        weatherRow.addView(NovaUi.smallButton(this, "Live weather") { useLiveWeather() })
+        weatherCard.addView(weatherRow)
+
+        // Switch daily.
+        val dailyCard = card(root)
+        dailyCard.addView(NovaUi.title(this, "Switch daily", 17f))
+        dailyBox = CheckBox(this).apply {
+            text = "A fresh wallpaper every day"
+            isChecked = FeatureStore.dailyRandom(this@BuiltInWallpapersActivity)
+            setTextColor(NovaUi.primaryText(this@BuiltInWallpapersActivity))
+            setOnCheckedChangeListener { _, checked ->
+                FeatureStore.setDailyRandom(this@BuiltInWallpapersActivity, checked)
+                toast(if (checked) "Daily wallpaper on." else "Daily wallpaper off.")
+            }
+        }
+        dailyCard.addView(dailyBox)
+        dailyThemeView = NovaUi.body(this, dailyThemeLabel(), 13f)
+        dailyCard.addView(dailyThemeView)
+        dailyCard.addView(NovaUi.smallButton(this, "Daily from…") { pickDailyTheme() })
+
+        // Filters: Weather and Photos lead.
+        root.addView(NovaUi.title(this, "Browse", 17f).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@BuiltInWallpapersActivity, 18) }
+        })
+        themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        root.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(themeRow)
+        })
+
+        grid = GridLayout(this).apply { columnCount = 3 }
+        root.addView(grid)
+        setContentView(outer)
         refreshThemes()
         refreshGrid()
+    }
+
+    private fun card(root: LinearLayout): LinearLayout {
+        val c = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@BuiltInWallpapersActivity, this)
+            setPadding(NovaUi.dp(this@BuiltInWallpapersActivity, 14), NovaUi.dp(this@BuiltInWallpapersActivity, 12), NovaUi.dp(this@BuiltInWallpapersActivity, 14), NovaUi.dp(this@BuiltInWallpapersActivity, 12))
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@BuiltInWallpapersActivity, 14) }
+        }
+        root.addView(c)
+        return c
+    }
+
+    private fun dailyThemeLabel(): String {
+        val t = FeatureStore.dailyRandomTheme(this)
+        return "Daily from: ${t.ifBlank { "All sections" }}"
+    }
+
+    private fun pickDailyTheme() {
+        val themes = listOf("") + BuiltInWallpapers.THEMES
+        NovaUi.menu(this, "Daily from", themes.map { it.ifBlank { "All sections" } }) { which ->
+            FeatureStore.setDailyRandomTheme(this, themes[which])
+            dailyThemeView.text = dailyThemeLabel()
+        }
+    }
+
+    private fun useWeatherAuto() {
+        lifecycleScope.launch {
+            (application as SupernovaApp).graph.preferences.set(Pref.dynamicWallpaper, true)
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = WeatherWallpapers.enableAuto(this@BuiltInWallpapersActivity)
+            withContext(Dispatchers.Main) {
+                toast(
+                    if (result.isSuccess) "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this@BuiltInWallpapersActivity)}"
+                    else "Could not apply: ${result.exceptionOrNull()?.message ?: ""}"
+                )
+                statusView.text = weatherStatus()
+            }
+        }
+    }
+
+    private fun useLiveWeather() {
+        FeatureStore.setLiveWeatherEffects(this, true)
+        lifecycleScope.launch {
+            (application as SupernovaApp).graph.preferences.set(Pref.animatedWallpaper, true)
+        }
+        val ok = runCatching {
+            startActivity(
+                android.content.Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                    .putExtra(
+                        android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        android.content.ComponentName(this, WeatherLiveWallpaperService::class.java)
+                    )
+            )
+        }.isSuccess
+        toast(
+            if (ok) "Pick the live weather wallpaper to turn it on."
+            else "Could not open the live wallpaper picker."
+        )
     }
 
     private fun refreshThemes() {
         themeRow.removeAllViews()
         (listOf("All") + BuiltInWallpapers.THEMES).forEach { name ->
-            themeRow.addView(NovaUi.smallButton(this, if (name == theme) "[$name]" else name) {
+            val chip = NovaUi.chip(this, name) {
                 theme = name
                 refreshThemes()
                 refreshGrid()
-            })
+            }
+            if (name == theme) {
+                chip.setTextColor(android.graphics.Color.WHITE)
+                chip.background = getDrawable(com.supernova.launcher.R.drawable.bg_nova_dialog)
+            }
+            themeRow.addView(chip)
         }
     }
 
@@ -63,15 +183,17 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         val appliedLabel = applied.takeIf { it.isNotBlank() }
             ?.let { " Applied now: ${WeatherWallpapers.labelOf(it)}." }.orEmpty()
         return if (FeatureStore.weatherWpMode(this) == "manual") {
-            "Weather and time is off (a weather picture was picked by hand).$appliedLabel Tap “Weather and time based” in the wallpaper menu to turn it back on."
+            "Auto is off (a weather picture was picked by hand).$appliedLabel Tap “Use weather auto” to turn it back on."
         } else {
-            "Weather and time based is on — now: ${WeatherWallpapers.currentStateLabel(this)}.$appliedLabel"
+            "Auto is on — now: ${WeatherWallpapers.currentStateLabel(this)}.$appliedLabel"
         }
     }
 
     override fun onResume() {
         super.onResume()
         if (::statusView.isInitialized) statusView.text = weatherStatus()
+        if (::dailyBox.isInitialized) dailyBox.isChecked = FeatureStore.dailyRandom(this)
+        if (::dailyThemeView.isInitialized) dailyThemeView.text = dailyThemeLabel()
     }
 
     private fun refreshGrid() {
@@ -92,6 +214,12 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
             val image = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 contentDescription = entry.name
+                clipToOutline = true
+                outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, NovaUi.dp(view.context, 10).toFloat())
+                    }
+                }
                 layoutParams = LinearLayout.LayoutParams(cellW, cellH)
             }
             column.addView(image)

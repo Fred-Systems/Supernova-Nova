@@ -143,7 +143,8 @@ class LockedAppsActivity : AppCompatActivity() {
     private fun showOptions() {
         val prefs = (application as SupernovaApp).graph.preferences
         val visible = prefs.latest?.lockedAppsVisible ?: false
-        val hiddenArea = FeatureStore.restrictedHidden(this)
+        val hiddenArea = prefs.latest?.restrictedHidden ?: false
+        val lockHidden = FeatureStore.hideLockOption(this)
         NovaUi.menu(
             this, "Restricted area",
             listOf(
@@ -151,7 +152,9 @@ class LockedAppsActivity : AppCompatActivity() {
                 else "Keep locked apps visible on the home screen",
                 "Open Supernova Settings",
                 if (hiddenArea) "Show the restricted area in Settings again"
-                else "Hide the restricted area from Settings"
+                else "Hide the restricted area from Settings",
+                if (lockHidden) "Show the Lock app option in every app's menu again"
+                else "Hide the Lock app option in every app's menu"
             )
         ) { which ->
             when (which) {
@@ -162,11 +165,18 @@ class LockedAppsActivity : AppCompatActivity() {
                 1 -> startActivity(
                     Intent(this, com.supernova.launcher.SettingsActivity::class.java)
                 )
-                else -> {
-                    FeatureStore.setRestrictedHidden(this, !hiddenArea)
+                2 -> {
+                    lifecycleScope.launch { prefs.set(Pref.restrictedHidden, !hiddenArea) }
                     toast(
                         if (hiddenArea) "The restricted area is listed in Settings again."
                         else "Hidden from Settings. Type the restricted code in search any time to come back here."
+                    )
+                }
+                else -> {
+                    FeatureStore.setHideLockOption(this, !lockHidden)
+                    toast(
+                        if (lockHidden) "The Lock app option is back in every app's menu."
+                        else "The Lock app option is hidden from every app's menu."
                     )
                 }
             }

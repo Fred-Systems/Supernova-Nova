@@ -33,7 +33,7 @@ object BuiltInWallpapers {
 
     private fun c(hex: String): Int = Color.parseColor(hex)
 
-    val THEMES = listOf("Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks", "Weather", "Photos")
+    val THEMES = listOf("Weather", "Photos", "Dark", "Abstract", "Nature", "Water", "Great views", "Landmarks")
 
     private val DRAWN: List<Entry> = listOf(
         // Dark
@@ -113,7 +113,8 @@ object BuiltInWallpapers {
         Entry(id, name, "Photos", 0, 0, 0, Kind.PHOTO, asset)
     }
 
-    val ALL: List<Entry> = DRAWN + WEATHER_ENTRIES + PHOTO_ENTRIES
+    // The newest additions lead: weather first, then photographs, then drawn.
+    val ALL: List<Entry> = WEATHER_ENTRIES + PHOTO_ENTRIES + DRAWN
 
     fun byId(id: String): Entry? = ALL.firstOrNull { it.id == id }
 

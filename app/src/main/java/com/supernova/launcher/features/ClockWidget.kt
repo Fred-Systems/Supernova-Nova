@@ -30,6 +30,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
             // adjusts it. (This provider never applied the blend before.)
             FeatureStore.clockBlendAmount(context, id)
             applyBlend(views, R.id.widget_clock_root, context, id)
+            applyTextScale(
+                views, context, id,
+                mapOf(
+                    R.id.widget_clock_time to 40f,
+                    R.id.widget_clock_date to 14f,
+                    R.id.widget_clock_hebrew to 12f
+                )
+            )
             views.setTextViewText(
                 R.id.widget_clock_date,
                 com.supernova.launcher.AppFormat.date(context, System.currentTimeMillis(), "EEEEMMMd")

@@ -305,6 +305,8 @@ class FeedAdapter(
 
     // Nova's own posts: the picture, the words, and a Discuss button that
     // opens a chat about the post.
+    private val expandedPosts = mutableSetOf<Long>()
+
     private inner class AiPostsHolder(private val binding: ItemFeedAipostsBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
@@ -342,13 +344,30 @@ class FeedAdapter(
                     setTextColor(textColor)
                     setPadding(0, dp(6), 0, dp(2))
                 })
-                column.addView(TextView(context).apply {
+                val expanded = expandedPosts.contains(post.ts)
+                val bodyView = TextView(context).apply {
                     text = post.body
                     textSize = 14f
                     setTextColor(textColor)
-                    maxLines = 6
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                })
+                    maxLines = if (expanded) Int.MAX_VALUE else 6
+                    if (!expanded) ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                column.addView(bodyView)
+                if (post.body.length > 220) {
+                    column.addView(TextView(context).apply {
+                        text = if (expanded) "Read less" else "Read more"
+                        textSize = 13f
+                        typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        setTextColor(accentColor)
+                        setPadding(dp(6), dp(4), dp(6), dp(4))
+                        isClickable = true
+                        setOnClickListener {
+                            if (expandedPosts.contains(post.ts)) expandedPosts.remove(post.ts)
+                            else expandedPosts.add(post.ts)
+                            bind(posts)
+                        }
+                    })
+                }
                 val actions = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, dp(6), 0, 0)

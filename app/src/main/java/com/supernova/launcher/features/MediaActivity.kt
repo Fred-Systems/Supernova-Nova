@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Toast
 import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -25,6 +26,12 @@ import java.io.File
 // files open in the app's own viewer.
 class MediaActivity : AppCompatActivity() {
 
+    private var contentColumn: LinearLayout? = null
+
+    private val deleteRequestLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
+    ) { contentColumn?.let { load(it) } }
+
     private data class MediaRow(
         val title: String,
         val subtitle: String,
@@ -39,6 +46,7 @@ class MediaActivity : AppCompatActivity() {
         root.addView(NovaUi.body(this,
             "Everything the assistant saved: pictures, screenshots, recordings and downloads."))
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        contentColumn = column
         val scroll = ScrollView(this).apply {
             addView(column)
             layoutParams = LinearLayout.LayoutParams(
@@ -165,6 +173,7 @@ class MediaActivity : AppCompatActivity() {
             maxLines = 1
             gravity = android.view.Gravity.CENTER
         })
+        cell.addView(NovaUi.smallButton(this, "Delete") { confirmDelete(row) })
         cell.setOnClickListener { open(row) }
         lifecycleScope.launch(Dispatchers.IO) {
             val bmp = thumbnail(row)
@@ -238,6 +247,7 @@ class MediaActivity : AppCompatActivity() {
             }
         }
         val actions = NovaUi.row(this)
+        actions.addView(NovaUi.smallButton(this, "Delete") { confirmDelete(row) })
         actions.addView(NovaUi.smallButton(this, "Share") {
             runCatching {
                 val uri = row.uri ?: row.file?.let {
@@ -253,6 +263,41 @@ class MediaActivity : AppCompatActivity() {
         column.addView(actions)
         NovaUi.dialog(this, row.title, column, onClose = { player?.stopPlayback() })
     }
+
+    private fun confirmDelete(row: MediaRow) {
+        NovaUi.confirm(
+            this, "Delete this item?",
+            "${row.title}\n\nIt will be removed from this phone.",
+            "Delete"
+        ) { deleteRow(row) }
+    }
+
+    private fun deleteRow(row: MediaRow) {
+        val file = row.file
+        if (file != null) {
+            val ok = runCatching { file.delete() }.getOrDefault(false)
+            toast(if (ok) "Deleted ${row.title}." else "Could not delete that file.")
+            contentColumn?.let { load(it) }
+            return
+        }
+        val uri = row.uri ?: return
+        try {
+            val deleted = contentResolver.delete(uri, null, null)
+            toast(if (deleted > 0) "Deleted ${row.title}." else "Could not delete that item.")
+            contentColumn?.let { load(it) }
+        } catch (e: android.app.RecoverableSecurityException) {
+            // The system asks once for items it does not own outright.
+            runCatching {
+                deleteRequestLauncher.launch(
+                    androidx.activity.result.IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build()
+                )
+            }.onFailure { toast("Could not delete that item.") }
+        } catch (e: Exception) {
+            toast("Could not delete that item: ${e.message ?: "unknown error"}")
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     private fun mimeOf(file: File): String =
         android.webkit.MimeTypeMap.getSingleton()

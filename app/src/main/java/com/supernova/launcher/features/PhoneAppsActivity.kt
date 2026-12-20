@@ -109,7 +109,9 @@ class PhoneAppsActivity : AppCompatActivity() {
                     marginStart = NovaUi.dp(this@PhoneAppsActivity, 10)
                 })
             line.setPadding(0, NovaUi.dp(this, 6), 0, NovaUi.dp(this, 6))
-            line.setOnClickListener { openApp(row) }
+            // Tapping an app in phone settings opens its App info page;
+            // opening the app itself stays in the long-press menu.
+            line.setOnClickListener { openAppSettings(row.pkg) }
             line.setOnLongClickListener {
                 showAppMenu(row)
                 true

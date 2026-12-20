@@ -81,17 +81,37 @@ class AiImageActivity : AppCompatActivity() {
         }
         promptInput = NovaUi.input(this, "A quiet mountain lake at sunrise, painterly")
         promptCard.addView(promptInput)
-        // Ideas, one tap away.
-        val ideas = NovaUi.row(this)
-        listOf(
+        // Ideas, one tap away (two scrolling rows).
+        val ideaList = listOf(
             "Mountain lake at sunrise" to "A quiet mountain lake at sunrise, painterly",
             "Snowy cabin night" to "A cozy cabin in falling snow at night, warm windows",
             "Desert under stars" to "Sand dunes under a starry desert sky",
-            "Futuristic city rain" to "A futuristic city street in the rain, neon reflections"
-        ).forEach { (chip, prompt) ->
-            ideas.addView(NovaUi.chip(this, chip) { promptInput.setText(prompt) })
+            "Futuristic city rain" to "A futuristic city street in the rain, neon reflections",
+            "Ocean cliff storm" to "Waves crashing on a rocky cliff under storm clouds",
+            "Autumn forest path" to "A forest path in autumn colors, morning mist",
+            "Hot air balloons" to "Colorful hot air balloons over green hills at dawn",
+            "Cat in a garden" to "A cat sitting in a sunlit flower garden, photorealistic",
+            "Old library" to "A grand old library with tall shelves and warm light",
+            "Astronaut portrait" to "An astronaut portrait with Earth reflected in the visor",
+            "Waterfall jungle" to "A waterfall in a lush jungle, rainbow in the mist",
+            "Vintage train Alps" to "A red vintage train crossing an alpine viaduct",
+            "Cherry blossom street" to "A quiet street under cherry blossom in spring",
+            "Lighthouse sunset" to "A lighthouse on rocks at sunset, calm sea",
+            "Cozy reading nook" to "A cozy reading nook by a rainy window, warm lamp light",
+            "Volcano island" to "A volcanic island erupting at dusk seen from the sea"
+        )
+        ideaList.chunked(8).forEach { chunk ->
+            val row = NovaUi.row(this)
+            chunk.forEach { (chip, prompt) ->
+                row.addView(NovaUi.chip(this, chip) { promptInput.setText(prompt) })
+            }
+            promptCard.addView(android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(row)
+            })
         }
-        promptCard.addView(ideas)
+        promptCard.addView(NovaUi.body(this,
+            "Free service pace: the free image service (Pollinations Classic, no key) allows one image every 45 seconds per IP — if it is busy, Nova waits out the slot and retries, which can take a minute. With your own provider and key selected below, there is no such wait.", 12f))
         promptCard.addView(NovaUi.button(this, "Generate image") {
             val prompt = promptInput.text.toString().trim()
             if (prompt.isBlank()) toast("Describe the image first.") else generate(prompt)
@@ -167,8 +187,10 @@ class AiImageActivity : AppCompatActivity() {
         refreshEngineRow()
 
         dynamicCard.addView(NovaUi.title(this, "Weather wallpapers", 17f))
+        // Static until the user applies something: opening this screen
+        // must not read location or fetch weather.
         val weatherStatus = NovaUi.body(this,
-            "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this)}", 13f)
+            "Weather and time based — tap below to apply the current one.", 13f)
         dynamicCard.addView(weatherStatus)
         val dynamic = CheckBox(this).apply {
             text = "Weather and time based (auto, updates on unlock)"
@@ -205,20 +227,23 @@ class AiImageActivity : AppCompatActivity() {
         })
         root.addView(dynamicCard)
         val graph = (application as SupernovaApp).graph
+        var syncingChecks = false
         lifecycleScope.launch(Dispatchers.IO) {
             val prefs = graph.preferences.snapshot()
             withContext(Dispatchers.Main) {
+                syncingChecks = true
                 dynamic.isChecked = prefs.dynamicWallpaper || prefs.animatedWallpaper
                 live.isChecked = FeatureStore.liveWeatherEffects(this@AiImageActivity)
-                weatherStatus.text =
-                    "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this@AiImageActivity)}"
+                syncingChecks = false
             }
         }
         dynamic.setOnCheckedChangeListener { _, checked ->
+            if (syncingChecks) return@setOnCheckedChangeListener
             lifecycleScope.launch { graph.preferences.set(Pref.dynamicWallpaper, checked) }
             if (checked) applyDynamicNow()
         }
         live.setOnCheckedChangeListener { _, checked ->
+            if (syncingChecks) return@setOnCheckedChangeListener
             FeatureStore.setLiveWeatherEffects(this, checked)
         }
 
@@ -389,6 +414,7 @@ class AiImageActivity : AppCompatActivity() {
     }
 
     private fun applyAnimatedNow() {
+        FeatureStore.setLiveWeatherEffects(this, true)
         val graph = (application as SupernovaApp).graph
         lifecycleScope.launch { graph.preferences.set(Pref.animatedWallpaper, true) }
         val ok = try {

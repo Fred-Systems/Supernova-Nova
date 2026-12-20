@@ -232,9 +232,13 @@ class QuickTilesWidgetProvider : AppWidgetProvider() {
 
 // The Quick tiles widget's scrolling rows.
 class QuickTilesWidgetService : android.widget.RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
 
-    private class Factory(private val context: Context) : RemoteViewsFactory {
+    private class Factory(
+        private val context: Context,
+        private val widgetId: Int = 0
+    ) : RemoteViewsFactory {
         private var tiles: List<QuickTile> = emptyList()
 
         override fun onCreate() = Unit
@@ -255,6 +259,7 @@ class QuickTilesWidgetService : android.widget.RemoteViewsService() {
             val row = RemoteViews(context.packageName, R.layout.widget_quick_tile)
             row.setImageViewResource(R.id.quick_tile_icon, tile.icon)
             row.setTextViewText(R.id.quick_tile_label, tile.label)
+            applyTextScale(row, context, widgetId, mapOf(R.id.quick_tile_label to 13f))
             row.setOnClickFillInIntent(
                 R.id.quick_tile_root,
                 Intent().putExtra(QuickTileReceiver.EXTRA_TILE, tile.id)

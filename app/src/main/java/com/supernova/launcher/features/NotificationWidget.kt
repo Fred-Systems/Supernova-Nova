@@ -101,9 +101,13 @@ class NotificationWidgetProvider : AppWidgetProvider() {
 
 // The list's contents for one widget: the listener's live rows.
 class NotificationWidgetService : android.widget.RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
 
-    private class Factory(private val context: Context) : RemoteViewsFactory {
+    private class Factory(
+        private val context: Context,
+        private val widgetId: Int = 0
+    ) : RemoteViewsFactory {
         private var rows: List<com.supernova.launcher.notification.NotificationRow> = emptyList()
 
         override fun onCreate() = Unit
@@ -128,6 +132,15 @@ class NotificationWidgetService : android.widget.RemoteViewsService() {
             views.setTextViewText(
                 R.id.widget_notification_time,
                 com.supernova.launcher.AppFormat.time(context, row.postTime)
+            )
+            applyTextScale(
+                views, context, widgetId,
+                mapOf(
+                    R.id.widget_notification_app to 10f,
+                    R.id.widget_notification_title to 13f,
+                    R.id.widget_notification_text to 12f,
+                    R.id.widget_notification_time to 10f
+                )
             )
             row.icon?.let { icon ->
                 runCatching { icon.loadDrawable(context) }.getOrNull()?.let { drawable ->

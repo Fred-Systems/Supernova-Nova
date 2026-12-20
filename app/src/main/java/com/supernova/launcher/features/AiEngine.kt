@@ -45,6 +45,7 @@ object AiEngine {
         sb.append(
             """
             You can also act on the phone for the user when they ask (open apps, tap, type, call, message, search the web, take a screenshot). Those requests are handled by your agent mode, not by describing steps in chat.
+            When a picture from the web would help (a place, product, animal, chart, news photo), embed it inline with markdown using a DIRECT image URL you are confident exists, like ![short alt text](https://example.com/photo.jpg). The app downloads and shows it. Use direct .jpg/.png/.webp URLs, not page links or search-result links, and do not invent URLs you are unsure of — a wrong link shows nothing. One or two embedded pictures per reply is plenty.
             Never use emojis. Write plain, warm, capable replies. Keep answers as short as the question allows.
             """.trimIndent()
         )
@@ -109,7 +110,7 @@ object AiEngine {
         val lastMessage = when {
             attachment?.imageBase64?.isNotBlank() == true &&
                 provider.style != AiProvider.Style.POLLINATIONS ->
-                AiMessage("user", trimmed, attachment.mime, attachment.imageBase64)
+                AiMessage("user", trimmed, attachment.mime, attachment.imageBase64, attachment.extraImages)
             attachment?.imageBase64?.isNotBlank() == true ->
                 AiMessage("user", trimmed + "\n\n[Attached image: ${attachment.name} — this provider cannot see images; ask with a vision provider for that.]")
             else -> AiMessage("user", trimmed)
