@@ -245,9 +245,14 @@ class MediaActivity : AppCompatActivity() {
             }
         } else {
             val image = ImageView(this).apply {
-                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 setBackgroundColor(android.graphics.Color.BLACK)
+                layoutParams = LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    (resources.displayMetrics.heightPixels * 0.52f).toInt()
+                )
             }
+            NovaUi.addPinchZoom(image)
             column.addView(image)
             lifecycleScope.launch(Dispatchers.IO) {
                 val bmp = runCatching {

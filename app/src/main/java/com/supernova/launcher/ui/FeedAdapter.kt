@@ -307,6 +307,29 @@ class FeedAdapter(
     // opens a chat about the post.
     private val expandedPosts = mutableSetOf<Long>()
 
+    // Post pictures decode off the main thread (sampled to card size) and
+    // are kept in a small memory cache, so reopening the feed never
+    // hitches its slide-in animation on a decode.
+    private val postImageCache = object : android.util.LruCache<String, android.graphics.Bitmap>(24 * 1024) {
+        override fun sizeOf(key: String, value: android.graphics.Bitmap): Int =
+            (value.byteCount / 1024).coerceAtLeast(1)
+    }
+    private val postImageExecutor = java.util.concurrent.Executors.newFixedThreadPool(2)
+    private val postImageHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun loadPostImage(path: String, target: ImageView) {
+        postImageCache.get(path)?.let { target.setImageBitmap(it); return }
+        postImageExecutor.execute {
+            val bitmap = runCatching {
+                com.supernova.launcher.features.NovaMedia.decodeSampledFile(path, 1200)
+            }.getOrNull()
+            if (bitmap != null) postImageCache.put(path, bitmap)
+            postImageHandler.post {
+                if (target.tag == path && bitmap != null) target.setImageBitmap(bitmap)
+            }
+        }
+    }
+
     private inner class AiPostsHolder(private val binding: ItemFeedAipostsBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
@@ -322,22 +345,20 @@ class FeedAdapter(
                 if (post.imageFile.isNotBlank()) {
                     val file = java.io.File(post.imageFile)
                     if (file.exists()) {
-                        // Sampled to card size: a full-resolution download
-                        // here is the "too large bitmap" crash on open.
-                        val bitmap = runCatching {
-                            com.supernova.launcher.features.NovaMedia
-                                .decodeSampledFile(file.absolutePath, 1200)
-                        }.getOrNull()
-                        if (bitmap != null) {
-                            column.addView(ImageView(context).apply {
-                                setImageBitmap(bitmap)
-                                adjustViewBounds = true
-                                scaleType = ImageView.ScaleType.CENTER_CROP
-                                layoutParams = LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT, dp(180)
-                                )
-                            })
+                        // Async + cached: decoding on the main thread during
+                        // the feed's open animation is what made the pane
+                        // stall halfway in. The tile keeps its fixed height
+                        // throughout, so nothing relayouts when it lands.
+                        val imageView = ImageView(context).apply {
+                            tag = file.absolutePath
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            setBackgroundColor(cardColor)
+                            layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, dp(180)
+                            )
                         }
+                        column.addView(imageView)
+                        loadPostImage(file.absolutePath, imageView)
                     }
                 }
                 column.addView(TextView(context).apply {

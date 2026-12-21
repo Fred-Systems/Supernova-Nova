@@ -522,14 +522,16 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:label="Location" />
 
-        <!-- Animated weather wallpaper (live service). -->
+        <!-- Animated weather wallpaper (live service). The intent action
+             must be WallpaperService.SERVICE_INTERFACE exactly, or system
+             wallpaper pickers never list the service at all. -->
         <service
             android:name=".features.WeatherLiveWallpaperService"
             android:exported="true"
             android:label="@string/nova_animated_wallpaper"
             android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter>
-                <action android:name="android.service.wallpaper.WALLPAPER" />
+                <action android:name="android.service.wallpaper.WallpaperService" />
             </intent-filter>
             <meta-data
                 android:name="android.service.wallpaper"

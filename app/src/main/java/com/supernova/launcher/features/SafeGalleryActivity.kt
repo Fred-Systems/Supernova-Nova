@@ -241,25 +241,18 @@ class SafeGalleryActivity : AppCompatActivity() {
             }
         } else {
             val bmp = NovaMedia.decodeSampledFile(file.absolutePath, 2000) ?: return
+            // One fixed frame the whole photo fits first, pinch to zoom
+            // (drag pans, double-tap resets) — not a scrollable embed.
             val image = ImageView(this).apply {
                 setImageBitmap(bmp)
-                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(android.graphics.Color.BLACK)
+                layoutParams = LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    (resources.displayMetrics.heightPixels * 0.52f).toInt()
+                )
             }
-            val zoomer = android.view.ScaleGestureDetector(this,
-                object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    private var scale = 1f
-                    override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
-                        scale = (scale * detector.scaleFactor).coerceIn(1f, 5f)
-                        image.scaleX = scale
-                        image.scaleY = scale
-                        return true
-                    }
-                })
-            image.setOnTouchListener { view, event ->
-                zoomer.onTouchEvent(event)
-                if (event.actionMasked == android.view.MotionEvent.ACTION_UP) view.performClick()
-                false
-            }
+            NovaUi.addPinchZoom(image)
             column.addView(image)
         }
         val dateText = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.getDefault())

@@ -70,9 +70,15 @@ class WeatherLiveWallpaperService : WallpaperService() {
         private val drawFrame = object : Runnable {
             override fun run() {
                 if (!visible) { running = false; return }
-                draw()
-                if (effectsActive()) handler.postDelayed(this, FRAME_MS)
-                else running = false
+                // A hiccup in one frame (lost surface, canvas race) must
+                // never kill the loop or freeze the wallpaper still:
+                // catch, and keep posting while visible. With effects
+                // off it polls slowly so turning them on takes hold.
+                runCatching { draw() }
+                handler.postDelayed(
+                    this,
+                    if (effectsActive()) FRAME_MS else IDLE_POLL_MS
+                )
             }
         }
 
@@ -121,12 +127,20 @@ class WeatherLiveWallpaperService : WallpaperService() {
         private fun refreshWeather() {
             scope.launch {
                 val ctx = this@WeatherLiveWallpaperService
-                val weather = GeoWeather.weather(ctx).getOrNull()
-                if (weather != null) {
-                    FeatureStore.setWeatherWpConditionCode(ctx, weather.code)
-                    FeatureStore.setWeatherWpFetchedAt(ctx, System.currentTimeMillis())
-                    FeatureStore.saveLastLocation(ctx, weather.latLon.lat, weather.latLon.lon)
-                }
+                // First the cached condition, so the picture and its moving
+                // weather are up at once; the network fetch below only
+                // ever corrects them.
+                applyState(null)
+                val weather = GeoWeather.weather(ctx).getOrNull() ?: return@launch
+                FeatureStore.setWeatherWpConditionCode(ctx, weather.code)
+                FeatureStore.setWeatherWpFetchedAt(ctx, System.currentTimeMillis())
+                FeatureStore.saveLastLocation(ctx, weather.latLon.lat, weather.latLon.lon)
+                applyState(weather.code)
+            }
+        }
+
+        private suspend fun applyState(codeOverride: Int?) {
+                val ctx = this@WeatherLiveWallpaperService
                 val frame = surfaceHolder.surfaceFrame
                 val metrics = resources.displayMetrics
                 val w = if (frame.width() > 0) frame.width() else metrics.widthPixels
@@ -136,7 +150,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
                 ) {
                     FeatureStore.weatherWpManualFile(ctx)
                 } else {
-                    WeatherWallpapers.resolveFile(ctx, weather?.code)
+                    WeatherWallpapers.resolveFile(ctx, codeOverride)
                 }
                 val live = FeatureStore.liveWeatherEffects(ctx)
                 val blur = FeatureStore.liveWallpaperBlur(ctx)
@@ -176,7 +190,6 @@ class WeatherLiveWallpaperService : WallpaperService() {
                         handler.post(drawFrame)
                     }
                 }
-            }
         }
 
         private fun buildParticles(w: Int, h: Int) {
@@ -472,6 +485,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
     private companion object {
         const val FRAME_MS = 33L
+        const val IDLE_POLL_MS = 500L
         const val MAX_PARTICLES = 1600
     }
 }

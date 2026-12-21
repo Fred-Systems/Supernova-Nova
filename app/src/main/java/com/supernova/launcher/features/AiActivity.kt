@@ -1259,11 +1259,17 @@ class AiActivity : AppCompatActivity() {
 
     private fun showChatImageFull(url: String) {
         val file = chatImageFile(url)
+        // One fixed frame the whole picture fits first; pinch to zoom
+        // into it (double-tap resets), never a grown scrollable embed.
         val image = android.widget.ImageView(this).apply {
-            adjustViewBounds = true
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setBackgroundColor(Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.heightPixels * 0.52f).toInt()
+            )
         }
+        NovaUi.addPinchZoom(image)
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(image)
@@ -2353,7 +2359,9 @@ class AiActivity : AppCompatActivity() {
         private val AVATAR_STYLES = listOf(
             "ORB" to "Orb", "ROBOT" to "Robot", "SPARK" to "Spark", "GHOST" to "Ghost",
             "FACE" to "Face", "FACE2" to "Face short", "FACE3" to "Face curly", "FACE4" to "Face bun",
-            "FACE5" to "Young man", "FACE6" to "Young spiky", "FACE7" to "Long hair", "FACE8" to "Glasses"
+            "FACE5" to "Young man", "FACE6" to "Young spiky", "FACE7" to "Long hair", "FACE8" to "Glasses",
+            "FACE9" to "Blonde", "FACE10" to "Silver", "FACE11" to "Redhead", "FACE12" to "Raven bun",
+            "CAT" to "Cat", "OWL" to "Owl"
         )
         const val EXTRA_ASK = "nova_ask"
         // Opens a new side chat with this title (a feed post's Discuss).

@@ -1,0 +1,20 @@
+Supernova Nova v0.4.23
+
+Feed opens smooth again
+- The feed's slide-in no longer stalls halfway: AI post pictures now decode off the main thread into a small memory cache (they were decoded during the open, on the UI thread), and their tiles keep a fixed height so nothing relayouts mid-animation.
+
+Photo viewers fit the frame, pinch to zoom
+- Tapping a picture in the AI chat, the Gallery, or Media now shows the whole photo fitted into one frame — no more scrollable growing embed — and pinch to zoom brings the details (drag pans while zoomed, double-tap resets). Parent scrolling stands aside while your fingers are on the picture.
+
+Live weather wallpaper actually goes live
+- Found it: the live wallpaper service was registered with the wrong intent-filter action, so system wallpaper pickers never listed it and it could never be set — you were looking at the static weather image all along. It is now registered properly (WallpaperService.SERVICE_INTERFACE) and applies through the system preview.
+- The frame loop can no longer freeze: a bad frame is caught and the loop keeps posting while visible, polling gently while effects are off so toggling them takes hold at once. The first frame now installs instantly from the cached condition instead of waiting on the weather fetch.
+
+Settings page, compact below App Limits
+- The long run of toggles under App Limits no longer carries a subtitle line each, so the Nova page is much shorter to scroll. Locked-chip and hidden-apps related rows also leave the page entirely while the restricted area is hidden.
+
+Restricted area, last corners
+- The locked-apps chip in home edit mode (and its toggle) is now hidden too while the restricted area is hidden, whatever its switch says.
+
+More avatars
+- Faces are better drawn now (oval face, ears, brows, nose), with new hair colors and styles: Blonde, Silver, Redhead (with freckles) and Raven bun — plus two non-human friends, Cat and Owl. Ask the agent for any of them by describing them.

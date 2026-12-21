@@ -269,8 +269,12 @@ class HomeEditController(
         // Settings chip follows its toggle.
         val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(activity)
         ov.editChipWallpapers.visibility = if (safeLockedNow) View.GONE else View.VISIBLE
+        // The locked-apps chip also goes while the restricted area is
+        // hidden: nothing about it is offered then, toggle or not.
         ov.editChipSettings.visibility =
-            if (safeLockedNow || !viewModel.state.value.prefs.showLockedAppsChip) View.GONE else View.VISIBLE
+            if (safeLockedNow || viewModel.state.value.prefs.restrictedHidden ||
+                !viewModel.state.value.prefs.showLockedAppsChip
+            ) View.GONE else View.VISIBLE
         ov.editChipNovaSettings.visibility =
             if (safeLockedNow || !com.supernova.launcher.features.FeatureStore.longPressSettingsChip(activity)) View.GONE else View.VISIBLE
         applyOverlayInsets(ov)

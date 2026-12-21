@@ -156,6 +156,72 @@ object NovaUi {
             }
         }
 
+    // Pinch to zoom (and drag to pan while zoomed, double-tap to reset)
+    // on a fixed-frame picture: the whole photo fits the frame first,
+    // then fingers bring the details. Parent scrolling stands aside
+    // while a finger is on the picture.
+    fun addPinchZoom(image: android.widget.ImageView) {
+        var scale = 1f
+        var tx = 0f
+        var ty = 0f
+        var lastX = 0f
+        var lastY = 0f
+        fun applyZoom() {
+            if (image.width > 0 && image.height > 0) {
+                val maxX = image.width * (scale - 1f) / 2f
+                val maxY = image.height * (scale - 1f) / 2f
+                tx = tx.coerceIn(-maxX, maxX)
+                ty = ty.coerceIn(-maxY, maxY)
+            }
+            image.scaleX = scale
+            image.scaleY = scale
+            image.translationX = tx
+            image.translationY = ty
+        }
+        val detector = android.view.ScaleGestureDetector(
+            image.context,
+            object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                    scale = (scale * detector.scaleFactor).coerceIn(1f, 5f)
+                    if (scale <= 1f) { tx = 0f; ty = 0f }
+                    applyZoom()
+                    return true
+                }
+            }
+        )
+        val doubleTap = android.view.GestureDetector(
+            image.context,
+            object : android.view.GestureDetector.SimpleOnGestureListener() {
+                override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                    scale = 1f; tx = 0f; ty = 0f; applyZoom()
+                    return true
+                }
+            }
+        )
+        image.isClickable = true
+        image.setOnTouchListener { v, ev ->
+            v.parent?.requestDisallowInterceptTouchEvent(true)
+            detector.onTouchEvent(ev)
+            doubleTap.onTouchEvent(ev)
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    lastX = ev.x; lastY = ev.y
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    if (scale > 1f) {
+                        tx += ev.x - lastX
+                        ty += ev.y - lastY
+                        applyZoom()
+                    }
+                    lastX = ev.x; lastY = ev.y
+                }
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> v.performClick()
+            }
+            true
+        }
+    }
+
     // A rounded-corner picture tile for grids and file rows.
     fun thumb(context: Context, widthPx: Int, heightPx: Int): android.widget.ImageView =
         android.widget.ImageView(context).apply {
@@ -406,8 +472,163 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
             "FACE6" -> drawPerson(canvas, skin = 0xFFF5CBA7.toInt(), hair = 0xFF171717.toInt(), hairStyle = 5)
             "FACE7" -> drawPerson(canvas, skin = 0xFFC68642.toInt(), hair = 0xFF3B2416.toInt(), hairStyle = 6)
             "FACE8" -> drawPerson(canvas, skin = 0xFFFFDFC4.toInt(), hair = 0xFF5A3A22.toInt(), hairStyle = 1, glasses = true)
+            "FACE9" -> drawPerson(canvas, skin = 0xFFFFDBAC.toInt(), hair = 0xFFE8C872.toInt(), hairStyle = 6)
+            "FACE10" -> drawPerson(canvas, skin = 0xFFE0AC69.toInt(), hair = 0xFFC0C4CC.toInt(), hairStyle = 1)
+            "FACE11" -> drawPerson(canvas, skin = 0xFFFFE0BD.toInt(), hair = 0xFFA04020.toInt(), hairStyle = 2)
+            "FACE12" -> drawPerson(canvas, skin = 0xFF6B4226.toInt(), hair = 0xFF171717.toInt(), hairStyle = 3)
+            "CAT" -> drawCat(canvas)
+            "OWL" -> drawOwl(canvas)
             else -> drawOrb(canvas)
         }
+    }
+
+    // A ginger cat: triangle ears, stripes, whiskers, and a working stare.
+    private fun drawCat(canvas: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val bob = sin(phase * 0.9).toFloat() * base * 0.02f
+        val cy = h / 2f + bob + jumpOffset(base)
+        val r = base * 0.62f
+        paint.style = Paint.Style.FILL
+        paint.color = 0xFFE8944A.toInt()
+        // Ears.
+        val earL = android.graphics.Path().apply {
+            moveTo(cx - r * 0.95f, cy - r * 0.35f)
+            lineTo(cx - r * 0.8f, cy - r * 1.25f)
+            lineTo(cx - r * 0.2f, cy - r * 0.8f)
+            close()
+        }
+        val earR = android.graphics.Path().apply {
+            moveTo(cx + r * 0.95f, cy - r * 0.35f)
+            lineTo(cx + r * 0.8f, cy - r * 1.25f)
+            lineTo(cx + r * 0.2f, cy - r * 0.8f)
+            close()
+        }
+        canvas.drawPath(earL, paint)
+        canvas.drawPath(earR, paint)
+        paint.color = 0xFFFFC4D6.toInt()
+        val innerL = android.graphics.Path().apply {
+            moveTo(cx - r * 0.72f, cy - r * 0.5f)
+            lineTo(cx - r * 0.66f, cy - r * 1.0f)
+            lineTo(cx - r * 0.34f, cy - r * 0.72f)
+            close()
+        }
+        val innerR = android.graphics.Path().apply {
+            moveTo(cx + r * 0.72f, cy - r * 0.5f)
+            lineTo(cx + r * 0.66f, cy - r * 1.0f)
+            lineTo(cx + r * 0.34f, cy - r * 0.72f)
+            close()
+        }
+        canvas.drawPath(innerL, paint)
+        canvas.drawPath(innerR, paint)
+        // Head and muzzle.
+        paint.color = 0xFFE8944A.toInt()
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.color = 0xFFFFE8C8.toInt()
+        canvas.drawOval(RectF(cx - r * 0.55f, cy + r * 0.15f, cx + r * 0.55f, cy + r * 0.8f), paint)
+        // Forehead stripes.
+        paint.color = 0xFFC46A24.toInt()
+        for (i in -1..1) {
+            canvas.drawRoundRect(
+                RectF(cx + i * r * 0.34f - r * 0.07f, cy - r * 0.95f, cx + i * r * 0.34f + r * 0.07f, cy - r * 0.45f),
+                r * 0.07f, r * 0.07f, paint
+            )
+        }
+        // Eyes: slits at rest, wide while working.
+        paint.color = 0xFF263238.toInt()
+        val lookX = if (working) sin(phase * 1.5).toFloat() * r * 0.08f else 0f
+        if (working) {
+            val ew = r * 0.16f; val eh = r * 0.26f
+            canvas.drawOval(RectF(cx - r * 0.42f + lookX - ew / 2, cy - r * 0.18f - eh / 2, cx - r * 0.42f + lookX + ew / 2, cy - r * 0.18f + eh / 2), paint)
+            canvas.drawOval(RectF(cx + r * 0.42f + lookX - ew / 2, cy - r * 0.18f - eh / 2, cx + r * 0.42f + lookX + ew / 2, cy - r * 0.18f + eh / 2), paint)
+        } else {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = r * 0.09f
+            canvas.drawArc(RectF(cx - r * 0.55f, cy - r * 0.42f, cx - r * 0.29f, cy - r * 0.04f), 200f, 140f, false, paint)
+            canvas.drawArc(RectF(cx + r * 0.29f, cy - r * 0.42f, cx + r * 0.55f, cy - r * 0.04f), 200f, 140f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
+        // Nose and mouth.
+        paint.color = 0xFFEF476F.toInt()
+        val nose = android.graphics.Path().apply {
+            moveTo(cx - r * 0.12f, cy + r * 0.28f)
+            lineTo(cx + r * 0.12f, cy + r * 0.28f)
+            lineTo(cx, cy + r * 0.44f)
+            close()
+        }
+        canvas.drawPath(nose, paint)
+        // Whiskers.
+        paint.color = 0xFF263238.toInt()
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = r * 0.045f
+        for (s in listOf(-1f, 1f)) {
+            for (i in 0..1) {
+                val y0 = cy + r * (0.32f + i * 0.16f)
+                canvas.drawLine(cx + s * r * 0.4f, y0, cx + s * r * 1.15f, y0 - r * 0.1f + i * r * 0.16f, paint)
+            }
+        }
+        paint.style = Paint.Style.FILL
+    }
+
+    // A round owl: ear tufts, cream face discs, big-ringed eyes, tiny beak.
+    private fun drawOwl(canvas: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val bob = sin(phase * 1.1).toFloat() * base * 0.025f
+        val cy = h / 2f + bob + jumpOffset(base)
+        val r = base * 0.68f
+        paint.style = Paint.Style.FILL
+        paint.color = 0xFF8B5A2B.toInt()
+        // Ear tufts.
+        val tuftL = android.graphics.Path().apply {
+            moveTo(cx - r * 0.75f, cy - r * 0.55f)
+            lineTo(cx - r * 0.95f, cy - r * 1.2f)
+            lineTo(cx - r * 0.25f, cy - r * 0.85f)
+            close()
+        }
+        val tuftR = android.graphics.Path().apply {
+            moveTo(cx + r * 0.75f, cy - r * 0.55f)
+            lineTo(cx + r * 0.95f, cy - r * 1.2f)
+            lineTo(cx + r * 0.25f, cy - r * 0.85f)
+            close()
+        }
+        canvas.drawPath(tuftL, paint)
+        canvas.drawPath(tuftR, paint)
+        // Body.
+        canvas.drawOval(RectF(cx - r, cy - r * 1.05f, cx + r, cy + r * 1.1f), paint)
+        // Belly bands.
+        paint.color = 0xFFFFE8C8.toInt()
+        canvas.drawOval(RectF(cx - r * 0.55f, cy + r * 0.25f, cx + r * 0.55f, cy + r * 1.0f), paint)
+        paint.color = 0xFFD9B98A.toInt()
+        for (i in 0..2) {
+            canvas.drawArc(
+                RectF(cx - r * 0.4f, cy + r * (0.35f + i * 0.22f), cx + r * 0.4f, cy + r * (0.62f + i * 0.22f)),
+                20f, 140f, false, paint
+            )
+        }
+        // Face discs.
+        paint.color = 0xFFFFF3DC.toInt()
+        canvas.drawCircle(cx - r * 0.38f, cy - r * 0.3f, r * 0.42f, paint)
+        canvas.drawCircle(cx + r * 0.38f, cy - r * 0.3f, r * 0.42f, paint)
+        // Eyes with accent rings.
+        val lookX = if (working) sin(phase * 1.3).toFloat() * r * 0.07f else 0f
+        paint.color = accentColor
+        canvas.drawCircle(cx - r * 0.38f + lookX, cy - r * 0.3f, r * 0.24f, paint)
+        canvas.drawCircle(cx + r * 0.38f + lookX, cy - r * 0.3f, r * 0.24f, paint)
+        paint.color = 0xFF263238.toInt()
+        canvas.drawCircle(cx - r * 0.38f + lookX, cy - r * 0.3f, r * 0.13f, paint)
+        canvas.drawCircle(cx + r * 0.38f + lookX, cy - r * 0.3f, r * 0.13f, paint)
+        // Beak.
+        paint.color = 0xFFFFB703.toInt()
+        val beak = android.graphics.Path().apply {
+            moveTo(cx - r * 0.14f, cy + r * 0.02f)
+            lineTo(cx + r * 0.14f, cy + r * 0.02f)
+            lineTo(cx, cy + r * 0.26f)
+            close()
+        }
+        canvas.drawPath(beak, paint)
     }
 
     // A friendly drawn person: shoulders in the accent colour, a head with
@@ -433,7 +654,13 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         paint.color = skin
         canvas.drawRect(RectF(cx - headR * 0.28f, headCy + headR * 0.55f, cx + headR * 0.28f, headCy + headR * 1.05f), paint)
         paint.color = skin
-        canvas.drawCircle(cx, headCy, headR, paint)
+        // Ears, then a slightly oval face (taller than wide).
+        canvas.drawCircle(cx - headR * 0.95f, headCy + headR * 0.08f, headR * 0.2f, paint)
+        canvas.drawCircle(cx + headR * 0.95f, headCy + headR * 0.08f, headR * 0.2f, paint)
+        canvas.drawOval(
+            RectF(cx - headR * 0.9f, headCy - headR * 1.05f, cx + headR * 0.9f, headCy + headR * 1.08f),
+            paint
+        )
         // Hair by style: 0 bob with sides, 1 short cap, 2 curly puffs, 3 bun.
         paint.color = hair
         when (hairStyle) {
@@ -493,6 +720,13 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
                 canvas.drawCircle(cx + headR * 1.08f, headCy + headR * 1.25f, headR * 0.23f, paint)
             }
         }
+        // Brows.
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = headR * 0.07f
+        paint.color = hair
+        canvas.drawLine(cx - headR * 0.42f, headCy - headR * 0.34f, cx - headR * 0.14f, headCy - headR * 0.38f, paint)
+        canvas.drawLine(cx + headR * 0.14f, headCy - headR * 0.38f, cx + headR * 0.42f, headCy - headR * 0.34f, paint)
+        paint.style = Paint.Style.FILL
         // Eyes: blink at rest, glance while working.
         val lookX = if (working) sin(phase * 1.4).toFloat() * headR * 0.12f else 0f
         val blink = (phase * 10 % 16) < 1.1f && !working
@@ -523,6 +757,20 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         paint.color = 0x66EF476F
         canvas.drawCircle(cx - headR * 0.5f, headCy + headR * 0.28f, headR * 0.13f, paint)
         canvas.drawCircle(cx + headR * 0.5f, headCy + headR * 0.28f, headR * 0.13f, paint)
+        // Nose: one small soft stroke.
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = headR * 0.055f
+        paint.color = 0x55263238
+        canvas.drawLine(cx, headCy + headR * 0.12f, cx - headR * 0.07f, headCy + headR * 0.3f, paint)
+        paint.style = Paint.Style.FILL
+        // Freckles for the redhead (hairStyle 2 with the auburn tone).
+        if (hair == 0xFFA04020.toInt()) {
+            paint.color = 0x88A04020.toInt()
+            listOf(-0.45f to 0.3f, -0.3f to 0.38f, 0.3f to 0.38f, 0.45f to 0.3f, 0f to 0.42f)
+                .forEach { (fx, fy) ->
+                    canvas.drawCircle(cx + headR * fx, headCy + headR * fy, headR * 0.045f, paint)
+                }
+        }
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = headR * 0.08f
         paint.color = 0xFF263238.toInt()

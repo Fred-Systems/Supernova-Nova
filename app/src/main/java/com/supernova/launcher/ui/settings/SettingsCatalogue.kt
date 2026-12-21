@@ -2306,33 +2306,32 @@ object SettingsCatalogue {
                     R.string.nova_corner_buttons,
                     get = { it.showCornerButtons },
                     set = { viewModel.set(Pref.showCornerButtons, it) },
-                    subtitle = R.string.nova_corner_buttons_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_corner_safe_button,
                     get = { it.cornerSafeShown },
                     set = { viewModel.set(Pref.cornerSafeShown, it) },
-                    subtitle = R.string.nova_corner_safe_button_summary,
                     visibleIf = { it.showCornerButtons }
                 ),
                 SettingItem.Toggle(
                     R.string.nova_corner_ai_button,
                     get = { it.cornerAiShown },
                     set = { viewModel.set(Pref.cornerAiShown, it) },
-                    subtitle = R.string.nova_corner_ai_button_summary,
                     visibleIf = { it.showCornerButtons }
                 ),
                 SettingItem.Toggle(
                     R.string.nova_locked_chip,
                     get = { it.showLockedAppsChip },
                     set = { viewModel.set(Pref.showLockedAppsChip, it) },
-                    subtitle = R.string.nova_locked_chip_summary
+                    // While the restricted area is hidden its edit-mode
+                    // chip is gone too, so the toggle goes with it (the
+                    // area's Options by code is where it returns).
+                    visibleIf = { !it.restrictedHidden }
                 ),
                 SettingItem.Toggle(
                     R.string.nova_daily_random,
                     get = { it.dailyRandom },
                     set = { viewModel.set(Pref.dailyRandom, it) },
-                    subtitle = R.string.nova_daily_random_summary
                 ),
                 SettingItem.Row(
                     R.string.nova_daily_random_theme,
@@ -2344,13 +2343,11 @@ object SettingsCatalogue {
                     R.string.nova_fahrenheit,
                     get = { it.weatherFahrenheit },
                     set = { viewModel.set(Pref.weatherFahrenheit, it) },
-                    subtitle = R.string.nova_fahrenheit_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_clock_24,
                     get = { it.clock24Hour },
                     set = { viewModel.set(Pref.clock24Hour, it) },
-                    subtitle = R.string.nova_clock_24_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_ai_enabled,
@@ -2372,13 +2369,11 @@ object SettingsCatalogue {
                     R.string.nova_dynamic_wallpaper,
                     get = { it.dynamicWallpaper },
                     set = { viewModel.set(Pref.dynamicWallpaper, it) },
-                    subtitle = R.string.nova_dynamic_wallpaper_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_daily_wallpaper,
                     get = { it.dailyWallpaper },
                     set = { viewModel.set(Pref.dailyWallpaper, it) },
-                    subtitle = R.string.nova_daily_wallpaper_summary,
                     visibleIf = { it.dynamicWallpaper }
                 ),
                 SettingItem.Toggle(
@@ -2394,13 +2389,11 @@ object SettingsCatalogue {
                     R.string.nova_search_settings,
                     get = { com.supernova.launcher.features.FeatureStore.searchNovaSettings(context) },
                     set = { com.supernova.launcher.features.FeatureStore.setSearchNovaSettings(context, it) },
-                    subtitle = R.string.nova_search_settings_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_longpress_settings_chip,
                     get = { com.supernova.launcher.features.FeatureStore.longPressSettingsChip(context) },
                     set = { com.supernova.launcher.features.FeatureStore.setLongPressSettingsChip(context, it) },
-                    subtitle = R.string.nova_longpress_settings_chip_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_agent_panel,
@@ -2412,7 +2405,6 @@ object SettingsCatalogue {
                     R.string.nova_habit_dock,
                     get = { it.habitDock },
                     set = { viewModel.set(Pref.habitDock, it) },
-                    subtitle = R.string.nova_habit_dock_summary
                 ),
                 SettingItem.Row(
                     R.string.nova_usage_title,
@@ -2427,7 +2419,6 @@ object SettingsCatalogue {
                         viewModel.set(Pref.searchSms, enabled)
                         if (enabled) actions.onSmsSearchEnabled()
                     },
-                    subtitle = R.string.nova_search_sms_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_search_files,
@@ -2436,19 +2427,16 @@ object SettingsCatalogue {
                         viewModel.set(Pref.searchFiles, enabled)
                         if (enabled) actions.onFilesSearchEnabled()
                     },
-                    subtitle = R.string.nova_search_files_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_search_t9,
                     get = { it.searchT9 },
                     set = { viewModel.set(Pref.searchT9, it) },
-                    subtitle = R.string.nova_search_t9_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_search_ask_ai,
                     get = { it.searchAskAi },
                     set = { viewModel.set(Pref.searchAskAi, it) },
-                    subtitle = R.string.nova_search_ask_ai_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_ai_feed_in_feed,
@@ -2501,7 +2489,6 @@ object SettingsCatalogue {
                     R.string.nova_safe_quiet,
                     get = { it.safeQuietMode },
                     set = { viewModel.set(Pref.safeQuietMode, it) },
-                    subtitle = R.string.nova_safe_quiet_summary
                 ),
                 SettingItem.Toggle(
                     R.string.nova_ai_confirm,
