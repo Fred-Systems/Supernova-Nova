@@ -127,39 +127,71 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
     }
 
     private fun useWeatherAuto() {
-        lifecycleScope.launch {
-            (application as SupernovaApp).graph.preferences.set(Pref.dynamicWallpaper, true)
-        }
-        lifecycleScope.launch(Dispatchers.IO) {
-            val result = WeatherWallpapers.enableAuto(this@BuiltInWallpapersActivity)
-            withContext(Dispatchers.Main) {
-                toast(
-                    if (result.isSuccess) "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this@BuiltInWallpapersActivity)}"
-                    else "Could not apply: ${result.exceptionOrNull()?.message ?: ""}"
-                )
-                statusView.text = weatherStatus()
+        WallpaperTargets.show(
+            this, "Weather and time based",
+            initial = FeatureStore.weatherWpChoice(this)
+        ) { choice ->
+            lifecycleScope.launch {
+                (application as SupernovaApp).graph.preferences.set(Pref.dynamicWallpaper, true)
+            }
+            lifecycleScope.launch(Dispatchers.IO) {
+                val result = WeatherWallpapers.enableAuto(this@BuiltInWallpapersActivity, choice)
+                withContext(Dispatchers.Main) {
+                    toast(
+                        if (result.isSuccess) "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(this@BuiltInWallpapersActivity)}"
+                        else "Could not apply: ${result.exceptionOrNull()?.message ?: ""}"
+                    )
+                    statusView.text = weatherStatus()
+                }
             }
         }
     }
 
+    // Live weather applies whatever the static choice was: auto, manual or
+    // the built-in picture picked by hand. The drawer, when ticked, gets
+    // the matching still (applied first, so the live flag wins last).
     private fun useLiveWeather() {
-        FeatureStore.setLiveWeatherEffects(this, true)
-        lifecycleScope.launch {
-            (application as SupernovaApp).graph.preferences.set(Pref.animatedWallpaper, true)
-        }
-        val ok = runCatching {
-            startActivity(
-                android.content.Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                    .putExtra(
-                        android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                        android.content.ComponentName(this, WeatherLiveWallpaperService::class.java)
+        WallpaperTargets.show(
+            this, "Live weather wallpaper",
+            initial = FeatureStore.weatherWpChoice(this),
+            live = true
+        ) { choice ->
+            FeatureStore.setWeatherWpChoice(this, choice)
+            lifecycleScope.launch {
+                (application as SupernovaApp).graph.preferences.set(Pref.animatedWallpaper, true)
+                (application as SupernovaApp).graph.preferences.set(Pref.dynamicWallpaper, true)
+            }
+            lifecycleScope.launch(Dispatchers.IO) {
+                if (choice.drawer) {
+                    val metrics = resources.displayMetrics
+                    val still = WeatherWallpapers.resolveFile(this@BuiltInWallpapersActivity, null)
+                    WeatherWallpapers.weatherBitmap(
+                        this@BuiltInWallpapersActivity, still, metrics.widthPixels, metrics.heightPixels
+                    )?.let { bmp ->
+                        val drawerBmp = if (choice.drawerBlur) WallpaperTargets.blurBitmap(bmp) else bmp
+                        FeatureStore.setDrawerWallpaper(this@BuiltInWallpapersActivity, drawerBmp)
+                        if (drawerBmp !== bmp) bmp.recycle()
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    val ok = (choice.home || choice.lock) &&
+                        WallpaperTargets.applyLiveWeather(
+                            this@BuiltInWallpapersActivity, choice.homeBlur || choice.lockBlur
+                        )
+                    toast(
+                        when {
+                            ok && WallpaperTargets.liveActive(this@BuiltInWallpapersActivity) ->
+                                "Live weather wallpaper is on."
+                            ok -> "Live weather wallpaper: tap Set wallpaper in the system preview to finish."
+                            choice.drawer && !choice.home && !choice.lock ->
+                                "Drawer still set. The live wallpaper itself was not ticked."
+                            else -> "Could not start the live weather wallpaper."
+                        }
                     )
-            )
-        }.isSuccess
-        toast(
-            if (ok) "Pick the live weather wallpaper to turn it on."
-            else "Could not open the live wallpaper picker."
-        )
+                    if (::statusView.isInitialized) statusView.text = weatherStatus()
+                }
+            }
+        }
     }
 
     private fun refreshThemes() {
@@ -182,10 +214,11 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         val applied = FeatureStore.weatherWpApplied(this)
         val appliedLabel = applied.takeIf { it.isNotBlank() }
             ?.let { " Applied now: ${WeatherWallpapers.labelOf(it)}." }.orEmpty()
+        val live = if (FeatureStore.liveWallpaperOn(this)) " Live weather wallpaper is on." else ""
         return if (FeatureStore.weatherWpMode(this) == "manual") {
-            "Auto is off (a weather picture was picked by hand).$appliedLabel Tap “Use weather auto” to turn it back on."
+            "Auto is off (a weather picture was picked by hand).$appliedLabel Tap “Use weather auto” to turn it back on.$live"
         } else {
-            "Auto is on — now: ${WeatherWallpapers.currentStateLabel(this)}.$appliedLabel"
+            "Auto is on — now: ${WeatherWallpapers.currentStateLabel(this)}.$appliedLabel$live"
         }
     }
 
@@ -236,39 +269,22 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         }
     }
 
-    // Where this wallpaper goes: home, lock, drawer (any mix).
+    // Where this wallpaper goes: home, lock, drawer (any mix), each with
+    // its own blur tick beside it.
     private fun chooseTargets(entry: BuiltInWallpapers.Entry) {
-        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(NovaUi.body(this, "${entry.name} · ${entry.theme}"))
-        fun box(label: String, checked: Boolean) = CheckBox(this).apply {
-            text = label
-            isChecked = checked
-            setTextColor(NovaUi.primaryText(this@BuiltInWallpapersActivity))
+        WallpaperTargets.show(this, "${entry.name} · ${entry.theme}") { choice ->
+            apply(entry, choice)
         }
-        val home = box("Home screen", true)
-        val lock = box("Lock screen", true)
-        val drawer = box("App drawer", false)
-        column.addView(home); column.addView(lock); column.addView(drawer)
-        var dlg: android.app.Dialog? = null
-        column.addView(NovaUi.button(this, "Set wallpaper") {
-            if (!home.isChecked && !lock.isChecked && !drawer.isChecked) {
-                toast("Tick at least one place first.")
-            } else {
-                dlg?.dismiss()
-                apply(entry, home.isChecked, lock.isChecked, drawer.isChecked)
-            }
-        })
-        dlg = NovaUi.dialog(this, "Where does it go?", column)
     }
 
-    private fun apply(entry: BuiltInWallpapers.Entry, home: Boolean, lock: Boolean, drawer: Boolean) {
+    private fun apply(entry: BuiltInWallpapers.Entry, choice: WallpaperChoice) {
         toast("Setting ${entry.name}...")
         // A weather picture picked by hand: a manual choice (auto off).
         if (entry.theme == "Weather" && entry.asset.isNotBlank()) {
             val file = entry.asset.substringAfterLast('/')
             lifecycleScope.launch(Dispatchers.IO) {
                 val result = WeatherWallpapers.applyFile(
-                    this@BuiltInWallpapersActivity, file, home, lock, drawer, manual = true
+                    this@BuiltInWallpapersActivity, file, choice, manual = true
                 )
                 withContext(Dispatchers.Main) {
                     toast(
@@ -285,18 +301,10 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
             val bitmap: Bitmap = BuiltInWallpapers.render(
                 this@BuiltInWallpapersActivity, entry, metrics.widthPixels, metrics.heightPixels
             )
-            var ok = true
-            if (home || lock) {
-                var flags = 0
-                if (home) flags = flags or android.app.WallpaperManager.FLAG_SYSTEM
-                if (lock) flags = flags or android.app.WallpaperManager.FLAG_LOCK
-                ok = ok && runCatching {
-                    NovaMedia.setWallpaper(this@BuiltInWallpapersActivity, bitmap, flags)
-                }.isSuccess
-            }
-            if (drawer) {
-                ok = ok && FeatureStore.setDrawerWallpaper(this@BuiltInWallpapersActivity, bitmap)
-            }
+            val ok = runCatching {
+                WallpaperTargets.applyBitmap(this@BuiltInWallpapersActivity, bitmap, choice)
+            }.getOrDefault(false)
+            FeatureStore.setLiveWallpaperOn(this@BuiltInWallpapersActivity, false)
             bitmap.recycle()
             withContext(Dispatchers.Main) {
                 toast(if (ok) "${entry.name} is your wallpaper." else "Could not set it.")

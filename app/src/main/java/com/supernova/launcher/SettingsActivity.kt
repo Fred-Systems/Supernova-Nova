@@ -705,13 +705,13 @@ class SettingsActivity : AppCompatActivity() {
             },
             editAiFeedTopic = ::promptAiFeedTopic,
             applyAnimatedWallpaper = {
+                // The wallpapers page asks where it goes (home, lock,
+                // drawer, each with its own blur) before applying live.
                 runCatching {
                     startActivity(
-                        Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
-                            android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                            android.content.ComponentName(
-                                this, com.supernova.launcher.features.WeatherLiveWallpaperService::class.java
-                            )
+                        Intent(
+                            this,
+                            com.supernova.launcher.features.BuiltInWallpapersActivity::class.java
                         )
                     )
                 }

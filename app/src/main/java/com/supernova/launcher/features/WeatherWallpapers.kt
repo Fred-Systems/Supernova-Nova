@@ -177,14 +177,14 @@ object WeatherWallpapers {
     fun weatherBitmap(context: Context, file: String, width: Int, height: Int): Bitmap? =
         decodeAsset(context, "weather_wallpapers/$file", width, height)
 
-    // Applies one file as a normal static wallpaper. Manual picks turn
-    // auto mode off so the unlock updater never overrides them.
+    // Applies one file as a normal static wallpaper, to the chosen areas
+    // with each ticked area's own blur. Manual picks turn auto mode off so
+    // the unlock updater never overrides them. A static apply always
+    // replaces any live wallpaper, so the live flag clears here.
     suspend fun applyFile(
         context: Context,
         file: String,
-        home: Boolean = true,
-        lock: Boolean = false,
-        drawer: Boolean = false,
+        choice: WallpaperChoice = FeatureStore.weatherWpChoice(context),
         manual: Boolean = true
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -192,14 +192,12 @@ object WeatherWallpapers {
             val bitmap = weatherBitmap(context, file, metrics.widthPixels, metrics.heightPixels)
                 ?: error("Could not read $file")
             try {
-                var flags = 0
-                if (home) flags = flags or android.app.WallpaperManager.FLAG_SYSTEM
-                if (lock) flags = flags or android.app.WallpaperManager.FLAG_LOCK
-                if (flags != 0) NovaMedia.setWallpaper(context, bitmap, flags)
-                if (drawer) FeatureStore.setDrawerWallpaper(context, bitmap)
+                WallpaperTargets.applyBitmap(context, bitmap, choice)
             } finally {
                 bitmap.recycle()
             }
+            FeatureStore.setWeatherWpChoice(context, choice)
+            FeatureStore.setLiveWallpaperOn(context, false)
             FeatureStore.setWeatherWpApplied(context, file)
             if (manual) {
                 FeatureStore.setWeatherWpMode(context, "manual")
@@ -212,12 +210,11 @@ object WeatherWallpapers {
     }
 
     // Auto mode, silently: apply the resolved file only when it differs
-    // from the one already applied. No messages of any kind.
+    // from the one already applied. No messages of any kind. A live
+    // wallpaper stays live: nothing static is applied over it.
     suspend fun applyAuto(
         context: Context,
-        home: Boolean = true,
-        lock: Boolean = false,
-        drawer: Boolean = false
+        choice: WallpaperChoice = FeatureStore.weatherWpChoice(context)
     ): Result<String> = withContext(Dispatchers.IO) {
         val file = resolveFile(context, null)
         if (file == FeatureStore.weatherWpApplied(context) &&
@@ -226,7 +223,7 @@ object WeatherWallpapers {
             return@withContext Result.success(file)
         }
         FeatureStore.setWeatherWpMode(context, "auto")
-        applyFile(context, file, home, lock, drawer, manual = false)
+        applyFile(context, file, choice, manual = false)
     }
 
     // Step 1 of every unlock/open check: the time bucket from the last
@@ -234,6 +231,20 @@ object WeatherWallpapers {
     // refreshes the weather in the background when it is stale.
     suspend fun refreshForUnlock(context: Context) {
         if (FeatureStore.weatherWpMode(context) != "auto") return
+        // The live wallpaper engine tracks the weather itself; applying a
+        // static still here would knock it out, so only refresh the
+        // cached condition below and leave the live wallpaper alone.
+        if (FeatureStore.liveWallpaperOn(context)) {
+            val staleLive = System.currentTimeMillis() - FeatureStore.weatherWpFetchedAt(context) >
+                WEATHER_STALE_MS
+            if (staleLive) {
+                val weather = GeoWeather.weather(context).getOrNull() ?: return
+                FeatureStore.setWeatherWpConditionCode(context, weather.code)
+                FeatureStore.setWeatherWpFetchedAt(context, System.currentTimeMillis())
+                FeatureStore.saveLastLocation(context, weather.latLon.lat, weather.latLon.lon)
+            }
+            return
+        }
         runCatching { applyAuto(context) }
         val stale = System.currentTimeMillis() - FeatureStore.weatherWpFetchedAt(context) >
             WEATHER_STALE_MS
@@ -250,9 +261,7 @@ object WeatherWallpapers {
     // applies the correct current image straight away.
     suspend fun enableAuto(
         context: Context,
-        home: Boolean = true,
-        lock: Boolean = false,
-        drawer: Boolean = false
+        choice: WallpaperChoice = FeatureStore.weatherWpChoice(context)
     ): Result<String> = withContext(Dispatchers.IO) {
         FeatureStore.setWeatherWpMode(context, "auto")
         val weather = GeoWeather.weather(context).getOrNull()
@@ -263,8 +272,9 @@ object WeatherWallpapers {
         }
         // Force the apply even when the same file is already up (auto was
         // off, so nothing is tracking it consistently).
+        FeatureStore.setWeatherWpChoice(context, choice)
         FeatureStore.setWeatherWpApplied(context, "")
-        applyAuto(context, home, lock, drawer)
+        applyAuto(context, choice)
     }
 
     private const val WEATHER_STALE_MS = 30 * 60 * 1000L

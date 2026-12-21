@@ -10,8 +10,9 @@ import androidx.appcompat.app.AppCompatActivity
 // The phone Settings app, asked for by its Safe Mode code: while Safe Mode
 // is locked (and the setup option is on), opening Settings — from the home
 // screen or the status bar — lands here first. A correct code opens
-// Settings and keeps it open for a while; a specific settings panel opened
-// directly (a tile or shortcut to one setting) is not gated.
+// Settings for that visit only: leaving Settings clears the unlock, so
+// coming back inside Safe Mode asks again. A specific settings panel
+// opened directly (a tile or shortcut to one setting) is not gated.
 class SafeSettingsGateActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,7 +20,10 @@ class SafeSettingsGateActivity : AppCompatActivity() {
         val root = NovaUi.root(this)
         root.addView(NovaUi.title(this, "Settings are locked"))
         root.addView(NovaUi.body(this,
-            "Safe Mode is on, so the Settings app needs your Safe Mode code. " +
+            "Settings are locked by admin due to kashris. " +
+                "Please contact the admin to unlock with the Safe Mode code."))
+        root.addView(NovaUi.body(this,
+            "Every visit to Settings inside Safe Mode asks for the code again. " +
                 "Once it is open, every setting inside works as usual."))
         val code = NovaUi.input(this, "Safe Mode code").apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
@@ -65,7 +69,7 @@ class SafeSettingsGateActivity : AppCompatActivity() {
         fun shouldGate(context: android.content.Context): Boolean =
             FeatureStore.safeLocked(context) &&
                 FeatureStore.safeLockSettings(context) &&
-                !FeatureStore.settingsUnlockedRecently(context)
+                !FeatureStore.settingsUnlockedActive(context)
 
         fun gateIntent(context: android.content.Context): Intent =
             Intent(context, SafeSettingsGateActivity::class.java)

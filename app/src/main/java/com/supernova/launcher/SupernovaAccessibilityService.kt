@@ -59,6 +59,7 @@ class SupernovaAccessibilityService : AccessibilityService() {
     // allowance, return home right away. Checked on package changes only,
     // with notifications rate-limited per package.
     private var limitLastPackage: String? = null
+    private var gateLaunchedAt = 0L
     private var limitLastNotifyAt = 0L
     private val limitNotifiedAt = HashMap<String, Long>()
 
@@ -68,6 +69,14 @@ class SupernovaAccessibilityService : AccessibilityService() {
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) return
         val pkg = event.packageName?.toString() ?: return
+        // Leaving Settings for any other app ends the visit: the next
+        // entry inside Safe Mode asks for the code again.
+        val isSettingsPkg = pkg == "com.android.settings" || pkg.endsWith(".settings")
+        if (!isSettingsPkg && pkg != packageName &&
+            com.supernova.launcher.features.FeatureStore.settingsUnlockedActive(this)
+        ) {
+            com.supernova.launcher.features.FeatureStore.clearSettingsUnlock(this)
+        }
         if (pkg == packageName || pkg == "com.android.systemui") return
         // Safe Mode's Settings lock, for the status-bar route the launcher
         // cannot see: the Settings app's main screen asks for the Safe code;
@@ -80,10 +89,16 @@ class SupernovaAccessibilityService : AccessibilityService() {
         if ((pkg == "com.android.settings" || pkg.endsWith(".settings")) && isSettingsHome &&
             com.supernova.launcher.features.SafeSettingsGateActivity.shouldGate(this)
         ) {
-            runCatching {
-                startActivity(
-                    com.supernova.launcher.features.SafeSettingsGateActivity.gateIntent(this)
-                )
+            // One gate at a time: Settings keeps reporting its window
+            // behind the gate, and stacking gates would queue them.
+            val nowGate = System.currentTimeMillis()
+            if (nowGate - gateLaunchedAt > 3000) {
+                gateLaunchedAt = nowGate
+                runCatching {
+                    startActivity(
+                        com.supernova.launcher.features.SafeSettingsGateActivity.gateIntent(this)
+                    )
+                }
             }
             return
         }

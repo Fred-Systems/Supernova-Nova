@@ -255,10 +255,8 @@ object DynamicWallpaper {
 
     suspend fun applyForNow(
         context: Context,
-        home: Boolean = true,
-        lock: Boolean = false,
-        drawer: Boolean = false
-    ): Result<String> = WeatherWallpapers.enableAuto(context, home, lock, drawer)
+        choice: WallpaperChoice = FeatureStore.weatherWpChoice(context)
+    ): Result<String> = WeatherWallpapers.enableAuto(context, choice)
         .map { file -> "Weather and time based — now: ${WeatherWallpapers.currentStateLabel(context)}" }
 
     fun isDaytime(): Boolean = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 6..18
@@ -276,7 +274,9 @@ object DynamicWallpaper {
             if (isDay) WeatherWallpapers.Bucket.DAY else WeatherWallpapers.Bucket.NIGHT
         )
         return kotlinx.coroutines.runBlocking {
-            WeatherWallpapers.applyFile(context, file, home, lock, drawer, manual = false)
+            WeatherWallpapers.applyFile(
+                context, file, WallpaperChoice(home, lock, drawer), manual = false
+            )
         }
     }
 

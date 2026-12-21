@@ -1,0 +1,24 @@
+Supernova Nova v0.4.21
+
+Wallpapers: targets and blur everywhere
+- Every wallpaper choice (built-in pictures, Weather and time based, Live weather, AI images and picked images) now opens the same dialog: Home screen and Lock screen ticked to start, App drawer unticked, and a Blur tick beside each place that softens the wallpaper in that place only.
+- Live weather now actually goes live: tapping Live weather applies it directly (with the system preview as fallback), keeps working whether weather auto is on or a specific weather picture was picked by hand, and silent unlock refreshes no longer knock it out with a static still. The live wallpaper can blur its picture too.
+- The last targets-and-blur choice is remembered and reused by weather auto mode after that.
+
+Safe Mode and restricted area
+- The Settings lock now asks on every visit: unlock Settings inside Safe Mode, leave it, and coming back asks for the Safe code again (until Safe Mode is exited or the lock is turned off in setup). The lock screen now says Settings are locked by admin due to kashris, and to contact the admin to unlock with the Safe Mode code.
+- A hidden restricted area no longer comes up in launcher search at all.
+
+Scheduled tasks
+- The scheduled-tasks screen now explains every field before you fill it in: what the task text does, how the minutes-from-now timing works (including 1440 for tomorrow this time), what Repeat every day does, Chat versus Agent, and where results arrive. Scheduling confirms the exact date and time.
+
+AI chat, modernized
+- A calm ChatGPT/Gemini-style screen: slim header with status (Ready / Thinking), Auto/Chat/Agent as segmented chips, small avatars beside replies with times, a Thinking line while Nova works, and starter suggestions as tappable cards.
+- The composer is now symbol buttons inside the message field — attach (paperclip), voice (microphone) and send (arrow) — no words taking room. AI settings (More menu) can hide the voice button.
+- Pictures in replies load properly: redirects the platform would not follow are handled by hand, a second header style is tried when a host refuses the first, corrupt cache entries are dropped, and a picture that still cannot load shows "Tap to try again" instead of a blank area. Tap a loaded picture to see it full-size. When you ask for several pictures at once, Nova now embeds that many.
+- New human face avatars (four drawn people) beside Orb, Robot, Spark and Ghost, with a live preview in the picker; many more name suggestions at first setup. Per-message avatars no longer run animation loops, and a chat render problem now reports itself instead of crashing the AI area.
+
+Files, Gallery and Media, modernized
+- Files: gradient header with counts, All/Pictures/Videos/Text/Other filter chips, card rows with real thumbnails, kind, size and date, and a viewer header with Back, details and Delete.
+- Gallery: gradient header with counts, All/Photos/Videos filters, rounded tiles with a play badge on videos, long-press to delete, and a viewer with size/date details and Share.
+- Media: section headers with item counts, rounded tiles, and long-press delete beside the Delete button.

@@ -44,7 +44,18 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     // -- Identity ------------------------------------------------------------
 
-    val NAME_SUGGESTIONS = listOf("Nova", "Supernova", "Aria", "Echo", "Orion", "Lyra", "Sage", "Vega")
+    val NAME_SUGGESTIONS = listOf(
+        "Nova", "Supernova", "Aria", "Echo", "Orion", "Lyra", "Sage", "Vega",
+        "Luna", "Milo", "Ivy", "Atlas", "Cleo", "Felix", "June", "Kai",
+        "Maeve", "Noah", "Olive", "Theo", "Wren", "Zara", "Adam", "Maya",
+        "Sol", "Nia", "Remy", "Tara"
+    )
+
+    // Hide the Ai chat's voice button (icon row stays attach + send).
+    fun hideAiVoiceButton(context: Context): Boolean =
+        prefs(context).getBoolean("ai_hide_voice", false)
+    fun setHideAiVoiceButton(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("ai_hide_voice", on).apply()
 
     fun aiName(context: Context): String = prefs(context).getString("ai_name", null)?.takeIf { it.isNotBlank() } ?: ""
     fun setAiName(context: Context, name: String) = prefs(context).edit().putString("ai_name", name.trim()).apply()
@@ -319,14 +330,23 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).edit().putFloat("widget_text_scale_$widgetId", scale).apply()
 
     // -- Safe Mode locks the system Settings app behind its code -------------
-    // On by default; the Safe setup screen can untick it. After a correct
-    // code the Settings app stays open for a while without asking again.
+    // On by default; the Safe setup screen can untick it. A correct code
+    // opens Settings for that visit only: leaving Settings (the launcher
+    // or any other app coming forward) clears the unlock, so coming back
+    // to Settings inside Safe Mode asks for the code again. Exiting Safe
+    // Mode or turning this lock off also clears it.
     fun safeLockSettings(context: Context): Boolean =
         prefs(context).getBoolean("safe_lock_settings", true)
-    fun setSafeLockSettings(context: Context, on: Boolean) =
+    fun setSafeLockSettings(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("safe_lock_settings", on).apply()
+        if (!on) clearSettingsUnlock(context)
+    }
     fun markSettingsUnlocked(context: Context) =
         prefs(context).edit().putLong("settings_unlocked_at", System.currentTimeMillis()).apply()
+    fun clearSettingsUnlock(context: Context) =
+        prefs(context).edit().putLong("settings_unlocked_at", 0L).apply()
+    fun settingsUnlockedActive(context: Context): Boolean =
+        prefs(context).getLong("settings_unlocked_at", 0L) > 0L
     fun settingsUnlockedRecently(context: Context): Boolean =
         System.currentTimeMillis() - prefs(context).getLong("settings_unlocked_at", 0L) < 10 * 60 * 1000L
 
@@ -386,6 +406,33 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getLong("weather_wp_fetched_at", 0L)
     fun setWeatherWpFetchedAt(context: Context, at: Long) =
         prefs(context).edit().putLong("weather_wp_fetched_at", at).apply()
+
+    // Where the weather wallpaper goes, and which areas blur it: the last
+    // choice from the targets dialog, reused by every later auto apply.
+    // Packed as home,lock,drawer,homeBlur,lockBlur,drawerBlur (1/0).
+    fun weatherWpChoice(context: Context): WallpaperChoice {
+        val raw = prefs(context).getString("weather_wp_choice", null).orEmpty()
+        val v = raw.split(',').map { it.trim() == "1" }
+        return if (v.size == 6) WallpaperChoice(v[0], v[1], v[2], v[3], v[4], v[5])
+        else WallpaperChoice()
+    }
+    fun setWeatherWpChoice(context: Context, choice: WallpaperChoice) =
+        prefs(context).edit().putString(
+            "weather_wp_choice",
+            listOf(choice.home, choice.lock, choice.drawer, choice.homeBlur, choice.lockBlur, choice.drawerBlur)
+                .joinToString(",") { if (it) "1" else "0" }
+        ).apply()
+
+    // The live weather wallpaper is the active wallpaper (not a static
+    // still): unlock refreshes must not overwrite it with a static image.
+    fun liveWallpaperOn(context: Context): Boolean =
+        prefs(context).getBoolean("live_wallpaper_on", false)
+    fun setLiveWallpaperOn(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("live_wallpaper_on", on).apply()
+    fun liveWallpaperBlur(context: Context): Boolean =
+        prefs(context).getBoolean("live_wallpaper_blur", false)
+    fun setLiveWallpaperBlur(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("live_wallpaper_blur", on).apply()
 
     // The daily random built-in wallpaper: on, its source theme ("" = all),
     // and the day it last ran.
@@ -538,7 +585,10 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setSafeFeedEnabled(context: Context, enabled: Boolean) =
         prefs(context).edit().putBoolean("safe_feed_enabled", enabled).apply()
 
-    fun setSafeLocked(context: Context, locked: Boolean) = prefs(context).edit().putBoolean("safe_locked", locked).apply()
+    fun setSafeLocked(context: Context, locked: Boolean) {
+        prefs(context).edit().putBoolean("safe_locked", locked).apply()
+        if (!locked) clearSettingsUnlock(context)
+    }
 
     // Features hidden behind the code: while on, their entry points disappear
     // and turning them back needs the code.

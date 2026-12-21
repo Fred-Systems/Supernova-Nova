@@ -28,6 +28,10 @@ class SafeFilesActivity : AppCompatActivity() {
     private lateinit var column: LinearLayout
     private var viewing: File? = null
     private var video: VideoView? = null
+    private var filter: Kind? = null
+    private var allFiles: List<File> = emptyList()
+    private lateinit var countLabel: TextView
+    private val filterRow = mutableListOf<Pair<Kind?, android.widget.TextView>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +63,31 @@ class SafeFilesActivity : AppCompatActivity() {
     private fun showList() {
         viewing = null
         val root = root()
-        root.addView(NovaUi.title(this, "Files"))
+        val header = NovaUi.headerCard(this, "Files", "Added by the admin in Safe Mode setup.")
+        countLabel = NovaUi.body(this, "", 12f, 0xCCFFFFFF.toInt())
+        header.addView(countLabel)
+        root.addView(header)
+        // Filter chips: All, then one per kind present in spirit.
+        val chips = NovaUi.row(this)
+        filterRow.clear()
+        val filters = listOf<Pair<Kind?, String>>(
+            null to "All", Kind.IMAGE to "Pictures", Kind.VIDEO to "Videos",
+            Kind.TEXT to "Text", Kind.OTHER to "Other"
+        )
+        filters.forEach { (kindFilter, label) ->
+            val chip = NovaUi.chip(this, label) {
+                filter = kindFilter
+                refreshFilterChips()
+                renderFiles()
+            }
+            filterRow += kindFilter to chip
+            chips.addView(chip)
+        }
+        root.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chips)
+        })
+        refreshFilterChips()
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
             addView(column)
@@ -71,6 +99,19 @@ class SafeFilesActivity : AppCompatActivity() {
         load()
     }
 
+    private fun refreshFilterChips() {
+        filterRow.forEach { (kindFilter, chip) ->
+            val active = kindFilter == filter
+            chip.setTextColor(if (active) android.graphics.Color.WHITE else NovaUi.primaryText(this))
+            chip.background = getDrawable(
+                if (active) com.supernova.launcher.R.drawable.bg_nova_primary
+                else com.supernova.launcher.R.drawable.bg_nova_chip
+            )
+            chip.typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD
+                else android.graphics.Typeface.DEFAULT
+        }
+    }
+
     private fun load() {
         lifecycleScope.launch(Dispatchers.IO) {
             val files = FeatureStore.safeFilesDir(this@SafeFilesActivity)
@@ -78,28 +119,81 @@ class SafeFilesActivity : AppCompatActivity() {
                 ?.sortedWith(com.supernova.launcher.data.LabelOrder.by { it.name })
                 ?: emptyList()
             withContext(Dispatchers.Main) {
-                column.removeAllViews()
-                if (files.isEmpty()) {
-                    column.addView(NovaUi.body(this@SafeFilesActivity,
-                        "Nothing here yet. Files added by the admin in Safe Mode setup appear here."))
-                    return@withContext
-                }
-                files.forEach { file -> column.addView(rowFor(file)) }
+                allFiles = files
+                val total = files.sumOf { it.length() }
+                countLabel.text = "${files.size} file(s)" +
+                    if (total > 0) " · ${sizeLabel(total)}" else ""
+                renderFiles()
             }
         }
     }
 
-    private fun rowFor(file: File): LinearLayout {
-        val row = NovaUi.row(this).apply {
-            setPadding(0, NovaUi.dp(this@SafeFilesActivity, 8), 0, NovaUi.dp(this@SafeFilesActivity, 8))
+    private fun renderFiles() {
+        if (!::column.isInitialized) return
+        column.removeAllViews()
+        val files = allFiles.filter { filter == null || kind(it) == filter }
+        if (allFiles.isEmpty()) {
+            column.addView(emptyCard(
+                "Nothing here yet.",
+                "Files added by the admin in Safe Mode setup appear here."))
+            return
         }
-        row.addView(NovaUi.body(this, kindLabel(file), 20f, NovaUi.primaryText(this)))
+        if (files.isEmpty()) {
+            column.addView(emptyCard(
+                "Nothing in this section.",
+                "Try All, or another section above."))
+            return
+        }
+        files.forEach { file -> column.addView(rowFor(file)) }
+    }
+
+    private fun emptyCard(title: String, subtitle: String): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            NovaUi.cardBackground(this@SafeFilesActivity, this)
+            setPadding(NovaUi.dp(this@SafeFilesActivity, 18), NovaUi.dp(this@SafeFilesActivity, 22),
+                NovaUi.dp(this@SafeFilesActivity, 18), NovaUi.dp(this@SafeFilesActivity, 22))
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@SafeFilesActivity, 12) }
+            addView(NovaUi.title(this@SafeFilesActivity, title, 16f))
+            addView(NovaUi.body(this@SafeFilesActivity, subtitle, 13f))
+        }
+
+    private fun rowFor(file: File): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            NovaUi.cardBackground(this@SafeFilesActivity, this)
+            setPadding(NovaUi.dp(this@SafeFilesActivity, 10), NovaUi.dp(this@SafeFilesActivity, 8),
+                NovaUi.dp(this@SafeFilesActivity, 10), NovaUi.dp(this@SafeFilesActivity, 8))
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = NovaUi.dp(this@SafeFilesActivity, 4)
+                bottomMargin = NovaUi.dp(this@SafeFilesActivity, 4)
+            }
+        }
+        val tileSize = NovaUi.dp(this, 52)
+        val tile = NovaUi.thumb(this, tileSize, tileSize)
+        row.addView(tile)
+        loadThumb(file, tile)
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(NovaUi.body(this, file.name, 15f, NovaUi.primaryText(this)))
-        texts.addView(NovaUi.body(this, sizeLabel(file.length()), 12f))
+        texts.addView(NovaUi.body(this, file.name, 15f, NovaUi.primaryText(this)).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        val date = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
+            .format(java.util.Date(file.lastModified()))
+        texts.addView(NovaUi.body(this,
+            "${kindName(file)} · ${sizeLabel(file.length())} · $date", 12f))
         row.addView(texts, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = NovaUi.dp(this@SafeFilesActivity, 12)
         })
+        row.addView(NovaUi.body(this, "›", 20f, NovaUi.secondaryText(this)))
+        row.isClickable = true
         row.setOnClickListener { open(file) }
         row.setOnLongClickListener {
             NovaUi.confirm(this, file.name, "Remove this file?", "Remove") {
@@ -109,6 +203,42 @@ class SafeFilesActivity : AppCompatActivity() {
             true
         }
         return row
+    }
+
+    private fun loadThumb(file: File, tile: ImageView) {
+        when (kind(file)) {
+            Kind.IMAGE -> lifecycleScope.launch(Dispatchers.IO) {
+                val bmp = runCatching {
+                    BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply {
+                        inSampleSize = 8
+                    })
+                }.getOrNull()
+                if (bmp != null) withContext(Dispatchers.Main) { tile.setImageBitmap(bmp) }
+            }
+            Kind.VIDEO -> lifecycleScope.launch(Dispatchers.IO) {
+                val bmp = runCatching {
+                    val retriever = android.media.MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(file.absolutePath)
+                        retriever.getFrameAtTime(0)
+                    } finally {
+                        retriever.release()
+                    }
+                }.getOrNull()
+                if (bmp != null) withContext(Dispatchers.Main) { tile.setImageBitmap(bmp) }
+            }
+            else -> {
+                tile.setImageBitmap(null)
+                tile.contentDescription = kindName(file)
+            }
+        }
+    }
+
+    private fun kindName(file: File): String = when (kind(file)) {
+        Kind.IMAGE -> "Picture"
+        Kind.VIDEO -> "Video"
+        Kind.TEXT -> "Text"
+        else -> file.extension.uppercase().ifBlank { "File" }
     }
 
     private fun kindLabel(file: File): String = when (kind(file)) {
@@ -149,16 +279,30 @@ class SafeFilesActivity : AppCompatActivity() {
         }
     }
 
-    // The viewer's frame: a header with the file's name and Back, then the
-    // content.
+    // The viewer's frame: a header with Back, the file's name and kind,
+    // and Delete, then the content.
     private fun viewerRoot(file: File): LinearLayout {
         val root = root()
         val header = NovaUi.row(this)
-        header.addView(NovaUi.smallButton(this, "Back") { showList() })
-        header.addView(NovaUi.body(this, file.name, 15f, NovaUi.primaryText(this)),
+        header.addView(NovaUi.smallButton(this, "‹ Back") { showList() })
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(NovaUi.body(this, file.name, 15f, NovaUi.primaryText(this)).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        texts.addView(NovaUi.body(this,
+            "${kindName(file)} · ${sizeLabel(file.length())}", 12f))
+        header.addView(texts,
             LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = NovaUi.dp(this@SafeFilesActivity, 10)
             })
+        header.addView(NovaUi.smallButton(this, "Delete") {
+            NovaUi.confirm(this, file.name, "Remove this file?", "Remove") {
+                video?.stopPlayback()
+                file.delete()
+                showList()
+            }
+        })
         root.addView(header)
         return root
     }
@@ -181,12 +325,6 @@ class SafeFilesActivity : AppCompatActivity() {
             val bitmap = decodeSampled(file)
             withContext(Dispatchers.Main) { if (bitmap != null) image.setImageBitmap(bitmap) }
         }
-        root.addView(NovaUi.smallButton(this, "Delete file") {
-            NovaUi.confirm(this, file.name, "Remove this file?", "Remove") {
-                file.delete()
-                showList()
-            }
-        })
     }
 
     // Big pictures are read at the screen's size, not their own.
@@ -221,13 +359,6 @@ class SafeFilesActivity : AppCompatActivity() {
         }.onFailure {
             root.addView(NovaUi.body(this, "This video could not be played.", 14f, NovaUi.primaryText(this)))
         }
-        root.addView(NovaUi.smallButton(this, "Delete file") {
-            NovaUi.confirm(this, file.name, "Remove this file?", "Remove") {
-                player.stopPlayback()
-                file.delete()
-                showList()
-            }
-        })
     }
 
     private fun showText(file: File) {

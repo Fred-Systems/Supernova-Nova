@@ -19,14 +19,32 @@ import java.io.File
 class SafeGalleryActivity : AppCompatActivity() {
 
     private lateinit var countLabel: android.widget.TextView
+    private lateinit var grid: GridLayout
+    private var allFiles: List<File> = emptyList()
+    // 0 all, 1 photos, 2 videos.
+    private var filter = 0
+    private val filterChips = mutableListOf<Pair<Int, android.widget.TextView>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = NovaUi.root(this)
-        root.addView(NovaUi.title(this, "Gallery"))
-        countLabel = NovaUi.body(this, "Loading...")
-        root.addView(countLabel)
-        val grid = GridLayout(this).apply { columnCount = 3 }
+        val header = NovaUi.headerCard(this, "Gallery", "Photos and videos from the Safe camera.")
+        countLabel = NovaUi.body(this, "Loading…", 12f, 0xCCFFFFFF.toInt())
+        header.addView(countLabel)
+        root.addView(header)
+        val chips = NovaUi.row(this)
+        listOf(0 to "All", 1 to "Photos", 2 to "Videos").forEach { (value, label) ->
+            val chip = NovaUi.chip(this, label) {
+                filter = value
+                refreshChips()
+                renderGrid()
+            }
+            filterChips += value to chip
+            chips.addView(chip)
+        }
+        root.addView(chips)
+        refreshChips()
+        grid = GridLayout(this).apply { columnCount = 3 }
         val scroll = ScrollView(this).apply {
             addView(grid)
             layoutParams = LinearLayout.LayoutParams(
@@ -36,16 +54,32 @@ class SafeGalleryActivity : AppCompatActivity() {
         }
         root.addView(scroll)
         setContentView(root)
-        load(grid)
+        load()
     }
 
-    private fun load(grid: GridLayout) {
+    private fun refreshChips() {
+        filterChips.forEach { (value, chip) ->
+            val active = value == filter
+            chip.setTextColor(if (active) android.graphics.Color.WHITE else NovaUi.primaryText(this))
+            chip.background = getDrawable(
+                if (active) com.supernova.launcher.R.drawable.bg_nova_primary
+                else com.supernova.launcher.R.drawable.bg_nova_chip
+            )
+            chip.typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD
+                else android.graphics.Typeface.DEFAULT
+        }
+    }
+
+    private fun isVideoFile(file: File): Boolean = file.name.endsWith(".mp4", true)
+
+    private fun load() {
         lifecycleScope.launch(Dispatchers.IO) {
             val dir = File(filesDir, "safe_camera")
             val files = dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }
                 ?: emptyList()
             withContext(Dispatchers.Main) {
-                val videos = files.count { it.name.endsWith(".mp4", true) }
+                allFiles = files
+                val videos = files.count { isVideoFile(it) }
                 val photos = files.size - videos
                 countLabel.text = buildString {
                     append(files.size).append(" item(s)")
@@ -56,12 +90,32 @@ class SafeGalleryActivity : AppCompatActivity() {
                         if (total >= 1_000_000) "${total / 1_000_000} MB" else "${total / 1000} KB"
                     )
                 }
-                if (files.isEmpty()) {
-                    grid.addView(NovaUi.body(this@SafeGalleryActivity, "Nothing here yet. Photos, videos and panoramas from the Camera appear here."))
-                    return@withContext
-                }
-                val cell = (resources.displayMetrics.widthPixels - NovaUi.dp(this@SafeGalleryActivity, 32)) / 3
-                files.forEach { file ->
+                renderGrid()
+            }
+        }
+    }
+
+    private fun renderGrid() {
+        if (!::grid.isInitialized) return
+        grid.removeAllViews()
+        val files = allFiles.filter { file ->
+            when (filter) {
+                1 -> !isVideoFile(file)
+                2 -> isVideoFile(file)
+                else -> true
+            }
+        }
+        if (allFiles.isEmpty()) {
+            grid.addView(NovaUi.body(this@SafeGalleryActivity,
+                "Nothing here yet. Photos, videos and panoramas from the Camera appear here."))
+            return
+        }
+        if (files.isEmpty()) {
+            grid.addView(NovaUi.body(this@SafeGalleryActivity, "Nothing in this section yet."))
+            return
+        }
+        val cell = (resources.displayMetrics.widthPixels - NovaUi.dp(this@SafeGalleryActivity, 32)) / 3
+        files.forEach { file ->
                     val frame = android.widget.FrameLayout(this@SafeGalleryActivity).apply {
                         layoutParams = GridLayout.LayoutParams().apply {
                             width = cell; height = cell
@@ -87,19 +141,21 @@ class SafeGalleryActivity : AppCompatActivity() {
                         contentDescription = file.name
                     }
                     frame.addView(thumb)
-                    if (file.name.endsWith(".mp4", true)) {
+                    if (isVideoFile(file)) {
                         frame.addView(android.widget.TextView(this@SafeGalleryActivity).apply {
                             text = "▶"
-                            textSize = 18f
+                            textSize = 13f
+                            gravity = android.view.Gravity.CENTER
                             setTextColor(android.graphics.Color.WHITE)
-                            setShadowLayer(6f, 0f, 2f, android.graphics.Color.BLACK)
+                            background = getDrawable(com.supernova.launcher.R.drawable.bg_nova_primary)
+                            val badge = NovaUi.dp(this@SafeGalleryActivity, 26)
+                            setPadding(0, 0, 0, NovaUi.dp(this@SafeGalleryActivity, 2))
                             layoutParams = android.widget.FrameLayout.LayoutParams(
-                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                                badge, badge,
                                 android.view.Gravity.BOTTOM or android.view.Gravity.END
                             ).apply {
                                 rightMargin = NovaUi.dp(this@SafeGalleryActivity, 6)
-                                bottomMargin = NovaUi.dp(this@SafeGalleryActivity, 4)
+                                bottomMargin = NovaUi.dp(this@SafeGalleryActivity, 6)
                             }
                         })
                     }
@@ -122,8 +178,23 @@ class SafeGalleryActivity : AppCompatActivity() {
                     }
                     frame.setOnClickListener { showFull(file) }
                     frame.isClickable = true
-                }
-            }
+                    frame.setOnLongClickListener {
+                        NovaUi.confirm(this@SafeGalleryActivity, file.name,
+                            "Delete this item?", "Delete") {
+                            if (file.delete()) {
+                                Toast.makeText(
+                                    this@SafeGalleryActivity, "Deleted.", Toast.LENGTH_SHORT
+                                ).show()
+                                load()
+                            } else {
+                                Toast.makeText(
+                                    this@SafeGalleryActivity, "Could not delete that item.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                        true
+                    }
         }
     }
 
@@ -191,8 +262,29 @@ class SafeGalleryActivity : AppCompatActivity() {
             }
             column.addView(image)
         }
+        val dateText = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date(file.lastModified()))
+        val sizeText = if (file.length() >= 1_000_000) "${file.length() / 1_000_000} MB"
+            else "${file.length() / 1000} KB"
+        column.addView(NovaUi.body(this,
+            "${if (isVideoFile(file)) "Video" else "Photo"} · $sizeText · $dateText",
+            12f, NovaUi.primaryText(this)))
         var dlg: android.app.Dialog? = null
         val row = NovaUi.row(this)
+        row.addView(NovaUi.smallButton(this, "Share") {
+            runCatching {
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    this, "$packageName.fileprovider", file
+                )
+                val share = android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    .setType(if (isVideoFile(file)) "video/*" else "image/*")
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(android.content.Intent.createChooser(share, "Share"))
+            }.onFailure {
+                Toast.makeText(this, "Sharing is not available for this item.", Toast.LENGTH_SHORT).show()
+            }
+        })
         player?.let { video ->
             row.addView(NovaUi.smallButton(this, "Fullscreen") {
                 val window = dlg?.window

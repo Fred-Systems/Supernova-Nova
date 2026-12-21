@@ -26,7 +26,17 @@ class NovaSettingsSearchProvider(
                 .also { index = it }
         }
         val appContext = context.applicationContext
-        return idx.search(query, prefs(), limit = MAX_HITS).map { hit ->
+        val current = prefs()
+        return idx.search(query, current, limit = MAX_HITS)
+            // While the restricted area is hidden, nothing of it comes up
+            // in search at all (its rows normally stay listed, naming the
+            // hiding setting; a hidden area must not be findable).
+            .filterNot { hit ->
+                current.restrictedHidden &&
+                    hit.entry.hiddenBy(current)?.setting ==
+                    com.supernova.launcher.R.string.nova_restricted_hide
+            }
+            .map { hit ->
             val entry = hit.entry
             SearchResult.Shortcut(
                 packageName = appContext.packageName,

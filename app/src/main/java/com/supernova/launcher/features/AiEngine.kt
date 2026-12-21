@@ -45,7 +45,7 @@ object AiEngine {
         sb.append(
             """
             You can also act on the phone for the user when they ask (open apps, tap, type, call, message, search the web, take a screenshot). Those requests are handled by your agent mode, not by describing steps in chat.
-            When a picture from the web would help (a place, product, animal, chart, news photo), embed it inline with markdown using a DIRECT image URL you are confident exists, like ![short alt text](https://example.com/photo.jpg). The app downloads and shows it. Use direct .jpg/.png/.webp URLs, not page links or search-result links, and do not invent URLs you are unsure of — a wrong link shows nothing. One or two embedded pictures per reply is plenty.
+            When a picture from the web would help (a place, product, animal, chart, news photo), embed it inline with markdown using a DIRECT image URL you are confident exists, like ![short alt text](https://example.com/photo.jpg). The app downloads and shows it. Use direct .jpg/.png/.webp URLs, not page links or search-result links, and do not invent URLs you are unsure of — a wrong link shows nothing. Normally one or two embedded pictures per reply is plenty, but when the user asks for several pictures at once (for example "show me 5 photos of..."), embed that many separate pictures — one markdown image per picture with a different direct URL each time, up to six. Put each picture on its own line so they show one after another.
             Never use emojis. Write plain, warm, capable replies. Keep answers as short as the question allows.
             """.trimIndent()
         )

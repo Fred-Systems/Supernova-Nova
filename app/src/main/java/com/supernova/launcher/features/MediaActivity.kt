@@ -42,8 +42,7 @@ class MediaActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = NovaUi.root(this)
-        root.addView(NovaUi.title(this, "Media"))
-        root.addView(NovaUi.body(this,
+        root.addView(NovaUi.headerCard(this, "Media",
             "Everything the assistant saved: pictures, screenshots, recordings and downloads."))
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         contentColumn = column
@@ -83,10 +82,21 @@ class MediaActivity : AppCompatActivity() {
                     return@withContext
                 }
                 sections.forEach { (title, rows) ->
-                    column.addView(NovaUi.title(this@MediaActivity, title, 17f))
+                    val head = NovaUi.row(this@MediaActivity).apply {
+                        setPadding(0, NovaUi.dp(this@MediaActivity, 14), 0, NovaUi.dp(this@MediaActivity, 6))
+                    }
+                    head.addView(NovaUi.title(this@MediaActivity, title, 17f),
+                        LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    head.addView(NovaUi.body(this@MediaActivity,
+                        "${rows.size} item(s)", 12f))
+                    column.addView(head)
                     val grid = GridLayout(this@MediaActivity).apply { columnCount = 3 }
                     rows.take(30).forEach { row -> grid.addView(cellFor(row)) }
                     column.addView(grid)
+                    if (rows.size > 30) {
+                        column.addView(NovaUi.body(this@MediaActivity,
+                            "Showing the newest 30 of ${rows.size}.", 12f))
+                    }
                 }
             }
         }
@@ -161,20 +171,25 @@ class MediaActivity : AppCompatActivity() {
             setPadding(NovaUi.dp(this@MediaActivity, 3), NovaUi.dp(this@MediaActivity, 5),
                 NovaUi.dp(this@MediaActivity, 3), NovaUi.dp(this@MediaActivity, 5))
         }
-        val thumb = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            contentDescription = row.title
-            setBackgroundColor(android.graphics.Color.DKGRAY)
-        }
         val size = (resources.displayMetrics.widthPixels - NovaUi.dp(this, 44)) / 3
-        thumb.layoutParams = LinearLayout.LayoutParams(size, size)
+        val thumb = NovaUi.thumb(this, size, size).apply {
+            contentDescription = row.title
+        }
         cell.addView(thumb)
         cell.addView(NovaUi.body(this, row.title, 10f, NovaUi.primaryText(this)).apply {
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = android.view.Gravity.CENTER
         })
+        if (row.subtitle.isNotBlank()) {
+            cell.addView(NovaUi.body(this, row.subtitle, 10f).apply {
+                maxLines = 1
+                gravity = android.view.Gravity.CENTER
+            })
+        }
         cell.addView(NovaUi.smallButton(this, "Delete") { confirmDelete(row) })
         cell.setOnClickListener { open(row) }
+        cell.setOnLongClickListener { confirmDelete(row); true }
         lifecycleScope.launch(Dispatchers.IO) {
             val bmp = thumbnail(row)
             if (bmp != null) withContext(Dispatchers.Main) { thumb.setImageBitmap(bmp) }
@@ -245,6 +260,9 @@ class MediaActivity : AppCompatActivity() {
                 }.getOrNull()
                 if (bmp != null) withContext(Dispatchers.Main) { image.setImageBitmap(bmp) }
             }
+        }
+        if (row.subtitle.isNotBlank()) {
+            column.addView(NovaUi.body(this, row.subtitle, 12f, NovaUi.primaryText(this)))
         }
         val actions = NovaUi.row(this)
         actions.addView(NovaUi.smallButton(this, "Delete") { confirmDelete(row) })

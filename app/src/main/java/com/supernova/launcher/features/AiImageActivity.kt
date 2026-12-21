@@ -240,11 +240,12 @@ class AiImageActivity : AppCompatActivity() {
         dynamic.setOnCheckedChangeListener { _, checked ->
             if (syncingChecks) return@setOnCheckedChangeListener
             lifecycleScope.launch { graph.preferences.set(Pref.dynamicWallpaper, checked) }
-            if (checked) applyDynamicNow()
+            if (checked) chooseDynamicTargets(animated = false)
         }
         live.setOnCheckedChangeListener { _, checked ->
             if (syncingChecks) return@setOnCheckedChangeListener
             FeatureStore.setLiveWeatherEffects(this, checked)
+            if (checked) chooseDynamicTargets(animated = true)
         }
 
         root.addView(NovaUi.title(this, "Saved wallpaper options", 17f).apply {
@@ -379,62 +380,66 @@ class AiImageActivity : AppCompatActivity() {
         }
     }
 
-    // Where the weather wallpaper goes: home, lock, drawer (any mix).
+    // Where the weather wallpaper goes: home, lock, drawer (any mix), each
+    // with its own blur tick. The live variant covers home and lock
+    // together; the drawer gets the matching still.
     private fun chooseDynamicTargets(animated: Boolean) {
-        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(NovaUi.body(this,
-            if (animated)
-                "The animated weather wallpaper covers the home and lock screens together; the app drawer can get the matching still."
-            else "Where should the weather wallpaper go?"))
-        fun box(label: String, checked: Boolean) = CheckBox(this).apply {
-            text = label
-            isChecked = checked
-            setTextColor(NovaUi.primaryText(this@AiImageActivity))
-        }
-        val home = box("Home screen", true)
-        val lock = box("Lock screen", !animated)
-        val drawerBox = box("App drawer", false)
-        column.addView(home); column.addView(lock); column.addView(drawerBox)
-        var dlg: android.app.Dialog? = null
-        column.addView(NovaUi.button(this, "Apply") {
-            dlg?.dismiss()
+        WallpaperTargets.show(
+            this,
+            if (animated) "Live weather wallpaper" else "Weather and time based",
+            initial = FeatureStore.weatherWpChoice(this),
+            live = animated
+        ) { choice ->
+            FeatureStore.setWeatherWpChoice(this, choice)
             if (animated) {
-                if (home.isChecked || lock.isChecked) applyAnimatedNow()
-                if (drawerBox.isChecked) applyDynamicTo(home = false, lock = false, drawer = true)
-                if (!home.isChecked && !lock.isChecked && !drawerBox.isChecked) {
-                    toast("Tick at least one place first.")
-                }
-            } else if (!home.isChecked && !lock.isChecked && !drawerBox.isChecked) {
-                toast("Tick at least one place first.")
+                applyAnimatedNow(choice)
             } else {
-                applyDynamicTo(home.isChecked, lock.isChecked, drawerBox.isChecked)
+                applyDynamicTo(choice)
             }
-        })
-        dlg = NovaUi.dialog(this, "Weather wallpaper", column)
-    }
-
-    private fun applyAnimatedNow() {
-        FeatureStore.setLiveWeatherEffects(this, true)
-        val graph = (application as SupernovaApp).graph
-        lifecycleScope.launch { graph.preferences.set(Pref.animatedWallpaper, true) }
-        val ok = try {
-            startActivity(
-                Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
-                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    android.content.ComponentName(this, WeatherLiveWallpaperService::class.java)
-                )
-            )
-            true
-        } catch (e: Exception) {
-            false
         }
-        toast(if (ok) "Animated weather wallpaper on." else "Could not start the animated wallpaper.")
     }
 
-    private fun applyDynamicTo(home: Boolean, lock: Boolean, drawer: Boolean) {
+    private fun applyAnimatedNow(choice: WallpaperChoice) {
+        val graph = (application as SupernovaApp).graph
+        lifecycleScope.launch {
+            graph.preferences.set(Pref.animatedWallpaper, true)
+            graph.preferences.set(Pref.dynamicWallpaper, true)
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (choice.drawer) {
+                val metrics = resources.displayMetrics
+                val still = WeatherWallpapers.resolveFile(this@AiImageActivity, null)
+                WeatherWallpapers.weatherBitmap(
+                    this@AiImageActivity, still, metrics.widthPixels, metrics.heightPixels
+                )?.let { bmp ->
+                    val drawerBmp = if (choice.drawerBlur) WallpaperTargets.blurBitmap(bmp) else bmp
+                    FeatureStore.setDrawerWallpaper(this@AiImageActivity, drawerBmp)
+                    if (drawerBmp !== bmp) bmp.recycle()
+                }
+            }
+            withContext(Dispatchers.Main) {
+                val ok = (choice.home || choice.lock) &&
+                    WallpaperTargets.applyLiveWeather(
+                        this@AiImageActivity, choice.homeBlur || choice.lockBlur
+                    )
+                toast(
+                    when {
+                        ok && WallpaperTargets.liveActive(this@AiImageActivity) ->
+                            "Live weather wallpaper is on."
+                        ok -> "Live weather wallpaper: tap Set wallpaper in the system preview to finish."
+                        choice.drawer && !choice.home && !choice.lock ->
+                            "Drawer still set. The live wallpaper itself was not ticked."
+                        else -> "Could not start the live weather wallpaper."
+                    }
+                )
+            }
+        }
+    }
+
+    private fun applyDynamicTo(choice: WallpaperChoice) {
         toast("Reading the weather and time...")
         lifecycleScope.launch(Dispatchers.IO) {
-            val result = DynamicWallpaper.applyForNow(this@AiImageActivity, home = home, lock = lock, drawer = drawer)
+            val result = DynamicWallpaper.applyForNow(this@AiImageActivity, choice)
             withContext(Dispatchers.Main) {
                 toast(result.getOrElse { "Could not apply: ${it.message ?: ""}" })
                 FeatureStore.setDynamicLastDay(this@AiImageActivity, GeoWeather.todayKey())
@@ -442,7 +447,7 @@ class AiImageActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyDynamicNow() = applyDynamicTo(home = true, lock = false, drawer = false)
+    private fun applyDynamicNow() = applyDynamicTo(FeatureStore.weatherWpChoice(this))
 
     private fun refreshOptions() {
         if (!::optionsColumn.isInitialized) return

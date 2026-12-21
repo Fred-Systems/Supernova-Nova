@@ -17,7 +17,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.supernova.launcher.databinding.ActivityWallpaperCropBinding
 import com.supernova.launcher.ui.WallpaperCrop
 import com.supernova.launcher.ui.dp
@@ -99,34 +98,24 @@ class WallpaperCropActivity : AppCompatActivity() {
         }
 
     private fun askWhere(uri: Uri) {
-        // Home, lock and drawer, each ticked to start: untick any of them
-        // to set the others (each can be different).
-        val checked = booleanArrayOf(true, true, true)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.wallpaper_targets_title)
-            .setMultiChoiceItems(
-                arrayOf(
-                    getString(R.string.wallpaper_target_home),
-                    getString(R.string.wallpaper_target_lock),
-                    getString(R.string.wallpaper_target_drawer)
-                ),
-                checked
-            ) { _, _, _ -> }
-            .setPositiveButton(R.string.wallpaper_set) { _, _ ->
-                var flags = 0
-                if (checked[0]) flags = flags or WallpaperManager.FLAG_SYSTEM
-                if (checked[1]) flags = flags or WallpaperManager.FLAG_LOCK
-                if (flags == 0 && !checked[2]) {
-                    Toast.makeText(this, "Tick at least one place first.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                setWallpaper(uri, flags, checked[2])
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        // Home and lock ticked to start, the drawer unticked, and a Blur
+        // tick beside each place for a softened copy there.
+        com.supernova.launcher.features.WallpaperTargets.show(
+            this,
+            getString(R.string.wallpaper_targets_title)
+        ) { choice ->
+            setWallpaper(uri, choice)
+        }
     }
 
-    private fun setWallpaper(uri: Uri, which: Int, drawer: Boolean = false) {
+    private fun setWallpaper(
+        uri: Uri,
+        choice: com.supernova.launcher.features.WallpaperChoice
+    ) {
+        var which = 0
+        if (choice.home) which = which or WallpaperManager.FLAG_SYSTEM
+        if (choice.lock) which = which or WallpaperManager.FLAG_LOCK
+        val drawer = choice.drawer
         val framed = binding.cropView.crop() ?: return
         // A home screen that scrolls its wallpaper gets the image beyond the
         // framed part to scroll across; the lock screen, which doesn't
@@ -151,17 +140,27 @@ class WallpaperCropActivity : AppCompatActivity() {
                     check(manager.isSetWallpaperAllowed) { "setting the wallpaper is not allowed" }
                     val whole = decodeFull(uri, framed.height, frameHeight, landscape)
                     for ((flags, crop) in pieces) {
-                        val bitmap = cut(whole, crop, frameHeight)
+                        val raw = cut(whole, crop, frameHeight)
+                        val blurThis = (flags and WallpaperManager.FLAG_LOCK != 0 && choice.lockBlur) ||
+                            (flags and WallpaperManager.FLAG_SYSTEM != 0 && choice.homeBlur)
+                        val bitmap = if (blurThis) {
+                            com.supernova.launcher.features.WallpaperTargets.blurBitmap(raw)
+                        } else raw
                         manager.setBitmap(bitmap, null, true, flags)
-                        if (bitmap !== whole) bitmap.recycle()
+                        if (bitmap !== whole && bitmap !== raw) bitmap.recycle()
+                        if (raw !== whole && raw !== bitmap) raw.recycle()
                     }
                     if (drawer) {
                         // The drawer sheet's own background image.
-                        val drawerBitmap = cut(whole, framed, frameHeight)
+                        val rawDrawer = cut(whole, framed, frameHeight)
+                        val drawerBitmap = if (choice.drawerBlur) {
+                            com.supernova.launcher.features.WallpaperTargets.blurBitmap(rawDrawer)
+                        } else rawDrawer
                         com.supernova.launcher.features.FeatureStore.setDrawerWallpaper(
                             this@WallpaperCropActivity, drawerBitmap
                         )
-                        if (drawerBitmap !== whole) drawerBitmap.recycle()
+                        if (drawerBitmap !== whole && drawerBitmap !== rawDrawer) drawerBitmap.recycle()
+                        if (rawDrawer !== whole && rawDrawer !== drawerBitmap) rawDrawer.recycle()
                     }
                     whole.recycle()
                 }.isSuccess

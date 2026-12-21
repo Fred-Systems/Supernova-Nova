@@ -1388,6 +1388,12 @@ class LauncherActivity :
 
     override fun onResume() {
         super.onResume()
+        // Back on the home screen, any Settings visit is over: inside
+        // Safe Mode the next entry asks for the code again (the
+        // accessibility service clears it too, for other routes).
+        if (com.supernova.launcher.features.FeatureStore.settingsUnlockedActive(this)) {
+            com.supernova.launcher.features.FeatureStore.clearSettingsUnlock(this)
+        }
         // First open: the privacy policy, once. It also lives in Settings.
         if (!com.supernova.launcher.features.FeatureStore.privacySeen(this)) {
             val column = android.widget.LinearLayout(this).apply {
@@ -1428,8 +1434,11 @@ class LauncherActivity :
             }
         }
         viewModel.applyHabitDockIfEnabled()
-        // Daily random built-in wallpaper (Nova), when turned on.
-        if (com.supernova.launcher.features.FeatureStore.dailyRandom(this)) {
+        // Daily random built-in wallpaper (Nova), when turned on. Skipped
+        // while the live weather wallpaper is up: a still would end it.
+        if (com.supernova.launcher.features.FeatureStore.dailyRandom(this) &&
+            !com.supernova.launcher.features.FeatureStore.liveWallpaperOn(this)
+        ) {
             lifecycleScope.launch {
                 val today = com.supernova.launcher.features.GeoWeather.todayKey()
                 if (com.supernova.launcher.features.FeatureStore.dailyRandomDay(this@LauncherActivity) != today) {
@@ -6347,27 +6356,38 @@ class LauncherActivity :
                     5 -> startActivity(
                         Intent(this, com.supernova.launcher.features.BuiltInWallpapersActivity::class.java)
                     )
-                    4 -> applyAnimatedWeatherWallpaper()
-                    3 -> lifecycleScope.launch {
-                        // Weather and time based: auto mode on, the right
-                        // image applied now (and silently on every unlock).
-                        viewModel.set(com.supernova.launcher.data.Pref.dynamicWallpaper, true)
-                        val result = com.supernova.launcher.features.WeatherWallpapers
-                            .enableAuto(this@LauncherActivity)
-                        Toast.makeText(
-                            this@LauncherActivity,
-                            result.map {
-                                "Weather and time based — now: " +
-                                    com.supernova.launcher.features.WeatherWallpapers
-                                        .currentStateLabel(this@LauncherActivity)
-                            }.getOrElse { "Could not apply: ${it.message ?: ""}" },
-                            Toast.LENGTH_LONG
-                        ).show()
-                        if (result.isSuccess) {
-                            com.supernova.launcher.features.FeatureStore.setDynamicLastDay(
+                    4 -> com.supernova.launcher.features.WallpaperTargets.show(
+                        this@LauncherActivity, "Live weather wallpaper",
+                        initial = com.supernova.launcher.features.FeatureStore
+                            .weatherWpChoice(this@LauncherActivity),
+                        live = true
+                    ) { choice -> applyAnimatedWeatherWallpaper(choice) }
+                    3 -> com.supernova.launcher.features.WallpaperTargets.show(
+                        this@LauncherActivity, "Weather and time based",
+                        initial = com.supernova.launcher.features.FeatureStore
+                            .weatherWpChoice(this@LauncherActivity)
+                    ) { choice ->
+                        lifecycleScope.launch {
+                            // Weather and time based: auto mode on, the right
+                            // image applied now (and silently on every unlock).
+                            viewModel.set(com.supernova.launcher.data.Pref.dynamicWallpaper, true)
+                            val result = com.supernova.launcher.features.WeatherWallpapers
+                                .enableAuto(this@LauncherActivity, choice)
+                            Toast.makeText(
                                 this@LauncherActivity,
-                                com.supernova.launcher.features.GeoWeather.todayKey()
-                            )
+                                result.map {
+                                    "Weather and time based — now: " +
+                                        com.supernova.launcher.features.WeatherWallpapers
+                                            .currentStateLabel(this@LauncherActivity)
+                                }.getOrElse { "Could not apply: ${it.message ?: ""}" },
+                                Toast.LENGTH_LONG
+                            ).show()
+                            if (result.isSuccess) {
+                                com.supernova.launcher.features.FeatureStore.setDynamicLastDay(
+                                    this@LauncherActivity,
+                                    com.supernova.launcher.features.GeoWeather.todayKey()
+                                )
+                            }
                         }
                     }
                     else -> Unit
@@ -6376,29 +6396,52 @@ class LauncherActivity :
             .showTracked()
     }
 
-    private fun applyAnimatedWeatherWallpaper() {
+    private fun applyAnimatedWeatherWallpaper(
+        choice: com.supernova.launcher.features.WallpaperChoice =
+            com.supernova.launcher.features.FeatureStore.weatherWpChoice(this)
+    ) {
         viewModel.set(
             com.supernova.launcher.data.Pref.animatedWallpaper, true
         )
-        val ok = try {
-            startActivity(
-                Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
-                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    android.content.ComponentName(
-                        this, com.supernova.launcher.features.WeatherLiveWallpaperService::class.java
+        viewModel.set(
+            com.supernova.launcher.data.Pref.dynamicWallpaper, true
+        )
+        com.supernova.launcher.features.FeatureStore.setWeatherWpChoice(this, choice)
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (choice.drawer) {
+                val metrics = resources.displayMetrics
+                val still = com.supernova.launcher.features.WeatherWallpapers
+                    .resolveFile(this@LauncherActivity, null)
+                com.supernova.launcher.features.WeatherWallpapers.weatherBitmap(
+                    this@LauncherActivity, still, metrics.widthPixels, metrics.heightPixels
+                )?.let { bmp ->
+                    val drawerBmp = if (choice.drawerBlur) {
+                        com.supernova.launcher.features.WallpaperTargets.blurBitmap(bmp)
+                    } else bmp
+                    com.supernova.launcher.features.FeatureStore
+                        .setDrawerWallpaper(this@LauncherActivity, drawerBmp)
+                    if (drawerBmp !== bmp) bmp.recycle()
+                }
+            }
+            withContext(Dispatchers.Main) {
+                val ok = (choice.home || choice.lock) &&
+                    com.supernova.launcher.features.WallpaperTargets.applyLiveWeather(
+                        this@LauncherActivity, choice.homeBlur || choice.lockBlur
                     )
-                )
-            )
-            true
-        } catch (e: Exception) {
-            false
+                Toast.makeText(
+                    this@LauncherActivity,
+                    when {
+                        ok && com.supernova.launcher.features.WallpaperTargets
+                            .liveActive(this@LauncherActivity) -> "Live weather wallpaper is on."
+                        ok -> "Live weather wallpaper: tap Set wallpaper in the system preview to finish."
+                        choice.drawer && !choice.home && !choice.lock ->
+                            "Drawer still set. The live wallpaper itself was not ticked."
+                        else -> "Could not start the live weather wallpaper."
+                    },
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
-        com.supernova.launcher.features.FeatureStore.setLiveWeatherEffects(this, true)
-        Toast.makeText(
-            this,
-            if (ok) "Live weather wallpaper on." else "Could not start the live weather wallpaper.",
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     // The picked image opens in Supernova's own crop screen, which asks

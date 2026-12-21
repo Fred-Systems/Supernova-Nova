@@ -119,6 +119,57 @@ object NovaUi {
         view.setBackgroundResource(R.drawable.bg_nova_dialog)
     }
 
+    // An icon-only round button (the chat composer's attach / voice /
+    // send): a symbol, no words, sized for thumbs and easy to tell apart.
+    fun iconButton(
+        context: Context, iconRes: Int, description: String,
+        primary: Boolean = false, onClick: () -> Unit
+    ): android.widget.ImageView = android.widget.ImageView(context).apply {
+        setImageResource(iconRes)
+        contentDescription = description
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        setColorFilter(if (primary) Color.WHITE else primaryText(context))
+        background = context.getDrawable(if (primary) R.drawable.bg_nova_primary else R.drawable.bg_nova_chip)
+        val size = dp(context, 42)
+        layoutParams = LinearLayout.LayoutParams(size, size).apply {
+            setMargins(dp(context, 3), dp(context, 3), dp(context, 3), dp(context, 3))
+        }
+        val pad = dp(context, 9)
+        setPadding(pad, pad, pad, pad)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    // The gradient title block the modern Nova screens open with.
+    fun headerCard(context: Context, titleText: String, subtitle: String): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gradientHeader(context, this)
+            setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(context, 12) }
+            addView(title(context, titleText, 22f).apply { setTextColor(Color.WHITE) })
+            if (subtitle.isNotBlank()) {
+                addView(body(context, subtitle, 13f, 0xE6FFFFFF.toInt()))
+            }
+        }
+
+    // A rounded-corner picture tile for grids and file rows.
+    fun thumb(context: Context, widthPx: Int, heightPx: Int): android.widget.ImageView =
+        android.widget.ImageView(context).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(context, 12).toFloat())
+                }
+            }
+            setBackgroundColor(0xFF2A2F3A.toInt())
+            layoutParams = LinearLayout.LayoutParams(widthPx, heightPx)
+        }
+
     fun gradientHeader(context: Context, view: View) {
         view.setBackgroundResource(R.drawable.bg_nova_header)
     }
@@ -273,9 +324,18 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
             invalidate()
         }
 
-    // ORB, ROBOT, SPARK or GHOST (FeatureStore.avatarStyle).
+    // ORB, ROBOT, SPARK, GHOST, or a human FACE style (FeatureStore.avatarStyle).
     var style: String = "ORB"
         set(value) { field = value; invalidate() }
+
+    // The breathing pulse loop. Small per-message avatars turn it off:
+    // dozens of them reposting every 33 ms is what made the chat heavy.
+    var animate: Boolean = true
+        set(value) {
+            field = value
+            if (value) startPulse() else removeCallbacks(pulsing)
+            invalidate()
+        }
 
     // Tap-to-jump: a little hop whenever the avatar is tapped.
     private var jumpPhase: Float = -1f
@@ -303,9 +363,19 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         post(pulsing)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (animate) startPulse()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(pulsing)
+        super.onDetachedFromWindow()
+    }
+
     private fun startPulse() {
         removeCallbacks(pulsing)
-        post(pulsing)
+        if (animate) post(pulsing)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -328,8 +398,85 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
             "ROBOT" -> drawRobot(canvas)
             "SPARK" -> drawSpark(canvas)
             "GHOST" -> drawGhost(canvas)
+            "FACE" -> drawPerson(canvas, skin = 0xFFF1C27D.toInt(), hair = 0xFF4A3226.toInt(), hairStyle = 0)
+            "FACE2" -> drawPerson(canvas, skin = 0xFFE0AC69.toInt(), hair = 0xFF232323.toInt(), hairStyle = 1)
+            "FACE3" -> drawPerson(canvas, skin = 0xFF8D5524.toInt(), hair = 0xFF141414.toInt(), hairStyle = 2)
+            "FACE4" -> drawPerson(canvas, skin = 0xFFFFDBAC.toInt(), hair = 0xFFB5522D.toInt(), hairStyle = 3)
             else -> drawOrb(canvas)
         }
+    }
+
+    // A friendly drawn person: shoulders in the accent colour, a head with
+    // hair, eyes that glance while working and blink at rest, a smile.
+    private fun drawPerson(canvas: Canvas, skin: Int, hair: Int, hairStyle: Int) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val bob = if (working) sin(phase * 1.6).toFloat() * base * 0.03f
+            else sin(phase * 0.8).toFloat() * base * 0.015f
+        val cy = h / 2f + bob + jumpOffset(base)
+        val headR = base * 0.52f
+        val headCy = cy - base * 0.08f
+        // Shoulders / shirt.
+        paint.style = Paint.Style.FILL
+        paint.color = accentColor
+        canvas.drawOval(
+            RectF(cx - base * 0.82f, cy + base * 0.3f, cx + base * 0.82f, cy + base * 1.15f), paint
+        )
+        // Neck.
+        paint.color = skin
+        canvas.drawRect(RectF(cx - headR * 0.28f, headCy + headR * 0.55f, cx + headR * 0.28f, headCy + headR * 1.05f), paint)
+        paint.color = skin
+        canvas.drawCircle(cx, headCy, headR, paint)
+        // Hair by style: 0 bob with sides, 1 short cap, 2 curly puffs, 3 bun.
+        paint.color = hair
+        when (hairStyle) {
+            0 -> {
+                canvas.drawArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR), 180f, 180f, false, paint)
+                canvas.drawRect(RectF(cx - headR, headCy - headR * 0.4f, cx - headR * 0.55f, headCy + headR * 0.75f), paint)
+                canvas.drawRect(RectF(cx + headR * 0.55f, headCy - headR * 0.4f, cx + headR, headCy + headR * 0.75f), paint)
+            }
+            1 -> canvas.drawArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.7f), 180f, 180f, false, paint)
+            2 -> {
+                for (i in 0 until 9) {
+                    val a = Math.toRadians(180.0 + i * 22.5)
+                    val ox = cx + (cos(a) * headR * 0.92).toFloat()
+                    val oy = headCy + (sin(a) * headR * 0.92).toFloat()
+                    canvas.drawCircle(ox, oy, headR * 0.34f, paint)
+                }
+            }
+            else -> {
+                canvas.drawArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.7f), 180f, 180f, false, paint)
+                canvas.drawCircle(cx, headCy - headR * 1.08f, headR * 0.42f, paint)
+            }
+        }
+        // Eyes: blink at rest, glance while working.
+        val lookX = if (working) sin(phase * 1.4).toFloat() * headR * 0.12f else 0f
+        val blink = (phase * 10 % 16) < 1.1f && !working
+        paint.color = 0xFF263238.toInt()
+        if (blink) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = headR * 0.09f
+            canvas.drawLine(cx - headR * 0.38f + lookX, headCy - headR * 0.05f, cx - headR * 0.16f + lookX, headCy - headR * 0.05f, paint)
+            canvas.drawLine(cx + headR * 0.16f + lookX, headCy - headR * 0.05f, cx + headR * 0.38f + lookX, headCy - headR * 0.05f, paint)
+            paint.style = Paint.Style.FILL
+        } else {
+            canvas.drawCircle(cx - headR * 0.27f + lookX, headCy - headR * 0.05f, headR * 0.075f, paint)
+            canvas.drawCircle(cx + headR * 0.27f + lookX, headCy - headR * 0.05f, headR * 0.075f, paint)
+        }
+        // Cheeks and mouth.
+        paint.color = 0x66EF476F
+        canvas.drawCircle(cx - headR * 0.5f, headCy + headR * 0.28f, headR * 0.13f, paint)
+        canvas.drawCircle(cx + headR * 0.5f, headCy + headR * 0.28f, headR * 0.13f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = headR * 0.08f
+        paint.color = 0xFF263238.toInt()
+        if (working) {
+            canvas.drawCircle(cx, headCy + headR * 0.34f, headR * 0.09f, paint)
+        } else {
+            canvas.drawArc(RectF(cx - headR * 0.26f, headCy + headR * 0.12f, cx + headR * 0.26f, headCy + headR * 0.52f), 20f, 140f, false, paint)
+        }
+        paint.style = Paint.Style.FILL
     }
 
     private fun jumpOffset(base: Float): Float =

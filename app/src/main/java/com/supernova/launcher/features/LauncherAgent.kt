@@ -289,6 +289,10 @@ object LauncherAgent {
             "robot" in wanted || "bot" in wanted -> "ROBOT"
             "ghost" in wanted -> "GHOST"
             "spark" in wanted || "star" in wanted -> "SPARK"
+            "curly" in wanted -> "FACE3"
+            "bun" in wanted -> "FACE4"
+            "short" in wanted && ("face" in wanted || "hair" in wanted || "human" in wanted) -> "FACE2"
+            "face" in wanted || "human" in wanted || "person" in wanted -> "FACE"
             "orb" in wanted || "circle" in wanted || "ball" in wanted -> "ORB"
             else -> FeatureStore.avatarStyle(context)
         }
