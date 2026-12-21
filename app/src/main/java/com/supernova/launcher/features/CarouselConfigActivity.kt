@@ -1,6 +1,7 @@
 package com.supernova.launcher.features
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -41,6 +42,32 @@ class CarouselConfigActivity : AppCompatActivity() {
         root.addView(NovaUi.title(this, "App carousel"))
         root.addView(NovaUi.body(this,
             "Pick the apps that flip past in the widget. Locked and hidden apps are never offered."))
+        val autoBox = CheckBox(this).apply {
+            text = "Auto-switch apps every few seconds"
+            isChecked = FeatureStore.carouselAutoSwitch(this@CarouselConfigActivity)
+            setTextColor(NovaUi.primaryText(this@CarouselConfigActivity))
+            setOnCheckedChangeListener { _, checked ->
+                FeatureStore.setCarouselAutoSwitch(this@CarouselConfigActivity, checked)
+                val manager = AppWidgetManager.getInstance(this@CarouselConfigActivity)
+                val ids = manager.getAppWidgetIds(
+                    ComponentName(this@CarouselConfigActivity, CarouselWidgetProvider::class.java)
+                )
+                if (checked) {
+                    CarouselWidgetProvider.startFlipLoop(this@CarouselConfigActivity)
+                    CarouselWidgetProvider.scheduleFlip(this@CarouselConfigActivity)
+                } else {
+                    CarouselWidgetProvider.stopFlipLoop()
+                    CarouselWidgetProvider.cancelFlip(this@CarouselConfigActivity)
+                }
+                if (ids.isNotEmpty()) CarouselWidgetProvider().onUpdate(
+                    this@CarouselConfigActivity, manager, ids
+                )
+            }
+        }
+        root.addView(autoBox)
+        root.addView(NovaUi.body(this,
+            "Off by default: swipe the carousel (a fast swipe flies through several apps) " +
+                "or tap the peeking app on either side to switch. On, it changes by itself, sliding smoothly."))
         filter = EditText(this).apply {
             hint = "Search apps..."
             setSingleLine(true)

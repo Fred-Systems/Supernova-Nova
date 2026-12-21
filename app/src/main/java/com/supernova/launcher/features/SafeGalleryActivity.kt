@@ -28,7 +28,7 @@ class SafeGalleryActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = NovaUi.root(this)
-        val header = NovaUi.headerCard(this, "Gallery", "Photos and videos from the Safe camera.")
+        val header = NovaUi.headerCard(this, "Gallery", "Photos and videos.")
         countLabel = NovaUi.body(this, "Loading…", 12f, 0xCCFFFFFF.toInt())
         header.addView(countLabel)
         root.addView(header)
@@ -107,7 +107,7 @@ class SafeGalleryActivity : AppCompatActivity() {
         }
         if (allFiles.isEmpty()) {
             grid.addView(NovaUi.body(this@SafeGalleryActivity,
-                "Nothing here yet. Photos, videos and panoramas from the Camera appear here."))
+                "Nothing here yet. Photos and videos appear here."))
             return
         }
         if (files.isEmpty()) {
@@ -240,7 +240,7 @@ class SafeGalleryActivity : AppCompatActivity() {
                 }
             }
         } else {
-            val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return
+            val bmp = NovaMedia.decodeSampledFile(file.absolutePath, 2000) ?: return
             val image = ImageView(this).apply {
                 setImageBitmap(bmp)
                 adjustViewBounds = true
@@ -271,20 +271,6 @@ class SafeGalleryActivity : AppCompatActivity() {
             12f, NovaUi.primaryText(this)))
         var dlg: android.app.Dialog? = null
         val row = NovaUi.row(this)
-        row.addView(NovaUi.smallButton(this, "Share") {
-            runCatching {
-                val uri = androidx.core.content.FileProvider.getUriForFile(
-                    this, "$packageName.fileprovider", file
-                )
-                val share = android.content.Intent(android.content.Intent.ACTION_SEND)
-                    .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                    .setType(if (isVideoFile(file)) "video/*" else "image/*")
-                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                startActivity(android.content.Intent.createChooser(share, "Share"))
-            }.onFailure {
-                Toast.makeText(this, "Sharing is not available for this item.", Toast.LENGTH_SHORT).show()
-            }
-        })
         player?.let { video ->
             row.addView(NovaUi.smallButton(this, "Fullscreen") {
                 val window = dlg?.window

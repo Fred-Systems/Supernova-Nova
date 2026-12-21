@@ -72,7 +72,7 @@ object AiClient {
         when (provider) {
             AiProvider.POLLINATIONS -> "openai"
             AiProvider.ANTHROPIC -> "claude-sonnet-4-5"
-            AiProvider.GEMINI -> "gemini-2.0-flash"
+            AiProvider.GEMINI -> "gemini-3.5-flash-lite"
             AiProvider.OPENROUTER -> "openrouter/auto"
             AiProvider.NVIDIA -> "meta/llama-3.3-70b-instruct"
             AiProvider.GROQ -> "llama-3.3-70b-versatile"

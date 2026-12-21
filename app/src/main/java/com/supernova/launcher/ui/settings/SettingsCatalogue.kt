@@ -1101,7 +1101,10 @@ object SettingsCatalogue {
                             context.resources.getQuantityString(R.plurals.custom_icon_apps, count, count)
                         }
                     },
-                    onClick = actions.editHiddenApps
+                    onClick = actions.editHiddenApps,
+                    // Hidden together with the restricted area: while that
+                    // is hidden, nothing about hidden apps is offered here.
+                    visibleIf = { !it.restrictedHidden }
                 ),
                 // A page of its own (ui/settings/groups); the row counts
                 // what it holds.
@@ -2489,7 +2492,10 @@ object SettingsCatalogue {
                     R.string.nova_locked_visible,
                     get = { it.lockedAppsVisible },
                     set = { viewModel.set(Pref.lockedAppsVisible, it) },
-                    subtitle = R.string.nova_locked_visible_summary
+                    subtitle = R.string.nova_locked_visible_summary,
+                    // While the restricted area is hidden this lives only
+                    // in that area's Options (entered by code), never here.
+                    visibleIf = { !it.restrictedHidden }
                 ),
                 SettingItem.Toggle(
                     R.string.nova_safe_quiet,

@@ -377,8 +377,35 @@ class AiActivity : AppCompatActivity() {
         }
         messagesStack.addView(thinkingView)
         scroll.addView(messagesStack)
-        root.addView(scroll)
         messagesScroll = scroll
+        // Scroll-to-bottom button: appears whenever the chat is scrolled
+        // up away from the newest message.
+        val messagesFrame = android.widget.FrameLayout(this)
+        scroll.layoutParams = android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        messagesFrame.addView(scroll)
+        val toBottom = NovaUi.iconButton(this, R.drawable.ic_nova_down, "Go to the newest message",
+            primary = true
+        ) {
+            scroll.fullScroll(View.FOCUS_DOWN)
+        }.apply {
+            visibility = View.GONE
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                NovaUi.dp(this@AiActivity, 44), NovaUi.dp(this@AiActivity, 44),
+                Gravity.BOTTOM or Gravity.END
+            ).apply {
+                rightMargin = NovaUi.dp(this@AiActivity, 14)
+                bottomMargin = NovaUi.dp(this@AiActivity, 10)
+            }
+        }
+        messagesFrame.addView(toBottom)
+        scroll.setOnScrollChangeListener { _, _, _, _, _ ->
+            toBottom.visibility = if (scroll.canScrollVertically(1)) View.VISIBLE else View.GONE
+        }
+        root.addView(messagesFrame, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
 
         modeLabel = TextView(this).apply {
             text = "Ask anything. Try \"remember ...\" or \"what do you remember\"."
@@ -862,7 +889,7 @@ class AiActivity : AppCompatActivity() {
         }
         return when {
             mime.startsWith("image/") -> {
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+                val bitmap = NovaMedia.decodeSampledBytes(bytes, 1568) ?: return null
                 val scaled = scaleToFit(bitmap, 1568)
                 val out = java.io.ByteArrayOutputStream()
                 scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
@@ -1120,8 +1147,22 @@ class AiActivity : AppCompatActivity() {
                 "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
             "Mozilla/5.0 (Linux; Android 14) SupernovaNova"
         )
-        for ((attempt, ua) in userAgents.withIndex()) {
-            var current = url
+        // Direct first (two header styles), then once through a public
+        // image proxy for hosts that refuse hotlinking altogether.
+        val proxyUrl = runCatching {
+            val bare = url.removePrefix("https://").removePrefix("http://")
+            "https://images.weserv.nl/?url=" +
+                java.net.URLEncoder.encode(bare, "UTF-8") + "&output=jpg"
+        }.getOrNull()
+        val attempts = listOf(
+            url to 0,
+            url to 1,
+            proxyUrl to 0
+        )
+        for ((attemptUrl, attempt) in attempts) {
+            if (attemptUrl == null) continue
+            val ua = userAgents[attempt]
+            var current = attemptUrl
             var hops = 0
             while (hops < 6) {
                 hops++
@@ -1228,7 +1269,55 @@ class AiActivity : AppCompatActivity() {
             addView(image)
         }
         var dlg: android.app.Dialog? = null
-        column.addView(NovaUi.smallButton(this, "Close") { dlg?.dismiss() })
+        val actions = NovaUi.row(this)
+        actions.addView(NovaUi.smallButton(this, "Download") {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val bytes = runCatching {
+                    if (file.exists() && file.length() > 0) file.readBytes()
+                    else fetchImageBytes(url)?.also { file.writeBytes(it) }
+                }.getOrNull()
+                val saved = bytes?.let {
+                    NovaMedia.saveBytesToGallery(
+                        this@AiActivity, it,
+                        "nova_picture_${System.currentTimeMillis()}.jpg"
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    toast(
+                        if (saved != null) "Saved to Pictures/Supernova."
+                        else "That picture could not be downloaded."
+                    )
+                }
+            }
+        })
+        actions.addView(NovaUi.smallButton(this, "Share") {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val ready = runCatching {
+                    if (!file.exists() || file.length() == 0L) {
+                        fetchImageBytes(url)?.let { file.writeBytes(it) }
+                    }
+                    file.exists() && file.length() > 0
+                }.getOrDefault(false)
+                withContext(Dispatchers.Main) {
+                    if (!ready) {
+                        toast("That picture could not be loaded to share.")
+                        return@withContext
+                    }
+                    runCatching {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            this@AiActivity, "$packageName.fileprovider", file
+                        )
+                        val share = Intent(Intent.ACTION_SEND)
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .setType("image/*")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(Intent.createChooser(share, "Share picture"))
+                    }.onFailure { toast("Sharing is not available for this picture.") }
+                }
+            }
+        })
+        actions.addView(NovaUi.smallButton(this, "Close") { dlg?.dismiss() })
+        column.addView(actions)
         dlg = NovaUi.dialog(this, "Picture", column)
         lifecycleScope.launch(Dispatchers.IO) {
             val bitmap = runCatching {
@@ -1650,6 +1739,32 @@ class AiActivity : AppCompatActivity() {
         dialog("Avatar", column)
     }
 
+    // Delete whatever chat is open (a Discuss side chat, any side chat, or
+    // the temporary one). The main chat cannot be deleted, only cleared
+    // from the Chats list.
+    private fun deleteCurrentChat() {
+        val temp = tempChat
+        if (temp != null) {
+            tempChat = null
+            chatId = FeatureStore.MAIN_ID
+            refreshHeader(); refreshMessages()
+            toast("Temporary chat discarded.")
+            return
+        }
+        if (chatId == FeatureStore.MAIN_ID) {
+            toast("The main chat cannot be deleted. Clear it from Chats if you want it empty.")
+            return
+        }
+        val title = FeatureStore.chats(this)
+            .firstOrNull { it.id == chatId }?.title?.ifBlank { "Side chat" } ?: "Side chat"
+        NovaUi.confirm(this, title, "Delete this chat and all its messages?", "Delete") {
+            FeatureStore.deleteChat(this, chatId)
+            chatId = FeatureStore.MAIN_ID
+            refreshHeader(); refreshMessages()
+            toast("Chat deleted.")
+        }
+    }
+
     private fun showAiSettings() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(NovaUi.body(this,
@@ -1675,7 +1790,8 @@ class AiActivity : AppCompatActivity() {
             this, "Nova",
             listOf(
                 "Memory", "Soul", "Scheduled tasks", "Feed posts", "AI images", "Media",
-                "Screenshot", "Record the screen", "AI settings", "Rename me", "Avatar"
+                "Screenshot", "Record the screen", "AI settings", "Rename me", "Avatar",
+                "Delete this chat"
             )
         ) { which ->
             when (which) {
@@ -1689,7 +1805,8 @@ class AiActivity : AppCompatActivity() {
                 7 -> safeAction("Record") { toggleRecording() }
                 8 -> safeAction("AI settings") { showAiSettings() }
                 9 -> safeAction("Rename") { showNameSetup(editing = true) }
-                else -> safeAction("Avatar") { showAvatarPicker() }
+                10 -> safeAction("Avatar") { showAvatarPicker() }
+                else -> safeAction("Delete chat") { deleteCurrentChat() }
             }
         }
     }
@@ -2235,7 +2352,8 @@ class AiActivity : AppCompatActivity() {
     companion object {
         private val AVATAR_STYLES = listOf(
             "ORB" to "Orb", "ROBOT" to "Robot", "SPARK" to "Spark", "GHOST" to "Ghost",
-            "FACE" to "Face", "FACE2" to "Face short", "FACE3" to "Face curly", "FACE4" to "Face bun"
+            "FACE" to "Face", "FACE2" to "Face short", "FACE3" to "Face curly", "FACE4" to "Face bun",
+            "FACE5" to "Young man", "FACE6" to "Young spiky", "FACE7" to "Long hair", "FACE8" to "Glasses"
         )
         const val EXTRA_ASK = "nova_ask"
         // Opens a new side chat with this title (a feed post's Discuss).
@@ -2378,6 +2496,32 @@ object NovaMedia {
         val manager = android.app.WallpaperManager.getInstance(context)
         manager.setBitmap(cropped, null, true, target)
         if (cropped !== bitmap) cropped.recycle()
+    }
+
+    // Downsampled decode for display: a full-resolution photo (tens of
+    // megapixels) drawn into a card is the "trying to draw too large a
+    // bitmap" crash — sample by bounds so nothing oversized ever reaches
+    // a view. Null when the data is not a decodable picture.
+    fun decodeSampledBytes(bytes: ByteArray, maxSide: Int = 1280): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        while (longest / (sample * 2) >= maxSide) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    }
+
+    fun decodeSampledFile(path: String, maxSide: Int = 1280): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        while (longest / (sample * 2) >= maxSide) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeFile(path, opts)
     }
 
     fun centerCrop(source: Bitmap, targetW: Int, targetH: Int): Bitmap {

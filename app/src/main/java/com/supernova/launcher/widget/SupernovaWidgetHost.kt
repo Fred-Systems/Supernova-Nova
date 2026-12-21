@@ -227,6 +227,51 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
         }
     }
 
+    // Carousel swipe: a horizontal fling on the carousel widget steps its
+    // pages by the fling's speed (a fast swipe flies through several).
+    // The host sees the stream before the widget's children, so stealing
+    // it here keeps taps (open the centre app) working untouched.
+    private var carDownX = 0f
+    private var carDownY = 0f
+    private var carStealing = false
+    private var carVelocity: android.view.VelocityTracker? = null
+
+    private fun isCarouselWidget(): Boolean = runCatching {
+        val info = android.appwidget.AppWidgetManager.getInstance(context)
+            .getAppWidgetInfo(appWidgetId)
+        info?.provider?.packageName == context.packageName &&
+            info.provider.className.endsWith("CarouselWidgetProvider")
+    }.getOrDefault(false)
+
+    private fun carMaxDrag(): Float =
+        120f * context.resources.displayMetrics.density
+
+    private fun finishCarouselSwipe(step: Boolean) {
+        carVelocity?.computeCurrentVelocity(1000)
+        val vx = carVelocity?.xVelocity ?: 0f
+        val dx = translationX
+        carVelocity?.recycle()
+        carVelocity = null
+        carStealing = false
+        animate().translationX(0f).setDuration(180).start()
+        if (!step) return
+        val density = context.resources.displayMetrics.density
+        val distSteps = if (abs(dx) > 56f * density) 1 else 0
+        val speedSteps = when {
+            abs(vx) > 3600f -> 6
+            abs(vx) > 2400f -> 4
+            abs(vx) > 1600f -> 3
+            abs(vx) > 900f -> 2
+            abs(vx) > 400f -> 1
+            else -> 0
+        }
+        val steps = maxOf(distSteps, speedSteps)
+        if (steps == 0) return
+        // Finger leftwards (or flung left) goes to the next app.
+        val dir = if (vx < -60f || (abs(vx) <= 60f && dx < 0f)) 1 else -1
+        com.supernova.launcher.features.CarouselWidgetProvider.stepBy(context, dir, steps)
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -234,18 +279,53 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 contentOwnsTouch = hasScrollableContent()
                 downX = ev.x
                 downY = ev.y
+                if (isCarouselWidget()) {
+                    carDownX = ev.x
+                    carDownY = ev.y
+                    carVelocity?.recycle()
+                    carVelocity = android.view.VelocityTracker.obtain().also { it.addMovement(ev) }
+                }
                 postDelayed(longPressCheck, ViewConfiguration.getLongPressTimeout().toLong())
             }
-            MotionEvent.ACTION_MOVE ->
+            MotionEvent.ACTION_MOVE -> {
                 if (abs(ev.x - downX) > touchSlop || abs(ev.y - downY) > touchSlop) {
                     removeCallbacks(longPressCheck)
                 }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> removeCallbacks(longPressCheck)
+                if (carVelocity != null) {
+                    carVelocity?.addMovement(ev)
+                    val dx = ev.x - carDownX
+                    val dy = ev.y - carDownY
+                    if (!carStealing && abs(dx) > touchSlop * 2 && abs(dx) > abs(dy) * 1.4f) {
+                        carStealing = true
+                    }
+                    if (carStealing) {
+                        translationX = (dx * 0.35f).coerceIn(-carMaxDrag(), carMaxDrag())
+                        return true
+                    }
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressCheck)
+                carVelocity?.recycle()
+                carVelocity = null
+            }
         }
-        return longPressFired
+        return longPressFired || carStealing
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (carStealing) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    carVelocity?.addMovement(ev)
+                    val dx = ev.x - carDownX
+                    translationX = (dx * 0.35f).coerceIn(-carMaxDrag(), carMaxDrag())
+                }
+                MotionEvent.ACTION_UP -> finishCarouselSwipe(step = true)
+                MotionEvent.ACTION_CANCEL -> finishCarouselSwipe(step = false)
+            }
+            return true
+        }
         when (ev.actionMasked) {
             // A press no child took comes here directly, past the intercept
             // above, so the slop check has to be made here too: without it a

@@ -251,10 +251,11 @@ class MediaActivity : AppCompatActivity() {
             column.addView(image)
             lifecycleScope.launch(Dispatchers.IO) {
                 val bmp = runCatching {
-                    if (row.file != null) BitmapFactory.decodeFile(row.file.absolutePath)
-                    else if (row.uri != null) {
+                    if (row.file != null) {
+                        NovaMedia.decodeSampledFile(row.file.absolutePath, 2000)
+                    } else if (row.uri != null) {
                         contentResolver.openInputStream(row.uri)?.use {
-                            BitmapFactory.decodeStream(it)
+                            NovaMedia.decodeSampledBytes(it.readBytes(), 2000)
                         }
                     } else null
                 }.getOrNull()

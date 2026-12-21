@@ -167,6 +167,9 @@ class LockedAppsActivity : AppCompatActivity() {
                 )
                 2 -> {
                     lifecycleScope.launch { prefs.set(Pref.restrictedHidden, !hiddenArea) }
+                    // Hiding the area hides the per-app Lock option with
+                    // it (restored from this area's Options if wanted).
+                    if (!hiddenArea) FeatureStore.setHideLockOption(this, true)
                     toast(
                         if (hiddenArea) "The restricted area is listed in Settings again."
                         else "Hidden from Settings. Type the restricted code in search any time to come back here."

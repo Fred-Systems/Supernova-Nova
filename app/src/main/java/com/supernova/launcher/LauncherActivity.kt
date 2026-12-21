@@ -626,11 +626,13 @@ class LauncherActivity :
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
-                        contentResolver.openInputStream(uri)?.use { input ->
-                            android.graphics.BitmapFactory.decodeStream(input)
-                        }?.let { bitmap ->
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        val bitmap = bytes?.let {
+                            com.supernova.launcher.features.NovaMedia.decodeSampledBytes(it, 1600)
+                        }
+                        bitmap?.let {
                             com.supernova.launcher.features.FeatureStore
-                                .setDrawerWallpaper(this@LauncherActivity, bitmap)
+                                .setDrawerWallpaper(this@LauncherActivity, it)
                         } ?: false
                     }.getOrDefault(false)
                 }
@@ -1437,7 +1439,8 @@ class LauncherActivity :
         // Daily random built-in wallpaper (Nova), when turned on. Skipped
         // while the live weather wallpaper is up: a still would end it.
         if (com.supernova.launcher.features.FeatureStore.dailyRandom(this) &&
-            !com.supernova.launcher.features.FeatureStore.liveWallpaperOn(this)
+            !com.supernova.launcher.features.FeatureStore.liveWallpaperOn(this) &&
+            !com.supernova.launcher.features.WallpaperTargets.liveActive(this)
         ) {
             lifecycleScope.launch {
                 val today = com.supernova.launcher.features.GeoWeather.todayKey()
@@ -3143,8 +3146,18 @@ class LauncherActivity :
         // relative to a visible dock; PERSISTENT degrades to the bare bottom
         // when the dock is off. TOP is pinned under the status bar whatever
         // the dock does. WIDGET is a later phase and renders nothing.
-        val barConfig = SearchBarConfig.decode(prefs.searchBarConfig).desktop
-        val slot = when (SearchBarPlacement.fromName(barConfig.placement)) {
+        var barConfig = SearchBarConfig.decode(prefs.searchBarConfig).desktop
+        var barPlacement = SearchBarPlacement.fromName(barConfig.placement)
+        // Inside locked Safe Mode a search bar is always shown, whatever
+        // the placement setting says: typing the Safe code into it is the
+        // way out, and a hidden bar would strand the user inside.
+        if ((barPlacement == SearchBarPlacement.NONE || barPlacement == SearchBarPlacement.WIDGET) &&
+            com.supernova.launcher.features.FeatureStore.safeLocked(this)
+        ) {
+            barPlacement = SearchBarPlacement.PERSISTENT
+            barConfig = barConfig.copy(placement = SearchBarPlacement.PERSISTENT.name)
+        }
+        val slot = when (barPlacement) {
             SearchBarPlacement.NONE, SearchBarPlacement.WIDGET -> null
             SearchBarPlacement.DOCK_ABOVE -> if (prefs.dockEnabled) BarSlot.ABOVE_DOCK else null
             SearchBarPlacement.DOCK_BELOW -> if (prefs.dockEnabled) BarSlot.BELOW_DOCK else null
@@ -5732,13 +5745,18 @@ class LauncherActivity :
         drawer.hideKeyboardIfShowing()
         val menu = newItemPopup()
         if (group == null) {
-            // Says what it will do: shown, the hidden apps go back out of sight.
-            if (drawer.hiddenAppsShown) {
-                menu.addRow(getString(R.string.hide_hidden_apps), R.drawable.ic_menu_hide) { drawer.toggleHiddenApps() }
-            } else {
-                menu.addRow(getString(R.string.show_hidden_apps), R.drawable.ic_menu_show) { drawer.toggleHiddenApps() }
+            // While the restricted area is hidden, nothing about hidden
+            // apps is offered here either; that area's Options (by code)
+            // is where those choices live then.
+            if (!viewModel.state.value.prefs.restrictedHidden) {
+                // Says what it will do: shown, the hidden apps go back out of sight.
+                if (drawer.hiddenAppsShown) {
+                    menu.addRow(getString(R.string.hide_hidden_apps), R.drawable.ic_menu_hide) { drawer.toggleHiddenApps() }
+                } else {
+                    menu.addRow(getString(R.string.show_hidden_apps), R.drawable.ic_menu_show) { drawer.toggleHiddenApps() }
+                }
+                menu.addRow(getString(R.string.hide_apps), R.drawable.ic_menu_hide) { showHiddenAppsChecklist() }
             }
-            menu.addRow(getString(R.string.hide_apps), R.drawable.ic_menu_hide) { showHiddenAppsChecklist() }
             menu.addRow(getString(R.string.home_action_wallpaper), R.drawable.ic_feat_image) { showDrawerWallpaperMenu() }
         } else {
             // Same rows, same order as a drawer folder's menu (#241).
@@ -6245,6 +6263,9 @@ class LauncherActivity :
     // Nova popup rows for an app: admin Lock (asks for the admin code the
     // first time) and App limits (the limits screen for this app).
     private fun addNovaAppLockRows(menu: SupernovaPopupMenu, app: LaunchableApp) {
+        // Hidden while the restricted area is hidden, whatever the toggle
+        // says: nothing about locking apps is offered then.
+        if (viewModel.state.value.prefs.restrictedHidden) return
         if (com.supernova.launcher.features.FeatureStore.hideLockOption(this)) return
         if (!com.supernova.launcher.features.FeatureStore.isAppLocked(
                 this, viewModel.hiddenKey(app)

@@ -135,7 +135,13 @@ class SafeModeActivity : AppCompatActivity() {
             }
             Mode.MANAGE -> renderManage(root)
         }
-        setContentView(root)
+        // The whole screen scrolls: on smaller phones the setup sections
+        // below the fold (toggles, files, the lock button) were cut off.
+        root.layoutParams = LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 
     private fun renderManage(root: LinearLayout) {
@@ -192,12 +198,31 @@ class SafeModeActivity : AppCompatActivity() {
             setTextColor(NovaUi.primaryText(this@SafeModeActivity))
             setOnCheckedChangeListener { _, checked ->
                 FeatureStore.setSafeLockSettings(this@SafeModeActivity, checked)
+                // Re-render so the accessibility warning above appears or
+                // clears with the toggle.
+                render()
             }
         }
         root.addView(lockSettings)
         root.addView(NovaUi.body(this,
-            "With this on, tapping Settings while Safe Mode is locked asks for the Safe Mode code first. " +
-                "Once Settings is open, every setting inside works as usual."))
+            "With this on, tapping Settings while Safe Mode is locked asks for the Safe Mode code first — " +
+                "every visit asks again. Once Settings is open, every setting inside works as usual."))
+        // The status-bar route to Settings is only seen while Supernova's
+        // accessibility service is on; without it that route stays open.
+        if (FeatureStore.safeLockSettings(this@SafeModeActivity) &&
+            !com.supernova.launcher.SupernovaAccessibilityService.isEnabled(this@SafeModeActivity)
+        ) {
+            root.addView(NovaUi.body(this,
+                "Your Settings lock is on, but Supernova is not on in Accessibility settings, so the " +
+                    "status-bar gear can still open Settings without the code. Turn Supernova on there " +
+                    "to lock Settings around the whole phone.", 13f,
+                NovaUi.primaryText(this@SafeModeActivity)))
+            root.addView(NovaUi.button(this, "Open Accessibility settings") {
+                runCatching {
+                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }.onFailure { toast("Could not open Accessibility settings.") }
+            })
+        }
     }
 
     private fun renderAppChooser(root: LinearLayout) {
@@ -227,13 +252,12 @@ class SafeModeActivity : AppCompatActivity() {
             row.addView(box, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             list.addView(row)
         }
-        val scroll = ScrollView(this).apply {
-            addView(list)
-            layoutParams = LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            )
-        }
-        root.addView(scroll)
+        // Part of the screen's one scroll now (no nested scroller): the
+        // list simply flows with everything else on small phones.
+        root.addView(list, LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
         root.addView(NovaUi.button(this, "Save allowed apps") {
             FeatureStore.setSafeAllowedApps(this, allowed)
             toast("Saved. ${allowed.size} app(s) allowed in Safe Mode.")

@@ -52,6 +52,10 @@ class SettingsSearchIndex internal constructor(val entries: List<Entry>) {
         val byTitle = ArrayList<Hit>()
         val byDescription = ArrayList<Hit>()
         for (entry in entries) {
+            // While the restricted area is hidden, nothing of it is offered
+            // in ANY settings search (launcher or Settings screen): a
+            // hidden area must not be findable by its rows' names.
+            if (prefs.restrictedHidden && entry.itemTitleRes in RESTRICTED_TITLES) continue
             // visibleIf is what no setting can change (Android version,
             // work apps): a row it rules out isn't offered (#126).
             val offered = entry.row.visibleIf(prefs)
@@ -66,6 +70,16 @@ class SettingsSearchIndex internal constructor(val entries: List<Entry>) {
     }
 
     companion object {
+
+        // Every row that belongs to the restricted (admin-locked apps)
+        // area, by title, whatever wording a search uses for them.
+        private val RESTRICTED_TITLES = setOf(
+            com.supernova.launcher.R.string.locked_apps,
+            com.supernova.launcher.R.string.nova_admin_code_title,
+            com.supernova.launcher.R.string.nova_restricted_hide,
+            com.supernova.launcher.R.string.nova_hide_lock_option,
+            com.supernova.launcher.R.string.nova_locked_visible
+        )
 
         private val WORD_BREAK = Regex("[^\\p{L}\\p{N}]+")
 

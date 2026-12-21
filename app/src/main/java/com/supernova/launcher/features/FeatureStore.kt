@@ -313,7 +313,14 @@ If you change this file, tell the user. It's your soul, and they should know."""
         return widgetBlendAmount(context, widgetId)
     }
 
-    // The carousel widget's current page (advanced by its flip timer).
+    // Auto-switching the carousel page: an option, off by default — the
+    // user swipes (or taps the peeking sides) to switch instead.
+    fun carouselAutoSwitch(context: Context): Boolean =
+        prefs(context).getBoolean("carousel_auto", false)
+    fun setCarouselAutoSwitch(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("carousel_auto", on).apply()
+
+    // The carousel widget's current page (advanced by swipe or its timer).
     fun carouselIndex(context: Context): Int = prefs(context).getInt("carousel_index", 0)
     fun setCarouselIndex(context: Context, index: Int) =
         prefs(context).edit().putInt("carousel_index", index).apply()
@@ -339,14 +346,25 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getBoolean("safe_lock_settings", true)
     fun setSafeLockSettings(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("safe_lock_settings", on).apply()
-        if (!on) clearSettingsUnlock(context)
+        // Either direction starts clean: turning it on must ask at once.
+        clearSettingsUnlock(context)
     }
     fun markSettingsUnlocked(context: Context) =
         prefs(context).edit().putLong("settings_unlocked_at", System.currentTimeMillis()).apply()
     fun clearSettingsUnlock(context: Context) =
         prefs(context).edit().putLong("settings_unlocked_at", 0L).apply()
-    fun settingsUnlockedActive(context: Context): Boolean =
-        prefs(context).getLong("settings_unlocked_at", 0L) > 0L
+    // The visit unlock, with a safety expiry: a token left behind by a
+    // killed process or a turned-off service can never keep Settings
+    // open forever — after a quarter hour it asks again regardless.
+    fun settingsUnlockedActive(context: Context): Boolean {
+        val at = prefs(context).getLong("settings_unlocked_at", 0L)
+        if (at <= 0L) return false
+        if (System.currentTimeMillis() - at > 15 * 60 * 1000L) {
+            clearSettingsUnlock(context)
+            return false
+        }
+        return true
+    }
     fun settingsUnlockedRecently(context: Context): Boolean =
         System.currentTimeMillis() - prefs(context).getLong("settings_unlocked_at", 0L) < 10 * 60 * 1000L
 
@@ -416,12 +434,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
         return if (v.size == 6) WallpaperChoice(v[0], v[1], v[2], v[3], v[4], v[5])
         else WallpaperChoice()
     }
+    private fun packChoice(choice: WallpaperChoice): String =
+        listOf(choice.home, choice.lock, choice.drawer, choice.homeBlur, choice.lockBlur, choice.drawerBlur)
+            .joinToString(",") { if (it) "1" else "0" }
+
     fun setWeatherWpChoice(context: Context, choice: WallpaperChoice) =
-        prefs(context).edit().putString(
-            "weather_wp_choice",
-            listOf(choice.home, choice.lock, choice.drawer, choice.homeBlur, choice.lockBlur, choice.drawerBlur)
-                .joinToString(",") { if (it) "1" else "0" }
-        ).apply()
+        prefs(context).edit().putString("weather_wp_choice", packChoice(choice)).apply()
+
+    // The choice the applied weather file was actually set with, so a
+    // later refresh re-applies when the choice changed (lock screen
+    // ticked after all) even though the picture itself did not change.
+    fun weatherWpAppliedChoice(context: Context): String =
+        prefs(context).getString("weather_wp_applied_choice", "").orEmpty()
+    fun setWeatherWpAppliedChoice(context: Context, choice: WallpaperChoice) =
+        prefs(context).edit().putString("weather_wp_applied_choice", packChoice(choice)).apply()
+    fun packedChoice(choice: WallpaperChoice): String = packChoice(choice)
 
     // The live weather wallpaper is the active wallpaper (not a static
     // still): unlock refreshes must not overwrite it with a static image.
@@ -587,7 +614,8 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     fun setSafeLocked(context: Context, locked: Boolean) {
         prefs(context).edit().putBoolean("safe_locked", locked).apply()
-        if (!locked) clearSettingsUnlock(context)
+        // Locking or leaving Safe Mode both start with Settings locked.
+        clearSettingsUnlock(context)
     }
 
     // Features hidden behind the code: while on, their entry points disappear
@@ -706,20 +734,34 @@ If you change this file, tell the user. It's your soul, and they should know."""
                     conn.disconnect()
                 }
             }.getOrNull()
-            if (bytes != null && bytes.isNotEmpty() && bytes.size <= 10_000_000 &&
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) != null
-            ) {
-                return runCatching {
-                    file.writeBytes(bytes)
-                    setPostImage(context, post.ts, file.absolutePath)
-                    true
-                }.getOrDefault(false)
+            if (bytes != null && bytes.isNotEmpty() && bytes.size <= 10_000_000) {
+                // Stored downscaled: the raw download can be a 45-megapixel
+                // photo whose decoded form crashes the feed's canvas.
+                val scaled = NovaMedia.decodeSampledBytes(bytes, 1280)
+                if (scaled != null) {
+                    return runCatching {
+                        val out = java.io.ByteArrayOutputStream()
+                        scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+                        scaled.recycle()
+                        file.writeBytes(out.toByteArray())
+                        setPostImage(context, post.ts, file.absolutePath)
+                        true
+                    }.getOrDefault(false)
+                }
             }
         }
         val generated = AiClient.generateImageBytes(context, post.imagePrompt).getOrNull()
             ?: return false
+        val scaledGenerated = NovaMedia.decodeSampledBytes(generated, 1280)
         return runCatching {
-            file.writeBytes(generated)
+            if (scaledGenerated != null) {
+                val out = java.io.ByteArrayOutputStream()
+                scaledGenerated.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+                scaledGenerated.recycle()
+                file.writeBytes(out.toByteArray())
+            } else {
+                file.writeBytes(generated)
+            }
             setPostImage(context, post.ts, file.absolutePath)
             true
         }.getOrDefault(false)

@@ -1,0 +1,30 @@
+Supernova Nova v0.4.22
+
+Feed crash fixed
+- Swiping to the feed no longer crashes with "trying to draw too large a bitmap": feed post pictures are now stored and decoded downscaled to card size (previously a full-resolution download, up to ~180 MB decoded, went straight into the card). The same sampled decoding now protects the drawer wallpaper, Gallery and Media viewers, AI wallpaper previews, and chat attachments.
+
+Carousel widget: swipe to switch
+- Auto-switching is now an option in the carousel's Edit apps screen and is off by default. Swipe the carousel to switch — a fast fling flies through several apps depending on its speed — or tap the peeking app on either side. Every switch slides smoothly, auto included, instead of jumping.
+
+Restricted area lockdown (security)
+- While the restricted area is hidden, none of its settings come up in any search (launcher or Settings screen search) — locked apps, the admin code, the hide toggle, the lock-option toggle and Keep-locked-visible are all excluded by title.
+- The per-app Lock option in app menus is hidden too (and hiding the area now also turns that hiding on), and the drawer menu's Show/Hide hidden apps and Hide apps rows, the Hidden apps settings row, and Keep locked apps visible disappear from Settings while hidden. All of those live only in the restricted area's Options, reached by typing the restricted code in search.
+
+Safe Mode
+- A search bar is always shown on the Safe home screen (even when every bar is hidden in settings), so typing the Safe code there always gets you out.
+- The Settings lock can no longer stay open by accident: an unlock only counts for the current visit and at most fifteen minutes, and locking Safe Mode or turning the lock on starts it locked. Safe Mode setup now warns when the Settings lock is on but Supernova is not enabled in Accessibility settings (the status-bar route needs it), with a button to open those settings.
+- Safe Mode setup scrolls as one page, so nothing is cut off on smaller phones.
+
+AI chat
+- Tap a picture to see it full-size, with Download (to Pictures/Supernova) and Share buttons.
+- A down-arrow button appears while you scroll up in a chat; tap it to jump to the newest message.
+- Picture loading gained a third attempt through a public image proxy for hosts that refuse hotlinking, on top of the two header styles.
+- The More menu gained Delete this chat, so any side chat (Discuss chats included) or the temporary chat can be deleted right from the chat.
+- Four more human avatars: Young man (side-swept), Young spiky, Long hair, and Glasses. Gemini's default model is now Gemini 3.5 Flash-Lite (live model lists still work for any other pick).
+
+Weather and live wallpaper
+- When the lock screen is part of the weather wallpaper choice, later refreshes re-apply when the choice changes, so the lock screen updates too — not only when the picture itself changes.
+- Live weather effects now run for every condition as drawn: falling rain and drizzle, drifting snow and blizzards, moving clouds in all wet weather, fast gusting storm clouds with lightning flashes, drifting fog bands, twinkling night stars, and a warm sun glow on clear days — no longer frozen by a phone-wide animation scale of zero. A live wallpaper set through the system picker is also recognised, so silent refreshes never overwrite it.
+
+Files and Gallery
+- The special Gallery no longer offers Share, and neither app mentions the admin inside anymore — just your photos, videos and files.

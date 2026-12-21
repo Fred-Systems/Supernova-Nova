@@ -47,9 +47,12 @@ class CarouselOpenReceiver : BroadcastReceiver() {
 // previous peeking left, current big in the middle, next peeking right —
 // each opening on a tap. Configure (or Edit apps) changes them any time.
 //
-// Flipping runs on a handler loop in this (the launcher's) process every
-// 2.5 seconds, with an alarm as a process-death backstop: the previous
-// exact-alarm-only flip could be delayed for minutes by the system.
+// Switching is by swiping (the launcher's widget host intercepts the
+// fling and steps by its speed) or by tapping the peeking sides. Auto-
+// switching every 2.5 seconds is an option in the carousel's setup, off
+// by default; when on, it runs on a handler loop in this (the launcher's)
+// process with an alarm as a process-death backstop. Every switch slides
+// smoothly: intermediate redraws walk the page in over ~300 ms.
 class CarouselWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -77,7 +80,10 @@ class CarouselWidgetProvider : AppWidgetProvider() {
             }
             if (current != null) {
                 views.setTextViewText(R.id.carousel_label, current.label)
-                iconBitmap(context, current)?.let {
+                // Mid-slide frames draw the icon offset inside its tile,
+                // walking it home — the public-API way to slide a widget.
+                val shifted = slideIconBitmap(context, current)
+                (shifted ?: iconBitmap(context, current))?.let {
                     views.setImageViewBitmap(R.id.carousel_icon, it)
                 }
                 runCatching {
@@ -93,6 +99,33 @@ class CarouselWidgetProvider : AppWidgetProvider() {
                     )
                 }
             }
+            // The peeking sides switch pages on tap (any launcher); a
+            // swipe on ours steps by fling speed in the widget host.
+            if (prev != null) {
+                runCatching {
+                    views.setOnClickPendingIntent(
+                        R.id.carousel_prev,
+                        PendingIntent.getBroadcast(
+                            context, 9611 + id,
+                            Intent(context, CarouselWidgetProvider::class.java).setAction(ACTION_PREV),
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
+                }
+            }
+            if (next != null) {
+                runCatching {
+                    views.setOnClickPendingIntent(
+                        R.id.carousel_next,
+                        PendingIntent.getBroadcast(
+                            context, 9612 + id,
+                            Intent(context, CarouselWidgetProvider::class.java).setAction(ACTION_NEXT),
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
+                }
+            }
+            // (Slide frames ride on the main icon bitmap above.)
             // Text size from the widget's edit menu (letters only).
             applyTextScale(
                 views, context, id,
@@ -118,16 +151,39 @@ class CarouselWidgetProvider : AppWidgetProvider() {
             }
             manager.updateAppWidget(id, views)
         }
-        if (apps.size > 1) {
+        if (apps.size > 1 && FeatureStore.carouselAutoSwitch(context)) {
             startFlipLoop(context)
             scheduleFlip(context)
+        } else {
+            stopFlipLoop()
+            cancelFlip(context)
         }
+    }
+
+    // The main icon for this frame: while a slide runs it starts offset
+    // toward the side it came from and walks home over the frames.
+    private fun slideIconBitmap(context: Context, app: CarouselApp): Bitmap? {
+        val dir = animDir
+        val step = animStep
+        if (dir == 0 || step !in 0 until ANIM_STEPS) return null
+        val base = iconBitmap(context, app) ?: return null
+        val frac = (step + 1).toFloat() / ANIM_STEPS
+        val range = 44f * context.resources.displayMetrics.density
+        val dx = (dir * (1f - frac) * range).toInt()
+        if (dx == 0) return base
+        val out = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawBitmap(base, dx.toFloat(), 0f, null)
+        return out
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action != ACTION_FLIP) return
-        advance(context, fromAlarm = true)
+        when (intent.action) {
+            ACTION_FLIP -> advance(context, fromAlarm = true)
+            ACTION_PREV -> stepBy(context, -1)
+            ACTION_NEXT -> stepBy(context, 1)
+        }
     }
 
     override fun onDisabled(context: Context) {
@@ -137,11 +193,32 @@ class CarouselWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_FLIP = "com.supernova.launcher.features.CAROUSEL_FLIP"
+        const val ACTION_PREV = "com.supernova.launcher.features.CAROUSEL_PREV"
+        const val ACTION_NEXT = "com.supernova.launcher.features.CAROUSEL_NEXT"
         private const val FLIP_MS = 2500L
         private const val REQUEST_FLIP = 9604
+        private const val ANIM_STEPS = 6
+        private const val ANIM_FRAME_MS = 50L
 
         private val flipHandler = android.os.Handler(android.os.Looper.getMainLooper())
         private var flipRunning = false
+
+        // Slide-in animation state, walked by animRunnable after a step.
+        @Volatile private var animDir = 0
+        @Volatile private var animStep = ANIM_STEPS
+
+        private val animRunnable = object : Runnable {
+            override fun run() {
+                val ctx = appContext ?: return
+                animStep++
+                refreshAll(ctx)
+                if (animStep < ANIM_STEPS) {
+                    flipHandler.postDelayed(this, ANIM_FRAME_MS)
+                } else {
+                    animDir = 0
+                }
+            }
+        }
 
         private val flipRunnable = object : Runnable {
             override fun run() {
@@ -167,13 +244,34 @@ class CarouselWidgetProvider : AppWidgetProvider() {
         }
 
         // Advance one page unless a flip (handler or alarm) just did.
+        // Only runs while auto-switching is on.
         fun advance(context: Context, fromAlarm: Boolean) {
+            if (!FeatureStore.carouselAutoSwitch(context)) return
             val now = System.currentTimeMillis()
             if (now - FeatureStore.carouselLastFlipAt(context) < 2000L) return
-            val apps = FeatureStore.carouselApps(context)
-            if (apps.size <= 1) return
             FeatureStore.setCarouselLastFlipAt(context, now)
-            FeatureStore.setCarouselIndex(context, FeatureStore.carouselIndex(context) + 1)
+            stepBy(context, 1)
+        }
+
+        // Move `steps` pages in `dir` (+1 next, -1 previous), sliding the
+        // new page in. A fast fling steps several pages at once.
+        fun stepBy(context: Context, dir: Int, steps: Int = 1) {
+            val apps = FeatureStore.carouselApps(context)
+            if (apps.size <= 1 || dir == 0) return
+            appContext = context.applicationContext
+            val count = steps.coerceIn(1, 12)
+            FeatureStore.setCarouselIndex(
+                context, FeatureStore.carouselIndex(context) + dir * count
+            )
+            FeatureStore.setCarouselLastFlipAt(context, System.currentTimeMillis())
+            animDir = dir
+            animStep = 0
+            flipHandler.removeCallbacks(animRunnable)
+            refreshAll(context)
+            flipHandler.postDelayed(animRunnable, ANIM_FRAME_MS)
+        }
+
+        private fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(
                 ComponentName(context, CarouselWidgetProvider::class.java)

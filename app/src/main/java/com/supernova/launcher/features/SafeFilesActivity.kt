@@ -63,7 +63,7 @@ class SafeFilesActivity : AppCompatActivity() {
     private fun showList() {
         viewing = null
         val root = root()
-        val header = NovaUi.headerCard(this, "Files", "Added by the admin in Safe Mode setup.")
+        val header = NovaUi.headerCard(this, "Files", "Your files.")
         countLabel = NovaUi.body(this, "", 12f, 0xCCFFFFFF.toInt())
         header.addView(countLabel)
         root.addView(header)
@@ -135,7 +135,7 @@ class SafeFilesActivity : AppCompatActivity() {
         if (allFiles.isEmpty()) {
             column.addView(emptyCard(
                 "Nothing here yet.",
-                "Files added by the admin in Safe Mode setup appear here."))
+                "Your files appear here."))
             return
         }
         if (files.isEmpty()) {

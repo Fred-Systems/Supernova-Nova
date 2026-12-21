@@ -402,13 +402,19 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
             "FACE2" -> drawPerson(canvas, skin = 0xFFE0AC69.toInt(), hair = 0xFF232323.toInt(), hairStyle = 1)
             "FACE3" -> drawPerson(canvas, skin = 0xFF8D5524.toInt(), hair = 0xFF141414.toInt(), hairStyle = 2)
             "FACE4" -> drawPerson(canvas, skin = 0xFFFFDBAC.toInt(), hair = 0xFFB5522D.toInt(), hairStyle = 3)
+            "FACE5" -> drawPerson(canvas, skin = 0xFFE8B88A.toInt(), hair = 0xFF2B2118.toInt(), hairStyle = 4)
+            "FACE6" -> drawPerson(canvas, skin = 0xFFF5CBA7.toInt(), hair = 0xFF171717.toInt(), hairStyle = 5)
+            "FACE7" -> drawPerson(canvas, skin = 0xFFC68642.toInt(), hair = 0xFF3B2416.toInt(), hairStyle = 6)
+            "FACE8" -> drawPerson(canvas, skin = 0xFFFFDFC4.toInt(), hair = 0xFF5A3A22.toInt(), hairStyle = 1, glasses = true)
             else -> drawOrb(canvas)
         }
     }
 
     // A friendly drawn person: shoulders in the accent colour, a head with
     // hair, eyes that glance while working and blink at rest, a smile.
-    private fun drawPerson(canvas: Canvas, skin: Int, hair: Int, hairStyle: Int) {
+    private fun drawPerson(
+        canvas: Canvas, skin: Int, hair: Int, hairStyle: Int, glasses: Boolean = false
+    ) {
         val w = width.toFloat(); val h = height.toFloat()
         val cx = w / 2f
         val base = minOf(w, h) / 2f
@@ -445,9 +451,46 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
                     canvas.drawCircle(ox, oy, headR * 0.34f, paint)
                 }
             }
-            else -> {
+            3 -> {
                 canvas.drawArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.7f), 180f, 180f, false, paint)
                 canvas.drawCircle(cx, headCy - headR * 1.08f, headR * 0.42f, paint)
+            }
+            4 -> {
+                // Young man's side-swept fringe: cap plus a swoop to one side.
+                canvas.drawArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.7f), 180f, 200f, false, paint)
+                val swoop = android.graphics.Path().apply {
+                    moveTo(cx - headR * 0.95f, headCy - headR * 0.55f)
+                    quadTo(cx - headR * 0.1f, headCy - headR * 1.25f, cx + headR * 0.95f, headCy - headR * 0.6f)
+                    quadTo(cx + headR * 0.2f, headCy - headR * 0.35f, cx - headR * 0.95f, headCy - headR * 0.55f)
+                    close()
+                }
+                canvas.drawPath(swoop, paint)
+            }
+            5 -> {
+                // Spiky crop: triangles standing up around the crown.
+                canvas.drawArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.7f), 180f, 180f, false, paint)
+                for (i in 0 until 7) {
+                    val a = Math.toRadians(195.0 + i * 25.0)
+                    val tipX = cx + (cos(a) * headR * 1.28).toFloat()
+                    val tipY = headCy + (sin(a) * headR * 1.28).toFloat()
+                    val baseA = a - 0.28 + Math.PI / 6
+                    val baseB = a + 0.28 + Math.PI / 6
+                    val spike = android.graphics.Path().apply {
+                        moveTo(cx + (cos(baseA) * headR).toFloat(), headCy + (sin(baseA) * headR).toFloat())
+                        lineTo(tipX, tipY)
+                        lineTo(cx + (cos(baseB) * headR).toFloat(), headCy + (sin(baseB) * headR).toFloat())
+                        close()
+                    }
+                    canvas.drawPath(spike, paint)
+                }
+            }
+            else -> {
+                // Long wavy hair: volume on top, long sides past the chin.
+                canvas.drawArc(RectF(cx - headR * 1.08f, headCy - headR * 1.08f, cx + headR * 1.08f, headCy + headR * 0.9f), 180f, 180f, false, paint)
+                canvas.drawRect(RectF(cx - headR * 1.08f, headCy - headR * 0.5f, cx - headR * 0.62f, headCy + headR * 1.25f), paint)
+                canvas.drawRect(RectF(cx + headR * 0.62f, headCy - headR * 0.5f, cx + headR * 1.08f, headCy + headR * 1.25f), paint)
+                canvas.drawCircle(cx - headR * 1.08f, headCy + headR * 1.25f, headR * 0.23f, paint)
+                canvas.drawCircle(cx + headR * 1.08f, headCy + headR * 1.25f, headR * 0.23f, paint)
             }
         }
         // Eyes: blink at rest, glance while working.
@@ -463,6 +506,18 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         } else {
             canvas.drawCircle(cx - headR * 0.27f + lookX, headCy - headR * 0.05f, headR * 0.075f, paint)
             canvas.drawCircle(cx + headR * 0.27f + lookX, headCy - headR * 0.05f, headR * 0.075f, paint)
+        }
+        if (glasses) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = headR * 0.055f
+            paint.color = 0xFF263238.toInt()
+            canvas.drawCircle(cx - headR * 0.27f + lookX, headCy - headR * 0.05f, headR * 0.21f, paint)
+            canvas.drawCircle(cx + headR * 0.27f + lookX, headCy - headR * 0.05f, headR * 0.21f, paint)
+            canvas.drawLine(
+                cx - headR * 0.06f + lookX, headCy - headR * 0.08f,
+                cx + headR * 0.06f + lookX, headCy - headR * 0.08f, paint
+            )
+            paint.style = Paint.Style.FILL
         }
         // Cheeks and mouth.
         paint.color = 0x66EF476F

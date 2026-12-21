@@ -197,6 +197,7 @@ object WeatherWallpapers {
                 bitmap.recycle()
             }
             FeatureStore.setWeatherWpChoice(context, choice)
+            FeatureStore.setWeatherWpAppliedChoice(context, choice)
             FeatureStore.setLiveWallpaperOn(context, false)
             FeatureStore.setWeatherWpApplied(context, file)
             if (manual) {
@@ -217,8 +218,11 @@ object WeatherWallpapers {
         choice: WallpaperChoice = FeatureStore.weatherWpChoice(context)
     ): Result<String> = withContext(Dispatchers.IO) {
         val file = resolveFile(context, null)
+        // Skip only when the same picture went up with the same choice:
+        // ticking the lock screen (or a blur) later must still apply.
         if (file == FeatureStore.weatherWpApplied(context) &&
-            FeatureStore.weatherWpMode(context) == "auto"
+            FeatureStore.weatherWpMode(context) == "auto" &&
+            FeatureStore.weatherWpAppliedChoice(context) == FeatureStore.packedChoice(choice)
         ) {
             return@withContext Result.success(file)
         }
@@ -234,7 +238,12 @@ object WeatherWallpapers {
         // The live wallpaper engine tracks the weather itself; applying a
         // static still here would knock it out, so only refresh the
         // cached condition below and leave the live wallpaper alone.
-        if (FeatureStore.liveWallpaperOn(context)) {
+        // The system check covers a live wallpaper set through the
+        // system picker, where our own flag was never raised.
+        val liveActive = FeatureStore.liveWallpaperOn(context) ||
+            WallpaperTargets.liveActive(context)
+        if (liveActive) {
+            FeatureStore.setLiveWallpaperOn(context, true)
             val staleLive = System.currentTimeMillis() - FeatureStore.weatherWpFetchedAt(context) >
                 WEATHER_STALE_MS
             if (staleLive) {

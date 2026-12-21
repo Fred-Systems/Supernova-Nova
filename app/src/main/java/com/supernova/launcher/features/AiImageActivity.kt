@@ -485,7 +485,7 @@ class AiImageActivity : AppCompatActivity() {
     }
 
     private fun showSaved(file: File) {
-        val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return
+        val bitmap = NovaMedia.decodeSampledFile(file.absolutePath, 1600) ?: return
         preview.setImageBitmap(bitmap)
         currentBytes = file.readBytes()
         currentPrompt = file.name

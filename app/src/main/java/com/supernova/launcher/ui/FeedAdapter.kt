@@ -322,8 +322,11 @@ class FeedAdapter(
                 if (post.imageFile.isNotBlank()) {
                     val file = java.io.File(post.imageFile)
                     if (file.exists()) {
+                        // Sampled to card size: a full-resolution download
+                        // here is the "too large bitmap" crash on open.
                         val bitmap = runCatching {
-                            android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                            com.supernova.launcher.features.NovaMedia
+                                .decodeSampledFile(file.absolutePath, 1200)
                         }.getOrNull()
                         if (bitmap != null) {
                             column.addView(ImageView(context).apply {

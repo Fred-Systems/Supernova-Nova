@@ -2882,7 +2882,9 @@ class DrawerController(
         val resolvedDrawer = Styles.resolve(context, prefs).of(SurfaceId.DRAWER)
         val drawerWallpaper = com.supernova.launcher.features.FeatureStore.drawerWallpaperFile(context)
         val wallpaperBitmap = if (drawerWallpaper.exists()) {
-            android.graphics.BitmapFactory.decodeFile(drawerWallpaper.absolutePath)
+            com.supernova.launcher.features.NovaMedia.decodeSampledFile(
+                drawerWallpaper.absolutePath, 1600
+            )
         } else null
         if (wallpaperBitmap != null) {
             val metrics = context.resources.displayMetrics

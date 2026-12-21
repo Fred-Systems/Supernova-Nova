@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.provider.Settings
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import kotlinx.coroutines.CoroutineScope
@@ -77,15 +76,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
             }
         }
 
-        private fun effectsActive(): Boolean {
-            if (!effectsOn) return false
-            val scale = runCatching {
-                Settings.Global.getFloat(
-                    contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
-                )
-            }.getOrDefault(1f)
-            return scale != 0f
-        }
+        // The live effects run whenever the user turned them on: drawn
+        // weather is the wallpaper itself, not a window animation, so a
+        // phone-wide animation scale of zero must not freeze it still.
+        private fun effectsActive(): Boolean = effectsOn
 
         override fun onVisibilityChanged(v: Boolean) {
             visible = v
@@ -229,13 +223,17 @@ class WeatherLiveWallpaperService : WallpaperService() {
                     flakesR = FloatArray(0); flakesPhase = FloatArray(0); flakesLayer = FloatArray(0)
                 }
             }
+            // Every condition gets moving clouds (fog banks cover their
+            // own sky separately, so they need fewer).
             val cloudCount = when (condition) {
                 WeatherWallpapers.Condition.PARTLY_CLOUDY,
                 WeatherWallpapers.Condition.STORMY_DRAMATIC -> 10
                 WeatherWallpapers.Condition.OVERCAST -> 12
-                WeatherWallpapers.Condition.CLEAR -> 4
+                WeatherWallpapers.Condition.CLEAR -> 6
                 WeatherWallpapers.Condition.FOG_MIST -> 6
-                else -> 0
+                WeatherWallpapers.Condition.HEAVY_RAIN_THUNDERSTORM,
+                WeatherWallpapers.Condition.HEAVY_SNOW_BLIZZARD -> 10
+                else -> 8
             }
             cloudsX = fractions(cloudCount)
             cloudsY = FloatArray(cloudCount) { rnd.nextFloat() * 0.45f }
@@ -275,7 +273,8 @@ class WeatherLiveWallpaperService : WallpaperService() {
                     when (condition) {
                         WeatherWallpapers.Condition.CLEAR -> {
                             drawStars(canvas, w, h, now)
-                            drawClouds(canvas, w, h, 0.005f, 0.10f, dt)
+                            if (bucket != WeatherWallpapers.Bucket.NIGHT) drawSunGlow(canvas, w, h, now)
+                            drawClouds(canvas, w, h, 0.012f, 0.16f, dt)
                         }
                         WeatherWallpapers.Condition.PARTLY_CLOUDY ->
                             drawClouds(canvas, w, h, 0.015f, 0.22f, dt)
@@ -283,16 +282,25 @@ class WeatherLiveWallpaperService : WallpaperService() {
                             drawClouds(canvas, w, h, 0.010f, 0.16f, dt)
                         WeatherWallpapers.Condition.STORMY_DRAMATIC ->
                             drawClouds(canvas, w, h, 0.040f, 0.28f, dt, gust = true)
-                        WeatherWallpapers.Condition.DRIZZLE ->
+                        WeatherWallpapers.Condition.DRIZZLE -> {
+                            drawClouds(canvas, w, h, 0.020f, 0.14f, dt)
                             drawRain(canvas, w, h, 450f * scaleW, 30f * scaleW, 0.12f, 40, 80, dt)
-                        WeatherWallpapers.Condition.RAIN ->
+                        }
+                        WeatherWallpapers.Condition.RAIN -> {
+                            drawClouds(canvas, w, h, 0.025f, 0.16f, dt)
                             drawRain(canvas, w, h, 900f * scaleW, 52f * scaleW, 0.18f, 60, 120, dt)
+                        }
                         WeatherWallpapers.Condition.HEAVY_RAIN_THUNDERSTORM -> {
+                            drawClouds(canvas, w, h, 0.040f, 0.20f, dt, gust = true)
                             drawRain(canvas, w, h, 1200f * scaleW, 68f * scaleW, 0.25f, 75, 150, dt)
                             drawLightning(canvas, w, h, now)
                         }
-                        WeatherWallpapers.Condition.SNOW -> drawSnow(canvas, w, h, dt, scaleW)
+                        WeatherWallpapers.Condition.SNOW -> {
+                            drawClouds(canvas, w, h, 0.014f, 0.12f, dt)
+                            drawSnow(canvas, w, h, dt, scaleW)
+                        }
                         WeatherWallpapers.Condition.HEAVY_SNOW_BLIZZARD -> {
+                            drawClouds(canvas, w, h, 0.035f, 0.18f, dt, gust = true)
                             paint.color = Color.WHITE
                             paint.alpha = 35
                             canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
@@ -300,6 +308,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
                             drawSnow(canvas, w, h, dt, scaleW, blizzard = true)
                         }
                         WeatherWallpapers.Condition.SLEET_WINTRY_MIX -> {
+                            drawClouds(canvas, w, h, 0.025f, 0.16f, dt)
                             drawRain(canvas, w, h, 900f * scaleW, 40f * scaleW, 0.18f, 70, 130, dt)
                             drawSnow(canvas, w, h, dt, scaleW, sleet = true)
                         }
@@ -401,6 +410,23 @@ class WeatherLiveWallpaperService : WallpaperService() {
                     }
                 }
             }
+            paint.alpha = 255
+        }
+
+        // A warm breathing glow for clear day/sunset skies, upper right.
+        private fun drawSunGlow(canvas: Canvas, w: Int, h: Int, now: Long) {
+            val warm = bucket == WeatherWallpapers.Bucket.SUNSET
+            paint.color = if (warm) Color.rgb(255, 190, 110) else Color.rgb(255, 236, 170)
+            val pulse = 0.75f + 0.25f * sin(now / 5000.0 * 6.28).toFloat()
+            val cx = w * 0.72f
+            val cy = h * 0.16f
+            val base = w * 0.16f
+            paint.alpha = (46 * pulse).toInt()
+            canvas.drawCircle(cx, cy, base * 1.9f, paint)
+            paint.alpha = (70 * pulse).toInt()
+            canvas.drawCircle(cx, cy, base * 1.15f, paint)
+            paint.alpha = (110 * pulse).toInt()
+            canvas.drawCircle(cx, cy, base * 0.55f, paint)
             paint.alpha = 255
         }
 
