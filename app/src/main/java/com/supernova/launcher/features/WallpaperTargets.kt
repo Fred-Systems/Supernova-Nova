@@ -52,8 +52,14 @@ object WallpaperTargets {
     }
 
     // Apply a bitmap to the chosen areas, blurring each ticked area's own
-    // copy. The source stays the caller's to recycle.
-    fun applyBitmap(context: Context, bitmap: Bitmap, choice: WallpaperChoice): Boolean {
+    // copy. The source stays the caller's to recycle. Setting a wallpaper
+    // of your own turns weather auto off (unless asked not to — the
+    // weather applies themselves pass false): what you picked stays put
+    // instead of changing with the weather.
+    fun applyBitmap(
+        context: Context, bitmap: Bitmap, choice: WallpaperChoice,
+        turnOffWeatherAuto: Boolean = true
+    ): Boolean {
         var ok = true
         val homeBmp = if (choice.home && choice.homeBlur) blurBitmap(bitmap, choice.blurAmount) else bitmap
         val lockBmp = if (choice.lock && choice.lockBlur) blurBitmap(bitmap, choice.blurAmount) else bitmap
@@ -78,6 +84,10 @@ object WallpaperTargets {
             if (drawerBmp !== bitmap && drawerBmp !== homeBmp && drawerBmp !== lockBmp) {
                 drawerBmp.recycle()
             }
+        }
+        if (ok && choice.any() && turnOffWeatherAuto) {
+            FeatureStore.setWeatherWpMode(context, "off")
+            FeatureStore.setLiveWallpaperOn(context, false)
         }
         return ok && choice.any()
     }

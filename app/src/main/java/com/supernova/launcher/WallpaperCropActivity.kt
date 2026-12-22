@@ -102,7 +102,8 @@ class WallpaperCropActivity : AppCompatActivity() {
         // tick beside each place for a softened copy there.
         com.supernova.launcher.features.WallpaperTargets.show(
             this,
-            getString(R.string.wallpaper_targets_title)
+            getString(R.string.wallpaper_targets_title),
+            initial = com.supernova.launcher.features.FeatureStore.weatherWpChoice(this)
         ) { choice ->
             setWallpaper(uri, choice)
         }
@@ -166,6 +167,22 @@ class WallpaperCropActivity : AppCompatActivity() {
                 }.isSuccess
             }
             if (done) {
+                // Your wallpaper is set: weather auto turns off so it
+                // stays put, and this choice (blur ticks included) is
+                // the last-used one the dialog reopens with.
+                com.supernova.launcher.features.FeatureStore.setWeatherWpMode(this@WallpaperCropActivity, "off")
+                com.supernova.launcher.features.FeatureStore.setLiveWallpaperOn(this@WallpaperCropActivity, false)
+                com.supernova.launcher.features.FeatureStore.setWeatherWpChoice(this@WallpaperCropActivity, choice)
+                lifecycleScope.launch {
+                    runCatching {
+                        appGraph.preferences.set(
+                            com.supernova.launcher.data.Pref.dynamicWallpaper, false
+                        )
+                        appGraph.preferences.set(
+                            com.supernova.launcher.data.Pref.animatedWallpaper, false
+                        )
+                    }
+                }
                 finish()
                 return@launch
             }

@@ -496,7 +496,15 @@ class SearchController(
             val matchesAdmin =
                 com.supernova.launcher.features.FeatureStore.checkAdminCode(queryContext, typed) &&
                     com.supernova.launcher.features.FeatureStore.lockedApps(queryContext).isNotEmpty()
-            if (entersSafe && !matchesSafe) {
+            // Both codes the same: in the regular area the typed code
+            // opens the restricted area instead of locking into Safe
+            // Mode (a restricted-area setting, on by default). Inside
+            // Safe Mode the Safe code still always leaves: matchesSafe
+            // keeps winning there, whatever this says.
+            val equalRestrictedFirst = entersSafe && matchesAdmin &&
+                com.supernova.launcher.features.FeatureStore
+                    .searchEqualCodeOpensRestricted(queryContext)
+            if (entersSafe && !matchesSafe && !equalRestrictedFirst) {
                 com.supernova.launcher.features.FeatureStore.setSafeLocked(queryContext, true)
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                     runCatching {

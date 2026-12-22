@@ -113,8 +113,10 @@ object QuickTiles {
             QuickTile("privacy", "Privacy", R.drawable.ic_set_eye) {
                 open(it, Settings.ACTION_PRIVACY_SETTINGS)
             },
+            // Apps opens Phone Settings' own Apps area (locked apps out,
+            // Safe Mode: allowed apps only) — never the system Apps screen.
             QuickTile("apps", "Apps", R.drawable.ic_settings_icons) {
-                open(it, Settings.ACTION_APPLICATION_SETTINGS)
+                openActivity(it, PhoneAppsActivity::class.java)
             },
             QuickTile("alert", "Alarm and clock", R.drawable.ic_menu_limits) {
                 open(it, "android.intent.action.SHOW_ALARMS", Settings.ACTION_SETTINGS)
@@ -134,8 +136,9 @@ object QuickTiles {
             QuickTile("notes", "Notes", R.drawable.ic_safe_notes_tile) {
                 openActivity(it, NotesActivity::class.java)
             },
+            // Settings opens the special Phone Settings area only.
             QuickTile("settings", "Settings", R.drawable.ic_menu_settings) {
-                open(it, Settings.ACTION_SETTINGS)
+                openActivity(it, PhoneSettingsActivity::class.java)
             }
         )
     }

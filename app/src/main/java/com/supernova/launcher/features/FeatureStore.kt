@@ -671,6 +671,34 @@ If you change this file, tell the user. It's your soul, and they should know."""
         System.currentTimeMillis() - prefs(context).getLong("admin_unlocked_at", 0L) <
             10 * 60 * 1000L
 
+    fun safeUnlockedRecently(context: Context): Boolean =
+        System.currentTimeMillis() - prefs(context).getLong("safe_unlocked_at", 0L) <
+            10 * 60 * 1000L
+
+    // Widget-search reveal stage inside Safe Mode: 0 = allowed apps only,
+    // 1 = every non-locked app's widgets (Safe code entered once),
+    // 2 = restricted widgets too (entered again). Reset whenever Safe
+    // Mode locks or leaves.
+    fun widgetRevealStage(context: Context): Int =
+        prefs(context).getInt("widget_reveal_stage", 0)
+    fun setWidgetRevealStage(context: Context, stage: Int) =
+        prefs(context).edit().putInt("widget_reveal_stage", stage.coerceIn(0, 2)).apply()
+
+    // When the Safe and restricted codes are the same, typing it in a
+    // regular-area search opens the restricted area instead of locking
+    // into Safe Mode (changeable in the restricted area's Options).
+    fun searchEqualCodeOpensRestricted(context: Context): Boolean =
+        prefs(context).getBoolean("search_equal_opens_restricted", true)
+    fun setSearchEqualCodeOpensRestricted(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("search_equal_opens_restricted", on).apply()
+
+    // In Safe Mode's widget search, entering the Safe code a second time
+    // also reveals restricted apps' widgets.
+    fun widgetSafeSecondRevealsRestricted(context: Context): Boolean =
+        prefs(context).getBoolean("widget_safe_second_reveals", true)
+    fun setWidgetSafeSecondRevealsRestricted(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("widget_safe_second_reveals", on).apply()
+
     // -- Admin-locked apps -----------------------------------------------------
     // Apps the admin locked per-app: hidden from home, drawer, search,
     // pickers and widget lists. Keys are "serial/pkg/cls".
@@ -768,8 +796,10 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     fun setSafeLocked(context: Context, locked: Boolean) {
         prefs(context).edit().putBoolean("safe_locked", locked).apply()
-        // Locking or leaving Safe Mode both start with Settings locked.
+        // Locking or leaving Safe Mode both start with Settings locked,
+        // and Safe widget reveals reset for the next visit.
         clearSettingsUnlock(context)
+        setWidgetRevealStage(context, 0)
     }
 
     // Features hidden behind the code: while on, their entry points disappear

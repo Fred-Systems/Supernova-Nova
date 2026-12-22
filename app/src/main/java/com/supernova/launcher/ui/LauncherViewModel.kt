@@ -1275,11 +1275,22 @@ class LauncherViewModel(
                     val pkg = item.widgetProvider?.substringBefore('/')
                     // Inside Safe Mode a widget shows when its provider is
                     // one of Supernova's own built-ins or an app allowed
-                    // inside — the same rule the widget picker offers.
+                    // inside — the same rule the widget picker offers —
+                    // plus whatever the Safe code entered in widget search
+                    // revealed (stage 1: every non-locked app, stage 2:
+                    // restricted apps too). Outside Safe Mode, a locked
+                    // app's widget shows while the admin code was entered
+                    // recently (the picker revealed it, so adding it must
+                    // land on screen instead of vanishing).
+                    val revealStage = com.supernova.launcher.features.FeatureStore
+                        .widgetRevealStage(context)
+                    val revealedLocked = prefs.lockedAppsVisible ||
+                        com.supernova.launcher.features.FeatureStore.adminUnlockedRecently(context)
                     if (safeLocked) {
-                        pkg == null || pkg == context.packageName || pkg in allowedPkgs
+                        pkg == null || pkg == context.packageName || pkg in allowedPkgs ||
+                            (revealStage >= 1 && pkg !in lockedPkgs) || revealStage >= 2
                     } else {
-                        pkg == null || pkg !in lockedPkgs
+                        pkg == null || pkg !in lockedPkgs || revealedLocked
                     }
                 }
                 ItemType.FOLDER -> true

@@ -136,10 +136,13 @@ object WidgetPickerGroups {
         // every app not allowed inside). Locked and hidden apps never show
         // in the widget picker. The launcher's own package always shows,
         // for its built-in widgets.
-        hiddenPackages: Set<String> = emptySet()
+        hiddenPackages: Set<String> = emptySet(),
+        // Safe Mode widget-search reveal stage: 1 = every non-locked app,
+        // 2 = restricted apps too (their exclusion rides hiddenPackages).
+        revealSafe: Int = 0
     ): List<WidgetPickerGroup> {
         val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
-        val allowedPkgs: Set<String>? = if (safeLocked) {
+        val allowedPkgs: Set<String>? = if (safeLocked && revealSafe == 0) {
             com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
                 .mapNotNull { it.split('/').getOrNull(1) }
                 .toSet() + context.packageName

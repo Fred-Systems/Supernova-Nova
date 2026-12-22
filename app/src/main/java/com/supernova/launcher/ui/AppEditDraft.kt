@@ -218,6 +218,18 @@ internal class AppEditDraft(
             binding.shapeSwatches.addView(view, params)
             swatches += option to view
         }
+        // Custom is the last swatch: scroll it into view when it (or any
+        // later shape) is the pick, so it is never hidden off the end.
+        binding.shapeSwatches.post {
+            val selected = swatches.firstOrNull { it.first?.name == shape }?.second
+            val scroller = binding.shapeSwatches.parent as? android.widget.HorizontalScrollView
+            if (selected != null) {
+                scroller?.scrollTo(
+                    (selected.left - (16 * context.resources.displayMetrics.density).toInt())
+                        .coerceAtLeast(0), 0
+                )
+            }
+        }
     }
 
     private fun shapeLabel(option: IconShape?): String =

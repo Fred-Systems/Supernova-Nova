@@ -79,6 +79,32 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         dailyCard.addView(dailyThemeView)
         dailyCard.addView(NovaUi.smallButton(this, "Daily from…") { pickDailyTheme() })
 
+        // The drawer's own wallpaper, set from any wallpaper's App drawer
+        // tick above: clear it back to the theme surface here.
+        val drawerCard = card(root)
+        drawerCard.addView(NovaUi.title(this, "App drawer wallpaper", 17f))
+        val drawerStatus = NovaUi.body(this,
+            if (FeatureStore.drawerWallpaperFile(this).exists()) {
+                "A picture is set behind the app drawer."
+            } else {
+                "No drawer picture — the drawer uses its theme surface."
+            }, 13f)
+        drawerCard.addView(drawerStatus)
+        drawerCard.addView(NovaUi.button(this, "Clear drawer wallpaper") {
+            val cleared = runCatching { FeatureStore.clearDrawerWallpaper(this) }.isSuccess
+            drawerStatus.text = if (cleared) {
+                "No drawer picture — the drawer uses its theme surface."
+            } else {
+                "Could not clear it."
+            }
+            toast(if (cleared) "Drawer wallpaper cleared." else "Could not clear the drawer wallpaper.")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        })
+
         // Filters: Weather and Photos lead.
         root.addView(NovaUi.title(this, "Browse", 17f).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -215,7 +241,9 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         val appliedLabel = applied.takeIf { it.isNotBlank() }
             ?.let { " Applied now: ${WeatherWallpapers.labelOf(it)}." }.orEmpty()
         val live = if (FeatureStore.liveWallpaperOn(this)) " Live weather wallpaper is on." else ""
-        return if (FeatureStore.weatherWpMode(this) == "manual") {
+        return if (FeatureStore.weatherWpMode(this) == "off") {
+            "Auto is off (your own wallpaper is set, so it stays put).$appliedLabel Tap “Use weather auto” to turn it back on.$live"
+        } else if (FeatureStore.weatherWpMode(this) == "manual") {
             "Auto is off (a weather picture was picked by hand).$appliedLabel Tap “Use weather auto” to turn it back on.$live"
         } else {
             "Auto is on — now: ${WeatherWallpapers.currentStateLabel(this)}.$appliedLabel$live"
@@ -272,7 +300,12 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
     // Where this wallpaper goes: home, lock, drawer (any mix), each with
     // its own blur tick beside it.
     private fun chooseTargets(entry: BuiltInWallpapers.Entry) {
-        WallpaperTargets.show(this, "${entry.name} · ${entry.theme}") { choice ->
+        // Reopens with the last-used targets and blur ticks (and amount),
+        // so unticking a blur stays unticked.
+        WallpaperTargets.show(
+            this, "${entry.name} · ${entry.theme}",
+            initial = FeatureStore.weatherWpChoice(this)
+        ) { choice ->
             apply(entry, choice)
         }
     }
@@ -304,7 +337,15 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
             val ok = runCatching {
                 WallpaperTargets.applyBitmap(this@BuiltInWallpapersActivity, bitmap, choice)
             }.getOrDefault(false)
-            FeatureStore.setLiveWallpaperOn(this@BuiltInWallpapersActivity, false)
+            // Your own wallpaper is set now: weather auto stays off (also
+            // in the prefs the unlock refresh reads) and this choice —
+            // blur ticks included — is the last-used one to reopen with.
+            FeatureStore.setWeatherWpChoice(this@BuiltInWallpapersActivity, choice)
+            runCatching {
+                val graph = (application as SupernovaApp).graph
+                graph.preferences.set(Pref.dynamicWallpaper, false)
+                graph.preferences.set(Pref.animatedWallpaper, false)
+            }
             bitmap.recycle()
             withContext(Dispatchers.Main) {
                 toast(if (ok) "${entry.name} is your wallpaper." else "Could not set it.")

@@ -192,7 +192,7 @@ object WeatherWallpapers {
             val bitmap = weatherBitmap(context, file, metrics.widthPixels, metrics.heightPixels)
                 ?: error("Could not read $file")
             try {
-                WallpaperTargets.applyBitmap(context, bitmap, choice)
+                WallpaperTargets.applyBitmap(context, bitmap, choice, turnOffWeatherAuto = false)
             } finally {
                 bitmap.recycle()
             }

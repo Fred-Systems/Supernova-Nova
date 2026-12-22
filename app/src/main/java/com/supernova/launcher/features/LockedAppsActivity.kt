@@ -154,7 +154,17 @@ class LockedAppsActivity : AppCompatActivity() {
                 if (hiddenArea) "Show the restricted area in Settings again"
                 else "Hide the restricted area from Settings",
                 if (lockHidden) "Show the Lock app option in every app's menu again"
-                else "Hide the Lock app option in every app's menu"
+                else "Hide the Lock app option in every app's menu",
+                if (FeatureStore.searchEqualCodeOpensRestricted(this)) {
+                    "Search with the shared code: open this area (not Safe Mode)"
+                } else {
+                    "Search with the shared code: lock into Safe Mode"
+                },
+                if (FeatureStore.widgetSafeSecondRevealsRestricted(this)) {
+                    "Widget search in Safe Mode: second code entry shows restricted widgets"
+                } else {
+                    "Widget search in Safe Mode: code shows non-locked widgets only"
+                }
             )
         ) { which ->
             when (which) {
@@ -175,11 +185,27 @@ class LockedAppsActivity : AppCompatActivity() {
                         else "Hidden from Settings. Type the restricted code in search any time to come back here."
                     )
                 }
-                else -> {
+                3 -> {
                     FeatureStore.setHideLockOption(this, !lockHidden)
                     toast(
                         if (lockHidden) "The Lock app option is back in every app's menu."
                         else "The Lock app option is hidden from every app's menu."
+                    )
+                }
+                4 -> {
+                    val now = !FeatureStore.searchEqualCodeOpensRestricted(this)
+                    FeatureStore.setSearchEqualCodeOpensRestricted(this, now)
+                    toast(
+                        if (now) "In regular search, the shared code opens this area."
+                        else "In regular search, the shared code locks into Safe Mode."
+                    )
+                }
+                else -> {
+                    val now = !FeatureStore.widgetSafeSecondRevealsRestricted(this)
+                    FeatureStore.setWidgetSafeSecondRevealsRestricted(this, now)
+                    toast(
+                        if (now) "Second Safe-code entry in widget search shows restricted widgets."
+                        else "Widget search in Safe Mode never shows restricted widgets."
                     )
                 }
             }

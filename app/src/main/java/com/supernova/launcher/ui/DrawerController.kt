@@ -1291,6 +1291,11 @@ class DrawerController(
     // Everything an open needs ready before the sheet shows: list current,
     // scroll parked. Shared by open() and the finger pull.
     private fun prepareContent(prefs: LauncherPrefs) {
+        // Tabs are rebuilt on every open: the Only-All mode lives outside
+        // the prefs flow, so no emission can be relied on to refresh the
+        // bar after it changes in Settings.
+        renderedTabsKey = null
+        rebuildTabs(prefs)
         dateButton?.text = SearchBarButtons.dateText(context)
         // Neighbour and spare pages for the paged style (stockSparePages).
         if (spareTiles > 0) stockSparePages(spareTiles)

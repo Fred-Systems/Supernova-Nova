@@ -20,7 +20,7 @@ class PhoneSettingsActivity : AppCompatActivity() {
         val scrollColumn = NovaUi.root(this)
         scrollColumn.addView(NovaUi.title(this, "Phone settings"))
         scrollColumn.addView(NovaUi.body(this,
-            "Every Android system setting screen, in one list. Hidden apps do not show here."))
+            "Every Android system setting screen, in one list."))
         val listColumn = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
         rows().forEach { row ->
             val line = NovaUi.row(this).apply {

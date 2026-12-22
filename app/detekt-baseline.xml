@@ -54,6 +54,7 @@
     <ID>CyclomaticComplexMethod:AppLimitsActivity.kt$AppLimitsActivity$private fun showAddForm(appKey: String, pkg: String, label: String)</ID>
     <ID>CyclomaticComplexMethod:AppMatcher.kt$AppMatcher$private fun oneTypo(l: String, starts: List&lt;Int&gt;, q: String): IntRange?</ID>
     <ID>CyclomaticComplexMethod:BottomChrome.kt$BottomChrome$fun layout(s: Spec): Result</ID>
+    <ID>CyclomaticComplexMethod:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$private fun useLiveWeather()</ID>
     <ID>CyclomaticComplexMethod:BuiltInWidgets.kt$WeatherWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>CyclomaticComplexMethod:BuiltInWidgets.kt$WeatherWidgetProvider$private fun liveBackdropBitmap(context: Context, weather: GeoWeather.Weather): android.graphics.Bitmap?</ID>
@@ -109,6 +110,7 @@
     <ID>CyclomaticComplexMethod:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>CyclomaticComplexMethod:LiveDragController.kt$LiveDragController$private fun dragPicture(anchor: View, payload: DragPayload): DragPicture?</ID>
     <ID>CyclomaticComplexMethod:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
+    <ID>CyclomaticComplexMethod:LockedAppsActivity.kt$LockedAppsActivity$private fun showOptions()</ID>
     <ID>CyclomaticComplexMethod:MediaActivity.kt$MediaActivity$private fun load(column: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:MediaActivity.kt$MediaActivity$private fun open(row: MediaRow)</ID>
     <ID>CyclomaticComplexMethod:NovaHomeWidget.kt$NovaHomeWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
@@ -118,6 +120,7 @@
     <ID>CyclomaticComplexMethod:SafeCameraActivity.kt$SafeCameraActivity$private fun openCamera()</ID>
     <ID>CyclomaticComplexMethod:SafeGalleryActivity.kt$SafeGalleryActivity$private fun renderGrid()</ID>
     <ID>CyclomaticComplexMethod:SafeModeActivity.kt$SafeModeActivity$private fun render()</ID>
+    <ID>CyclomaticComplexMethod:SearchController.kt$SearchController$private fun onQueryChanged(surface: Surface, query: String)</ID>
     <ID>CyclomaticComplexMethod:SearchResultsAdapter.kt$SearchResultsAdapter$override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int)</ID>
     <ID>CyclomaticComplexMethod:SearchResultsAdapter.kt$SearchResultsAdapter$private fun rowKey(row: Row): String</ID>
     <ID>CyclomaticComplexMethod:SettingsActivity.kt$SettingsActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -129,12 +132,13 @@
     <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
     <ID>CyclomaticComplexMethod:UsageStatsActivity.kt$UsageStatsActivity$private suspend fun loadBody()</ID>
     <ID>CyclomaticComplexMethod:WallpaperCropActivity.kt$WallpaperCropActivity$private fun setWallpaper( uri: Uri, choice: com.supernova.launcher.features.WallpaperChoice )</ID>
-    <ID>CyclomaticComplexMethod:WallpaperTargets.kt$WallpaperTargets$fun applyBitmap(context: Context, bitmap: Bitmap, choice: WallpaperChoice): Boolean</ID>
+    <ID>CyclomaticComplexMethod:WallpaperTargets.kt$WallpaperTargets$fun applyBitmap( context: Context, bitmap: Bitmap, choice: WallpaperChoice, turnOffWeatherAuto: Boolean = true ): Boolean</ID>
     <ID>CyclomaticComplexMethod:WallpaperTargets.kt$WallpaperTargets$fun show( context: Context, title: String, initial: WallpaperChoice = WallpaperChoice(), live: Boolean = false, onChoose: (WallpaperChoice) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun buildParticles(w: Int, h: Int)</ID>
     <ID>CyclomaticComplexMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun draw()</ID>
     <ID>CyclomaticComplexMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private suspend fun applyState(codeOverride: Int?)</ID>
     <ID>CyclomaticComplexMethod:WidgetPickerAdapter.kt$WidgetPickerAdapter$private fun rebuild()</ID>
+    <ID>CyclomaticComplexMethod:WidgetPickerGroups.kt$WidgetPickerGroups$fun build( context: Context, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, filterPackage: String? = null, filter: ((android.appwidget.AppWidgetProviderInfo) -&gt; Boolean)? = null, icons: WidgetPickerIcons = WidgetPickerIcons(), // Nova: packages of hidden apps (and, while Safe Mode is locked, of // every app not allowed inside). Locked and hidden apps never show // in the widget picker. The launcher's own package always shows, // for its built-in widgets. hiddenPackages: Set&lt;String&gt; = emptySet(), // Safe Mode widget-search reveal stage: 1 = every non-locked app, // 2 = restricted apps too (their exclusion rides hiddenPackages). revealSafe: Int = 0 ): List&lt;WidgetPickerGroup&gt;</ID>
     <ID>CyclomaticComplexMethod:WidgetPickerSheet.kt$WidgetPickerSheet$fun show( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>CyclomaticComplexMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>CyclomaticComplexMethod:WorkspaceDrops.kt$WorkspaceDrops$private fun previewReorder(offsets: Map&lt;String, Pair&lt;Int, Int&gt;&gt;, animate: Boolean = true)</ID>
@@ -210,6 +214,7 @@
     <ID>LongMethod:LauncherAgent.kt$LauncherAgent$suspend fun execute(context: Context, action: String, arg: String, plan: JSONObject): String</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>LongMethod:LiveDragController.kt$LiveDragController$private fun onLiveDragRelease(rawX: Float, rawY: Float)</ID>
+    <ID>LongMethod:LockedAppsActivity.kt$LockedAppsActivity$private fun showOptions()</ID>
     <ID>LongMethod:MediaActivity.kt$MediaActivity$private fun open(row: MediaRow)</ID>
     <ID>LongMethod:NovaHomeWidget.kt$NovaHomeWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>LongMethod:NovaUi.kt$NovaAvatarView$private fun drawCat(canvas: Canvas, fur: Int = 0xFFE8944A.toInt())</ID>
@@ -228,9 +233,11 @@
     <ID>LongMethod:StylePickerSheet.kt$StylePickerSheet$fun show(context: Context, viewModel: LauncherViewModel, surfaceId: SurfaceId, onDismiss: () -&gt; Unit = {})</ID>
     <ID>LongMethod:SupernovaNotificationListener.kt$SupernovaNotificationListener$private fun refresh()</ID>
     <ID>LongMethod:UsageStatsActivity.kt$UsageStatsActivity$private suspend fun loadBody()</ID>
+    <ID>LongMethod:WallpaperCropActivity.kt$WallpaperCropActivity$private fun setWallpaper( uri: Uri, choice: com.supernova.launcher.features.WallpaperChoice )</ID>
     <ID>LongMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun buildParticles(w: Int, h: Int)</ID>
     <ID>LongMethod:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$private fun draw()</ID>
     <ID>LongMethod:WidgetPickerGroups.kt$WidgetPickerGroups$fun launcherGroup( context: Context, icons: WidgetPickerIcons, cellWidthPx: Int = 320, cellHeightPx: Int = 320, cols: Int = 4, rows: Int = 6, // The Safe and AI corner buttons are on (they can be added back here). cornerButtons: Boolean = false ): WidgetPickerGroup</ID>
+    <ID>LongMethod:WidgetPickerSheet.kt$WidgetPickerSheet$fun show( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>LongMethod:WorkspaceDrops.kt$WorkspaceDrops$override fun onDropToWorkspace( payload: DragPayload, page: Int, cellX: Int, cellY: Int, workspaceX: Float, workspaceY: Float, rawCellX: Float, rawCellY: Float ): Boolean</ID>
     <ID>LongMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
     <ID>LongParameterList:AiEngine.kt$AiEngine$( context: Context, chatId: String, text: String, useMemory: Boolean, saveMemory: Boolean, attachment: AiAttachment? = null, onDone: ((String) -&gt; Unit)? = null )</ID>
@@ -298,7 +305,7 @@
     <ID>LongParameterList:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$( canvas: Canvas, w: Int, h: Int, driftPerSec: Float, alpha: Float, dt: Float, gust: Boolean = false )</ID>
     <ID>LongParameterList:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$( canvas: Canvas, w: Int, h: Int, dt: Float, scaleW: Float, blizzard: Boolean = false, sleet: Boolean = false )</ID>
     <ID>LongParameterList:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService.WeatherEngine$( canvas: Canvas, w: Int, h: Int, speed: Float, length: Float, slant: Float, alphaMin: Int, alphaMax: Int, dt: Float )</ID>
-    <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, filterPackage: String? = null, filter: ((android.appwidget.AppWidgetProviderInfo) -&gt; Boolean)? = null, icons: WidgetPickerIcons = WidgetPickerIcons(), // Nova: packages of hidden apps (and, while Safe Mode is locked, of // every app not allowed inside). Locked and hidden apps never show // in the widget picker. The launcher's own package always shows, // for its built-in widgets. hiddenPackages: Set&lt;String&gt; = emptySet() )</ID>
+    <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, filterPackage: String? = null, filter: ((android.appwidget.AppWidgetProviderInfo) -&gt; Boolean)? = null, icons: WidgetPickerIcons = WidgetPickerIcons(), // Nova: packages of hidden apps (and, while Safe Mode is locked, of // every app not allowed inside). Locked and hidden apps never show // in the widget picker. The launcher's own package always shows, // for its built-in widgets. hiddenPackages: Set&lt;String&gt; = emptySet(), // Safe Mode widget-search reveal stage: 1 = every non-locked app, // 2 = restricted apps too (their exclusion rides hiddenPackages). revealSafe: Int = 0 )</ID>
     <ID>LongParameterList:WidgetPickerGroups.kt$WidgetPickerGroups$( context: Context, icons: WidgetPickerIcons, cellWidthPx: Int = 320, cellHeightPx: Int = 320, cols: Int = 4, rows: Int = 6, // The Safe and AI corner buttons are on (they can be added back here). cornerButtons: Boolean = false )</ID>
     <ID>LongParameterList:WidgetPickerSheet.kt$WidgetPickerSheet$( activity: AppCompatActivity, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int, // Non-null narrows the sheet to one app (the popup-menu "Widgets" // row); the empty state then means "this app has none". filterPackage: String? = null, // Narrows the list further (Replace offers search widgets only). filter: ((AppWidgetProviderInfo) -&gt; Boolean)? = null, // Current prefs, for the drawer surface color the sheet wears. prefs: com.supernova.launcher.data.LauncherPrefs, onPicked: (AppWidgetProviderInfo) -&gt; Unit, onPickShortcut: ((ShortcutTarget) -&gt; Unit)? = null, // How the sheet draws its icons; the launcher's own customizations. icons: WidgetPickerIcons = WidgetPickerIcons() )</ID>
     <ID>LongParameterList:WidgetSizing.kt$WidgetSizing$( context: Context, info: AppWidgetProviderInfo, cellWidthPx: Int, cellHeightPx: Int, cols: Int, rows: Int )</ID>
@@ -486,6 +493,7 @@
     <ID>MagicNumber:AppCatalog.kt$AppCatalog$8</ID>
     <ID>MagicNumber:AppCatalog.kt$AppCatalog.&lt;no name provided&gt;$1024</ID>
     <ID>MagicNumber:AppDrawerAdapter.kt$AppDrawerAdapter$16</ID>
+    <ID>MagicNumber:AppEditDraft.kt$AppEditDraft$16</ID>
     <ID>MagicNumber:AppLimits.kt$AppLimits$60</ID>
     <ID>MagicNumber:AppLimits.kt$AppLimits$60_000L</ID>
     <ID>MagicNumber:AppLimitsActivity.kt$AppLimitsActivity$14f</ID>
@@ -1868,6 +1876,7 @@
     <ID>MaxLineLength:AppLimitsActivity.kt$AppLimitsActivity$first.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD</ID>
     <ID>MaxLineLength:AppMatcher.kt$AppMatcher$private fun isSeparator(c: Char): Boolean</ID>
     <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$"Auto is off (a weather picture was picked by hand).$appliedLabel Tap “Use weather auto” to turn it back on.$live"</ID>
+    <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$"Auto is off (your own wallpaper is set, so it stays put).$appliedLabel Tap “Use weather auto” to turn it back on.$live"</ID>
     <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$if</ID>
     <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$setPadding(NovaUi.dp(this@BuiltInWallpapersActivity, 14), NovaUi.dp(this@BuiltInWallpapersActivity, 12), NovaUi.dp(this@BuiltInWallpapersActivity, 14), NovaUi.dp(this@BuiltInWallpapersActivity, 12))</ID>
     <ID>MaxLineLength:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$this@BuiltInWallpapersActivity</ID>

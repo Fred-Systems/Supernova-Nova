@@ -342,9 +342,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                             bgMode == 2 -> {
                                 val live = liveBackdropBitmap(context, weather)
                                 if (live != null) {
+                                    // No card behind it: the live picture
+                                    // fills the whole widget, edge to edge.
                                     views.setInt(
                                         R.id.widget_weather_root, "setBackgroundResource",
-                                        R.drawable.bg_nova_widget_card
+                                        R.drawable.bg_transparent
                                     )
                                     views.setImageViewBitmap(R.id.widget_weather_bg, live)
                                     views.setViewVisibility(R.id.widget_weather_bg, View.VISIBLE)

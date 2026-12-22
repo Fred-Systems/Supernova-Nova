@@ -42,7 +42,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
         private var condition: WeatherWallpapers.Condition = WeatherWallpapers.Condition.CLEAR
         private var bucket: WeatherWallpapers.Bucket = WeatherWallpapers.Bucket.DAY
         private var effectsOn = true
-        private var lastBlur = false
+        private var lastBlurAmount = -1
         private var blend = 1f
         private var lastFrameAt = 0L
         private var particlesBuilt = false
@@ -156,7 +156,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
                 val blurAmount = FeatureStore.liveWallpaperBlurAmount(ctx).takeIf { it > 0 }
                     ?: if (FeatureStore.liveWallpaperBlur(ctx)) 85 else 0
                 val blur = blurAmount > 0
-                val decoded = if (file == bitmapFile && bitmap != null && blur == lastBlur) null
+                val decoded = if (file == bitmapFile && bitmap != null && blurAmount == lastBlurAmount) null
                 else WeatherWallpapers.weatherBitmap(ctx, file, w, h)
                 val newBitmap = decoded?.let { bmp ->
                     if (blur) {
@@ -165,7 +165,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
                         soft
                     } else bmp
                 }
-                lastBlur = blur
+                lastBlurAmount = blurAmount
                 val newCondition = WeatherWallpapers.conditionOf(file) ?: condition
                 val newBucket = WeatherWallpapers.bucketNow(ctx)
                 handler.post {

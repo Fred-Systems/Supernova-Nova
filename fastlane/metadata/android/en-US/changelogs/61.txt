@@ -1,0 +1,23 @@
+Supernova Nova v0.4.25
+
+Only the All tab works now
+- Turning on Only the All apps tab actually hides the group tabs: the drawer rebuilds its tab bar on every open, so the mode takes hold at once instead of after some unrelated change.
+
+Tiles widget and Phone Settings
+- The tiles widget's Settings button now opens the special Phone Settings area only, and its Apps button opens that area's own Apps list — so locked apps never show in regular mode, and only Safe-allowed apps show inside Safe Mode. Neither falls back to the system Settings app.
+- The "Hidden apps do not show here" line is gone from the top of Phone Settings. It just says what it is now.
+
+Wallpapers stay put
+- Setting any wallpaper of your own (built-in, picked image, AI picture) now turns weather auto off, so it no longer changes when the weather or hour changes. Weather and time based turns it back on.
+- The blur ticks now stick properly: the targets dialog reopens with your last-used places and blur ticks (and amount) everywhere, unticking a blur stays unticked, and the live wallpaper re-renders when only the amount changes. Every wallpaper dialog also gained the amount slider's last value carried over.
+- Built-in wallpapers gained a proper App drawer wallpaper card with its Clear drawer wallpaper button, matching the AI wallpaper screen.
+- The weather widget's Live background now fills the whole widget edge to edge, with no card border around it.
+
+Widgets after code entry
+- A locked app's widget added after entering the restricted code in widget search now appears on screen (for ten minutes after the code, like the edit-mode chip).
+- Inside Safe Mode, typing the Safe code in widget search works in stages: once shows every non-locked app's widgets, a second entry shows restricted ones too — and widgets added at either stage stay on the Safe home screen. Both behaviors are toggles in the restricted area's Options.
+- When the Safe and restricted codes are the same, typing that code in a regular-area search bar now opens the restricted area instead of locking into Safe Mode (also a toggle in the restricted Options; turn it off and the code locks in as before). The one constant: inside Safe Mode, the Safe code in search always leaves Safe Mode.
+
+Settings and shapes
+- The Supernova Nova footer in Features now shows the version running on this phone, read from the install itself, instead of a typed number that went stale.
+- Per-app Edit: the shape row scrolls the current pick into view, so Custom (the last swatch) is actually reachable.
