@@ -383,6 +383,18 @@ class SearchController(
             val query = text?.toString().orEmpty()
             onQueryChanged(surface, query)
         }
+        // The × at the field's right end: shown while anything is typed,
+        // one tap empties the search (and keeps the keyboard up).
+        ui.searchClear.visibility =
+            if (ui.searchInput.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        ui.searchInput.doAfterTextChanged { text ->
+            ui.searchClear.visibility =
+                if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+        ui.searchClear.setOnClickListener {
+            ui.searchInput.setText("")
+            ui.searchInput.requestFocus()
+        }
         ui.searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 onSearchAction(surface)
@@ -468,7 +480,9 @@ class SearchController(
         // Typing a full code into search is a way in: the Safe code leaves
         // Safe Mode, the restricted (admin) code opens the restricted area
         // — including inside Safe Mode. When one typed code is both (the
-        // two codes are the same), Safe Mode unlock wins.
+        // two codes are the same), Safe Mode unlock wins. Outside Safe
+        // Mode the same Safe code typed into any search bar locks into
+        // Safe Mode at once.
         val queryContext = binding.root.context.applicationContext
         val typed = query.trim()
         if (typed.length >= 4) {
@@ -476,9 +490,31 @@ class SearchController(
                 com.supernova.launcher.features.FeatureStore.safeLocked(queryContext)
             val matchesSafe = safeLockedNow &&
                 com.supernova.launcher.features.FeatureStore.checkSafeCode(queryContext, typed)
+            val entersSafe = !safeLockedNow &&
+                com.supernova.launcher.features.FeatureStore.safeHasCode(queryContext) &&
+                com.supernova.launcher.features.FeatureStore.checkSafeCode(queryContext, typed)
             val matchesAdmin =
                 com.supernova.launcher.features.FeatureStore.checkAdminCode(queryContext, typed) &&
                     com.supernova.launcher.features.FeatureStore.lockedApps(queryContext).isNotEmpty()
+            if (entersSafe && !matchesSafe) {
+                com.supernova.launcher.features.FeatureStore.setSafeLocked(queryContext, true)
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching {
+                        (queryContext.applicationContext as com.supernova.launcher.SupernovaApp)
+                            .graph.repository.enterSafeModel(
+                                com.supernova.launcher.features.FeatureStore
+                                    .safeAllowedApps(queryContext)
+                            )
+                    }
+                }
+                viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, true)
+                surface.orchestrator.cancel()
+                surface.dismiss()
+                android.widget.Toast.makeText(
+                    binding.root.context, "Safe Mode locked.", android.widget.Toast.LENGTH_LONG
+                ).show()
+                return
+            }
             if (matchesAdmin && !matchesSafe) {
                 surface.orchestrator.cancel()
                 surface.dismiss()

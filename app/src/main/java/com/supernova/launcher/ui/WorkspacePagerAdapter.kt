@@ -354,7 +354,7 @@ class WorkspacePagerAdapter(private val host: Host) : RecyclerView.Adapter<Recyc
         val items = pageItems
             .sortedBy { it.id }
             .joinToString(";") {
-                "${it.id}:${it.cellX},${it.cellY},${it.spanX},${it.spanY},${it.halfCells}," +
+                "${it.id}:${it.cellX},${it.cellY},${it.spanX},${it.spanY},${it.halfCells},${it.cellScale}," +
                     "${it.workspaceX},${it.workspaceY},${it.label},${it.hideLabel}," +
                     // An app that switched its launcher activity draws another icon (#433).
                     "${it.packageName}/${it.className}," +

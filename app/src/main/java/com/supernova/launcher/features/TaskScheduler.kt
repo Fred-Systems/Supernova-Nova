@@ -73,7 +73,7 @@ class TaskReceiver : BroadcastReceiver() {
                     FeatureStore.removeTask(app, id)
                 }
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

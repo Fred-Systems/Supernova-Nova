@@ -253,6 +253,15 @@ object AgentEngine {
         } ?: candidates.firstOrNull {
             it.activityInfo.packageName.equals(query, true)
         } ?: return false
+        // Locked apps stay locked for the agent too: never open one,
+        // whatever profile the lock was placed under.
+        val pkg = match.activityInfo.packageName
+        val key = "0/$pkg/${match.activityInfo.name}"
+        if (FeatureStore.isAppLocked(context, key) ||
+            pkg in FeatureStore.lockedPackages(context)
+        ) {
+            return false
+        }
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .setComponent(android.content.ComponentName(match.activityInfo.packageName, match.activityInfo.name))

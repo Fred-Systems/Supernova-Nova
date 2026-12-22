@@ -149,22 +149,31 @@ class ZmanTapReceiver : BroadcastReceiver() {
 }
 
 // Widget tap with no location yet: asks for it, then refreshes widgets.
-class LocationTrampolineActivity : androidx.appcompat.app.AppCompatActivity() {
+// A plain Activity, not AppCompat: the manifest theme is the framework's
+// translucent one, and AppCompatActivity under it crashes on create
+// ("You need to use a Theme.AppCompat theme") — the weather widget's
+// location tap died exactly there.
+class LocationTrampolineActivity : android.app.Activity() {
     private var listener: android.location.LocationListener? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!GeoWeather.hasLocationPermission(this)) {
-            requestPermissions(
-                arrayOf(
-                    android.Manifest.permission.ACCESS_FINE_LOCATION,
-                    android.Manifest.permission.ACCESS_COARSE_LOCATION
-                ),
-                77
-            )
-            return
+        runCatching {
+            if (!GeoWeather.hasLocationPermission(this)) {
+                requestPermissions(
+                    arrayOf(
+                        android.Manifest.permission.ACCESS_FINE_LOCATION,
+                        android.Manifest.permission.ACCESS_COARSE_LOCATION
+                    ),
+                    77
+                )
+            } else {
+                requestFixOrFinish()
+            }
+        }.onFailure {
+            com.supernova.launcher.Diagnostics.caught("ask for location from a widget", it)
+            finishWithRefresh()
         }
-        requestFixOrFinish()
     }
 
     // A permission is not a place: with none known yet, ask the phone for
@@ -213,7 +222,10 @@ class LocationTrampolineActivity : androidx.appcompat.app.AppCompatActivity() {
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         }
         runCatching {
-            manager.requestLocationUpdates(provider, 0L, 0f, listener!!, mainLooper)
+            // The classic overload (no Looper arg, API 31+ only): this is
+            // called on the main thread, so its looper is the right one on
+            // every API level this app runs on.
+            manager.requestLocationUpdates(provider, 0L, 0f, listener!!)
         }.onFailure { finishWithRefresh(); return }
         android.os.Handler(mainLooper).postDelayed({ finishOnce() }, 20_000)
     }
@@ -222,11 +234,19 @@ class LocationTrampolineActivity : androidx.appcompat.app.AppCompatActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        finishWithRefresh()
+        // Granted: go fetch an actual fix (the widget would otherwise
+        // refresh to the same "allow location" text). Denied: just finish.
+        runCatching {
+            if (GeoWeather.hasLocationPermission(this)) requestFixOrFinish()
+            else finishWithRefresh()
+        }.onFailure {
+            com.supernova.launcher.Diagnostics.caught("finish the location ask", it)
+            runCatching { finish() }
+        }
     }
 
     private fun finishWithRefresh() {
-        val loc = GeoWeather.lastLocation(this)
+        val loc = runCatching { GeoWeather.lastLocation(this) }.getOrNull()
         if (loc != null) FeatureStore.saveLastLocation(this, loc.lat, loc.lon)
         val manager = android.appwidget.AppWidgetManager.getInstance(this)
         listOf(

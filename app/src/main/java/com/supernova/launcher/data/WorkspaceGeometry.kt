@@ -37,10 +37,18 @@ object WorkspaceGeometry {
         (cellY + spanY).toFloat()
     )
 
+    // The multiplier the stored widget cells count in: 1 whole, 2 half,
+    // 4 quarter (cellScale, with halfCells meaning at least 2).
+    fun widgetScale(item: LauncherItem): Int =
+        if (item.itemType != ItemType.WIDGET) 1
+        else maxOf(item.cellScale, if (item.halfCells) 2 else 1).coerceIn(1, 4)
+
     fun itemRect(item: LauncherItem, cols: Int, rows: Int): CellRect {
-        return if (item.itemType == ItemType.WIDGET && item.halfCells) {
+        val scale = widgetScale(item)
+        return if (item.itemType == ItemType.WIDGET && scale > 1) {
             CellRect(
-                item.cellX / 2f, item.cellY / 2f, (item.cellX + item.spanX) / 2f, (item.cellY + item.spanY) / 2f
+                item.cellX / scale.toFloat(), item.cellY / scale.toFloat(),
+                (item.cellX + item.spanX) / scale.toFloat(), (item.cellY + item.spanY) / scale.toFloat()
             )
         } else if (item.itemType == ItemType.WIDGET || item.workspaceX == null || item.workspaceY == null) {
             cellRect(item.cellX, item.cellY, item.spanX, item.spanY)
@@ -309,15 +317,24 @@ object WorkspaceGeometry {
 
     data class ResizeRoom(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-    // A widget on `rect` (in cells): whole cells where every edge is on one,
-    // half cells (halfCells) where any edge falls between two.
+    // A widget on `rect` (in cells): whole cells where every edge is on
+    // one, half cells where any edge falls between two, and quarter cells
+    // (cellScale 4) where an edge falls on a quarter — the finest step the
+    // resize frame snaps to, so exact fractional sizes survive a resize.
     fun widgetOn(item: LauncherItem, rect: CellRect): LauncherItem {
-        val units = listOf(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
-            .map { (it * 2).roundToInt() }
-        val half = units.any { it % 2 != 0 }
-        val cells = if (half) units else units.map { it / 2 }
+        val values = listOf(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+        fun fits(scale: Int): Boolean = values.all { kotlin.math.abs(it * scale - (it * scale).roundToInt()) < 0.01f }
+        val scale = when {
+            fits(1) -> 1
+            fits(2) -> 2
+            else -> 4
+        }
+        val cells = values.map { (it * scale).roundToInt() }
         val (x, y, w) = cells
-        return item.copy(cellX = x, cellY = y, spanX = max(1, w), spanY = max(1, cells.last()), halfCells = half)
+        return item.copy(
+            cellX = x, cellY = y, spanX = max(1, w), spanY = max(1, cells.last()),
+            halfCells = scale > 1, cellScale = scale
+        )
     }
 
     // resizeRoom in steps of `step` cells (a half with the subgrid on): how

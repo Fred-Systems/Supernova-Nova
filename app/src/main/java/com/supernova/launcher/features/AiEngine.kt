@@ -92,6 +92,13 @@ object AiEngine {
             FeatureStore.forget(context, what)
             return Result.success("Forgotten. I removed what matched \"$what\" from my memory.")
         }
+        // "Make your avatar a blonde cat with glasses": build it here, in
+        // chat, no agent mode needed — this runs before any provider call.
+        if (saveMemory && lower.contains("avatar")) {
+            FeatureStore.buildAvatarFromText(context, trimmed)?.let { built ->
+                return Result.success(built)
+            }
+        }
         if (lower == "what do you remember" || lower == "show my memory" || lower == "your memory") {
             val mem = FeatureStore.memory(context)
             return Result.success(

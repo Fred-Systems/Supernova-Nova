@@ -51,6 +51,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
         "Sol", "Nia", "Remy", "Tara"
     )
 
+    // Drawer-only-All mode, the slide fade and the dock's bottom radius
+    // live here, off LauncherPrefs (it is at the JVM constructor limit).
+    fun drawerOnlyAllTab(context: Context): Boolean =
+        prefs(context).getBoolean("drawer_only_all_tab", false)
+    fun setDrawerOnlyAllTab(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("drawer_only_all_tab", on).apply()
+    fun drawerSlideFade(context: Context): Boolean =
+        prefs(context).getBoolean("drawer_slide_fade", false)
+    fun setDrawerSlideFade(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("drawer_slide_fade", on).apply()
+    fun dockBgRadiusBottom(context: Context): Int =
+        prefs(context).getInt("dock_bg_radius_bottom", -1)
+    fun setDockBgRadiusBottom(context: Context, dp: Int) =
+        prefs(context).edit().putInt("dock_bg_radius_bottom", dp).apply()
+
     // Hide the Ai chat's voice button (icon row stays attach + send).
     fun hideAiVoiceButton(context: Context): Boolean =
         prefs(context).getBoolean("ai_hide_voice", false)
@@ -64,6 +79,108 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun avatarStyle(context: Context): String = prefs(context).getString("ai_avatar_style", "ORB") ?: "ORB"
     fun setAvatarStyle(context: Context, style: String) =
         prefs(context).edit().putString("ai_avatar_style", style.uppercase()).apply()
+
+    // The CUSTOM avatar built in the avatar builder (or described to the
+    // assistant): species, skin / fur and hair colours, hair style and
+    // glasses, as one JSON string.
+    fun customAvatarRaw(context: Context): String =
+        prefs(context).getString("ai_avatar_custom", "").orEmpty()
+
+    fun setCustomAvatar(context: Context, params: NovaAvatarView.AvatarParams) {
+        val hex = { c: Int -> "#%06X".format(c and 0xFFFFFF) }
+        val obj = JSONObject()
+            .put("species", params.species)
+            .put("skin", hex(params.skin))
+            .put("hair", hex(params.hair))
+            .put("hairStyle", params.hairStyle)
+            .put("glasses", params.glasses)
+            .put("fur", hex(params.fur))
+        prefs(context).edit().putString("ai_avatar_custom", obj.toString()).apply()
+        setAvatarStyle(context, "CUSTOM")
+    }
+
+    fun customAvatarParams(context: Context): NovaAvatarView.AvatarParams? {
+        val raw = customAvatarRaw(context)
+        if (raw.isBlank()) return null
+        return runCatching {
+            val o = JSONObject(raw)
+            fun col(key: String, fallback: Int): Int =
+                runCatching { android.graphics.Color.parseColor(o.optString(key)) }.getOrDefault(fallback)
+            NovaAvatarView.AvatarParams(
+                species = o.optString("species", "HUMAN").uppercase(),
+                skin = col("skin", 0xFFF1C27D.toInt()),
+                hair = col("hair", 0xFF4A3226.toInt()),
+                hairStyle = o.optInt("hairStyle", 0),
+                glasses = o.optBoolean("glasses", false),
+                fur = col("fur", 0xFFE8944A.toInt())
+            )
+        }.getOrNull()
+    }
+
+    // Build (or adjust) the custom avatar from plain words — used by the
+    // assistant in chat and by its agent actions alike. Returns what was
+    // made, or null when the words describe no avatar at all.
+    fun buildAvatarFromText(context: Context, text: String): String? {
+        val t = text.lowercase()
+        val species = when {
+            "cat" in t -> "CAT"
+            "owl" in t -> "OWL"
+            "dog" in t || "puppy" in t -> "DOG"
+            "fox" in t -> "FOX"
+            "human" in t || "person" in t || "face" in t || "man" in t || "woman" in t ||
+                "guy" in t || "girl" in t || "lady" in t -> "HUMAN"
+            else -> null
+        }
+        val hairWord = listOf("blonde", "blond", "black hair", "brown hair", "red hair",
+            "ginger", "silver hair", "grey hair", "gray hair", "curly", "bun", "spiky",
+            "long hair", "bob", "glasses")
+        val furWord = listOf("orange", "ginger cat", "black cat", "white cat", "grey cat",
+            "gray cat", "brown cat", "cream")
+        val skinWord = listOf("dark skin", "deep skin", "light skin", "fair skin", "tan skin", "honey skin")
+        if (species == null && hairWord.none { it in t } && furWord.none { it in t } &&
+            skinWord.none { it in t }
+        ) return null
+        val current = customAvatarParams(context)
+        val sp = species ?: current?.species ?: "HUMAN"
+        var skin = current?.skin ?: 0xFFF1C27D.toInt()
+        var hair = current?.hair ?: 0xFF4A3226.toInt()
+        var hairStyle = current?.hairStyle ?: 0
+        var glasses = current?.glasses ?: false
+        var fur = current?.fur ?: 0xFFE8944A.toInt()
+        if ("blonde" in t || "blond" in t) hair = 0xFFE8C872.toInt()
+        if ("black hair" in t) hair = 0xFF171717.toInt()
+        if ("brown hair" in t) hair = 0xFF4A3226.toInt()
+        if ("red hair" in t || "ginger hair" in t) hair = 0xFFA04020.toInt()
+        if ("silver hair" in t || "grey hair" in t || "gray hair" in t) hair = 0xFFC0C4CC.toInt()
+        if ("curly" in t) hairStyle = 2
+        if ("bun" in t) hairStyle = 3
+        if ("spiky" in t) hairStyle = 5
+        if ("long hair" in t || "wavy" in t) hairStyle = 6
+        if ("bob" in t) hairStyle = 0
+        if ("short" in t) hairStyle = 1
+        if ("glasses" in t) glasses = true
+        if ("dark skin" in t || "deep skin" in t) skin = 0xFF6B4226.toInt()
+        if ("tan skin" in t) skin = 0xFFE0AC69.toInt()
+        if ("honey skin" in t) skin = 0xFFC68642.toInt()
+        if ("light skin" in t || "fair skin" in t) skin = 0xFFFFDBAC.toInt()
+        if ("orange" in t || "ginger cat" in t) fur = 0xFFE8944A.toInt()
+        if ("black cat" in t) fur = 0xFF333338.toInt()
+        if ("white cat" in t || "cream" in t) fur = 0xFFF2E8D5.toInt()
+        if ("grey cat" in t || "gray cat" in t) fur = 0xFF9AA0A6.toInt()
+        if ("brown" in t && sp != "HUMAN") fur = 0xFF8B5A2B.toInt()
+        if (species == "CAT" && current?.species != "CAT" && furWord.none { it in t }) fur = 0xFFE8944A.toInt()
+        if (species == "OWL" && current?.species != "OWL") fur = 0xFF8B5A2B.toInt()
+        if (species == "FOX") fur = 0xFFE07B39.toInt()
+        if (species == "DOG" && current?.species != "DOG") fur = 0xFFA9825A.toInt()
+        val params = NovaAvatarView.AvatarParams(sp, skin, hair, hairStyle, glasses, fur)
+        setCustomAvatar(context, params)
+        val label = when (sp) {
+            "CAT" -> "a cat"; "OWL" -> "an owl"; "DOG" -> "a dog"; "FOX" -> "a fox"
+            else -> "a person"
+        }
+        return "Done — I built myself $label avatar" +
+            (if (glasses && sp == "HUMAN") " with glasses" else "") + " and I'm wearing it now."
+    }
 
     // Avatar colours picked on first setup (ARGB hex); "" = follow accent.
     fun aiAvatarColor(context: Context): String = prefs(context).getString("ai_avatar_color", "").orEmpty()
@@ -298,6 +415,21 @@ If you change this file, tell the user. It's your soul, and they should know."""
             .putString("carousel_apps", apps.joinToString(",") { "${it.packageName}/${it.className}" })
             .apply()
 
+    // The digital clock widget's lines, each hideable in its setup:
+    // Hebrew date, parsha, and the weather line. All on by default.
+    fun clockShowHebrew(context: Context, widgetId: Int): Boolean =
+        prefs(context).getBoolean("clock_show_hebrew_$widgetId", true)
+    fun setClockShowHebrew(context: Context, widgetId: Int, on: Boolean) =
+        prefs(context).edit().putBoolean("clock_show_hebrew_$widgetId", on).apply()
+    fun clockShowParsha(context: Context, widgetId: Int): Boolean =
+        prefs(context).getBoolean("clock_show_parsha_$widgetId", true)
+    fun setClockShowParsha(context: Context, widgetId: Int, on: Boolean) =
+        prefs(context).edit().putBoolean("clock_show_parsha_$widgetId", on).apply()
+    fun clockShowWeather(context: Context, widgetId: Int): Boolean =
+        prefs(context).getBoolean("clock_show_weather_$widgetId", true)
+    fun setClockShowWeather(context: Context, widgetId: Int, on: Boolean) =
+        prefs(context).edit().putBoolean("clock_show_weather_$widgetId", on).apply()
+
     // The clock widget's colour (ARGB hex).
     fun clockColor(context: Context): String =
         prefs(context).getString("clock_color", "#FFFFFF") ?: "#FFFFFF"
@@ -335,6 +467,20 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getFloat("widget_text_scale_$widgetId", 1f)
     fun setWidgetTextScale(context: Context, widgetId: Int, scale: Float) =
         prefs(context).edit().putFloat("widget_text_scale_$widgetId", scale).apply()
+
+    // Per-widget corner radius in dp (from the widget's menu): -1 follows
+    // the global widget corner setting, 0 is square.
+    fun widgetCornerOverride(context: Context, widgetId: Int): Int =
+        prefs(context).getInt("widget_corner_$widgetId", -1)
+    fun setWidgetCornerOverride(context: Context, widgetId: Int, radiusDp: Int) =
+        prefs(context).edit().putInt("widget_corner_$widgetId", radiusDp).apply()
+
+    // Per-widget weather background (weather widget's menu): 0 standard,
+    // 1 the weather picture, 2 the live weather picture with effects.
+    fun weatherWidgetMode(context: Context, widgetId: Int): Int =
+        prefs(context).getInt("weather_widget_mode_$widgetId", 1)
+    fun setWeatherWidgetMode(context: Context, widgetId: Int, mode: Int) =
+        prefs(context).edit().putInt("weather_widget_mode_$widgetId", mode).apply()
 
     // -- Safe Mode locks the system Settings app behind its code -------------
     // On by default; the Safe setup screen can untick it. A correct code
@@ -427,16 +573,19 @@ If you change this file, tell the user. It's your soul, and they should know."""
 
     // Where the weather wallpaper goes, and which areas blur it: the last
     // choice from the targets dialog, reused by every later auto apply.
-    // Packed as home,lock,drawer,homeBlur,lockBlur,drawerBlur (1/0).
+    // Packed as home,lock,drawer,homeBlur,lockBlur,drawerBlur (1/0), then
+    // the blur amount (older packed values without it read as 85).
     fun weatherWpChoice(context: Context): WallpaperChoice {
         val raw = prefs(context).getString("weather_wp_choice", null).orEmpty()
-        val v = raw.split(',').map { it.trim() == "1" }
-        return if (v.size == 6) WallpaperChoice(v[0], v[1], v[2], v[3], v[4], v[5])
+        val parts = raw.split(',')
+        val v = parts.take(6).map { it.trim() == "1" }
+        val amount = parts.getOrNull(6)?.trim()?.toIntOrNull() ?: 85
+        return if (v.size == 6) WallpaperChoice(v[0], v[1], v[2], v[3], v[4], v[5], amount.coerceIn(0, 100))
         else WallpaperChoice()
     }
     private fun packChoice(choice: WallpaperChoice): String =
-        listOf(choice.home, choice.lock, choice.drawer, choice.homeBlur, choice.lockBlur, choice.drawerBlur)
-            .joinToString(",") { if (it) "1" else "0" }
+        (listOf(choice.home, choice.lock, choice.drawer, choice.homeBlur, choice.lockBlur, choice.drawerBlur)
+            .joinToString(",") { if (it) "1" else "0" }) + "," + choice.blurAmount.coerceIn(0, 100)
 
     fun setWeatherWpChoice(context: Context, choice: WallpaperChoice) =
         prefs(context).edit().putString("weather_wp_choice", packChoice(choice)).apply()
@@ -460,6 +609,11 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getBoolean("live_wallpaper_blur", false)
     fun setLiveWallpaperBlur(context: Context, on: Boolean) =
         prefs(context).edit().putBoolean("live_wallpaper_blur", on).apply()
+    // How much the live wallpaper blurs (0..100); 0 is off.
+    fun liveWallpaperBlurAmount(context: Context): Int =
+        prefs(context).getInt("live_wallpaper_blur_amount", 0)
+    fun setLiveWallpaperBlurAmount(context: Context, amount: Int) =
+        prefs(context).edit().putInt("live_wallpaper_blur_amount", amount.coerceIn(0, 100)).apply()
 
     // The daily random built-in wallpaper: on, its source theme ("" = all),
     // and the day it last ran.

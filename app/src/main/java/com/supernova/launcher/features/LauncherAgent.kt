@@ -95,6 +95,13 @@ object LauncherAgent {
                     prefs.updateDrawerGroups { stored ->
                         stored.filterNot { it.id == group.id }
                     }
+                    // A deleted smart category stays deleted: record the
+                    // dismissal regeneration reads, or it comes back.
+                    if (group.smart) {
+                        prefs.dismissSmartGroup(
+                            com.supernova.launcher.data.LauncherPreferences.smartKey(group)
+                        )
+                    }
                     "Deleted category ${group.name}."
                 }
             }
@@ -285,6 +292,13 @@ object LauncherAgent {
     private fun setAvatar(context: Context, arg: String, plan: JSONObject): String {
         val wanted = (arg + " " + plan.optString("style") + " " + plan.optString("name"))
             .lowercase()
+        // A described custom avatar (species/colours/glasses) is built as
+        // one, in the background, same as asking in chat.
+        FeatureStore.buildAvatarFromText(context, wanted)?.let { built ->
+            val newName = plan.optString("name").trim()
+            if (newName.isNotBlank()) FeatureStore.setAiName(context, newName)
+            return built + if (newName.isNotBlank()) " And my name is now $newName." else ""
+        }
         val style = when {
             "robot" in wanted || "bot" in wanted -> "ROBOT"
             "ghost" in wanted -> "GHOST"

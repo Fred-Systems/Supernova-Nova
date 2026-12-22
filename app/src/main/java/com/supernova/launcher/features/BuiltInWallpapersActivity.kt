@@ -168,7 +168,7 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
                     WeatherWallpapers.weatherBitmap(
                         this@BuiltInWallpapersActivity, still, metrics.widthPixels, metrics.heightPixels
                     )?.let { bmp ->
-                        val drawerBmp = if (choice.drawerBlur) WallpaperTargets.blurBitmap(bmp) else bmp
+                        val drawerBmp = if (choice.drawerBlur) WallpaperTargets.blurBitmap(bmp, choice.blurAmount) else bmp
                         FeatureStore.setDrawerWallpaper(this@BuiltInWallpapersActivity, drawerBmp)
                         if (drawerBmp !== bmp) bmp.recycle()
                     }
@@ -176,7 +176,7 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     val ok = (choice.home || choice.lock) &&
                         WallpaperTargets.applyLiveWeather(
-                            this@BuiltInWallpapersActivity, choice.homeBlur || choice.lockBlur
+                            this@BuiltInWallpapersActivity, if (choice.homeBlur || choice.lockBlur) choice.blurAmount else 0
                         )
                     toast(
                         when {

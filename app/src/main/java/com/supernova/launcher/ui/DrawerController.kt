@@ -1035,6 +1035,9 @@ class DrawerController(
         binding.drawerSheet.clipToPadding = false
         binding.drawerSearchResults.addOnScrollListener(newScrollKeyboardHider())
         binding.drawerSearch.doAfterTextChanged { text ->
+            // The × at the field's right end follows what is typed.
+            binding.drawerSearchClear.visibility =
+                if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
             if (suppressFilterEvents) return@doAfterTextChanged
             val query = text?.toString().orEmpty()
             val external = externalSearch
@@ -1047,6 +1050,10 @@ class DrawerController(
             }
             updateFastScrollerVisibility()
             updateFrequentRow()
+        }
+        binding.drawerSearchClear.setOnClickListener {
+            binding.drawerSearch.setText("")
+            binding.drawerSearch.requestFocus()
         }
         // Global-on-tap mode makes the field non-focusable, so the tap never
         // reaches the IME; the click routes to the global overlay instead.
@@ -1526,6 +1533,13 @@ class DrawerController(
         progress = p
         if (translate) binding.drawerSheet.translationY = (1f - p) * sheetHeight()
         if (content) applyContentAlpha(DrawerOpenCurve.contentAlpha(p))
+        // Optional fade while sliding: the sheet eases in from translucent
+        // as it travels (and back out as it leaves), off by default.
+        binding.drawerSheet.alpha = if (com.supernova.launcher.features.FeatureStore.drawerSlideFade(context)) {
+            0.35f + 0.65f * p.coerceIn(0f, 1f)
+        } else {
+            1f
+        }
         applyHome(p)
     }
 

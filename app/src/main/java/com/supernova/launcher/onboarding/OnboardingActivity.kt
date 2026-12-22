@@ -153,7 +153,19 @@ class OnboardingActivity : AppCompatActivity() {
         binding.onboardingBack.setOnClickListener { goTo(step - 1) }
         binding.onboardingSkip.setOnClickListener { goTo(STEP_DONE) }
         binding.onboardingNext.setOnClickListener {
-            if (step == STEP_DONE) askHomeRoleThen { finishOnboarding() } else goTo(step + 1)
+            if (step == STEP_DONE) {
+                // Finishing always works; skipped permissions only mean
+                // some features stay limited — say so plainly once.
+                if (!allSetupPermissionsGranted()) {
+                    android.widget.Toast.makeText(
+                        this,
+                        "Setup is finished. Some features may not work to their fullest " +
+                            "without the permissions that were skipped — you can allow them any time in Settings.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+                askHomeRoleThen { finishOnboarding() }
+            } else goTo(step + 1)
         }
         onBackPressedDispatcher.addCallback(this) {
             when {
@@ -454,6 +466,7 @@ class OnboardingActivity : AppCompatActivity() {
             STEP_FINISH -> buildFinishes()
             STEP_DENSITY -> buildDensities()
             STEP_NAMES -> buildNames()
+            STEP_PERMISSIONS -> buildPermissions()
             else -> buildDone()
         }
         options.addView(content, FrameLayout.LayoutParams(
@@ -750,6 +763,193 @@ class OnboardingActivity : AppCompatActivity() {
 
     // Done ---------------------------------------------------------------
 
+    // -- Permissions step -----------------------------------------------------
+    // Every permission the app can ask for, in one place, each with its
+    // reason. Skipping any of them never blocks setup: Next always
+    // finishes, and the finish screen says what stays limited.
+
+    private data class SetupPermission(
+        val title: String,
+        val why: String,
+        val granted: () -> Boolean,
+        val allow: () -> Unit
+    )
+
+    private fun runtimeGranted(vararg perms: String): Boolean =
+        perms.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+
+    private fun setupPermissions(): List<SetupPermission> {
+        val media = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            arrayOf(
+                android.Manifest.permission.READ_MEDIA_IMAGES,
+                android.Manifest.permission.READ_MEDIA_VIDEO,
+                android.Manifest.permission.READ_MEDIA_AUDIO
+            )
+        } else {
+            arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        fun runtime(
+            title: String, why: String, vararg perms: String
+        ): SetupPermission {
+            val code = 9100 + title.hashCode().mod(800)
+            return SetupPermission(title, why, granted = { runtimeGranted(*perms) }) {
+                requestPermissions(perms, code)
+            }
+        }
+        val list = mutableListOf<SetupPermission>()
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            list += runtime(
+                "Notifications",
+                "AI replies, agent results and scheduled tasks arrive as notifications.",
+                android.Manifest.permission.POST_NOTIFICATIONS
+            )
+        }
+        list += runtime(
+            "Location",
+            "Weather and zmanim widgets use your place for forecasts and prayer times.",
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        list += runtime(
+            "Contacts",
+            "Search finds people by name, and the feed's people card works from them.",
+            android.Manifest.permission.READ_CONTACTS
+        )
+        list += runtime(
+            "Messages (SMS)",
+            "Search shows your texts by sender name, and the assistant can read a thread.",
+            android.Manifest.permission.READ_SMS
+        )
+        list += runtime(
+            "Photos and files",
+            "Search finds photos and files; AI pictures save to your gallery.",
+            *media
+        )
+        list += runtime(
+            "Camera",
+            "The Safe area camera takes photos that stay inside Safe Mode.",
+            android.Manifest.permission.CAMERA
+        )
+        list += runtime(
+            "Microphone",
+            "Voice typing in the AI chat turns speech into a message.",
+            android.Manifest.permission.RECORD_AUDIO
+        )
+        list += SetupPermission(
+            "Usage access",
+            "Usage statistics: time per app and category, and the habits the dock learns from.",
+            granted = {
+                runCatching {
+                    val usm = getSystemService(android.app.usage.UsageStatsManager::class.java)
+                    usm.queryUsageStats(
+                        android.app.usage.UsageStatsManager.INTERVAL_DAILY,
+                        System.currentTimeMillis() - 1000, System.currentTimeMillis()
+                    ) != null
+                }.getOrDefault(false)
+            },
+            allow = {
+                runCatching {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                }
+            }
+        )
+        list += SetupPermission(
+            "Accessibility",
+            "The AI agent controls the phone live, and the Safe Mode Settings lock watches the status-bar gear.",
+            granted = { com.supernova.launcher.SupernovaAccessibilityService.isEnabled(this) },
+            allow = {
+                runCatching {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+            }
+        )
+        list += SetupPermission(
+            "Display over other apps",
+            "The agent's minimized live panel floats over other apps while it works.",
+            granted = { android.provider.Settings.canDrawOverlays(this) },
+            allow = {
+                runCatching {
+                    startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:$packageName")
+                        )
+                    )
+                }
+            }
+        )
+        return list
+    }
+
+    private fun allSetupPermissionsGranted(): Boolean =
+        setupPermissions().all { it.granted() }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (step == STEP_PERMISSIONS) buildStep()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from a special-access settings screen: refresh the rows.
+        if (step == STEP_PERMISSIONS) buildStep()
+    }
+
+    private fun buildPermissions(): View {
+        setTexts(
+            R.string.onboarding_permissions_title,
+            getString(R.string.onboarding_permissions_subtitle)
+        )
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        setupPermissions().forEach { perm ->
+            val granted = perm.granted()
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, dp(8))
+            }
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            texts.addView(android.widget.TextView(this).apply {
+                text = perm.title
+                textSize = 15f
+                setTextColor(android.graphics.Color.WHITE)
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            })
+            texts.addView(android.widget.TextView(this).apply {
+                text = perm.why
+                textSize = 12f
+                setTextColor(getColor(R.color.onboardingSummary))
+            })
+            row.addView(texts)
+            row.addView(android.widget.TextView(this).apply {
+                text = if (granted) "On" else "Allow"
+                textSize = 13f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(
+                    if (granted) getColor(R.color.onboardingSummary) else android.graphics.Color.WHITE
+                )
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = dp(16).toFloat()
+                    setColor(
+                        if (granted) getColor(R.color.onboardingTrack)
+                        else getColor(com.supernova.launcher.R.color.accent)
+                    )
+                }
+                setPadding(dp(14), dp(7), dp(14), dp(7))
+                isClickable = !granted
+                setOnClickListener { perm.allow() }
+            })
+            column.addView(row)
+        }
+        return android.widget.ScrollView(this).apply { addView(column) }
+    }
+
     private fun buildDone(): View {
         setTexts(R.string.onboarding_done_title, "")
         liveText = binding.onboardingSubtitle to { prefs -> summary(prefs) }
@@ -759,6 +959,15 @@ class OnboardingActivity : AppCompatActivity() {
             setTextColor(getColor(R.color.onboardingSummary))
             textSize = SMALL_TEXT_SP
         })
+        if (!allSetupPermissionsGranted()) {
+            column.addView(TextView(this).apply {
+                text = "Some permissions are still off, so a few features will be limited " +
+                    "until you allow them in Settings."
+                setTextColor(getColor(R.color.onboardingSummary))
+                textSize = SMALL_TEXT_SP
+                setPadding(0, dp(8), 0, 0)
+            })
+        }
         // Nova: the bundled exported preset, offered on the last step (and
         // again any time from Settings). Applying it replaces the choices
         // above with that exact saved setup.
@@ -853,7 +1062,8 @@ class OnboardingActivity : AppCompatActivity() {
         private const val STEP_FINISH = 4
         private const val STEP_DENSITY = 5
         private const val STEP_NAMES = 6
-        private const val STEP_DONE = 7
+        private const val STEP_PERMISSIONS = 7
+        private const val STEP_DONE = 8
         private const val CHOICE_STEPS = 6
 
         // The steps that look closely at the icons in the dock (the names

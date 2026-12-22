@@ -33,6 +33,36 @@ class ClockConfigActivity : AppCompatActivity() {
             "#B388FF" to "Violet",
             "#FF8C42" to "Sunset"
         )
+        // What the clock shows, each line hideable (saved per widget).
+        fun showToggle(label: String, checked: Boolean, save: (Boolean) -> Unit) {
+            root.addView(android.widget.CheckBox(this).apply {
+                text = label
+                isChecked = checked
+                setTextColor(NovaUi.primaryText(this@ClockConfigActivity))
+                setOnCheckedChangeListener { _, on ->
+                    save(on)
+                    val manager = AppWidgetManager.getInstance(this@ClockConfigActivity)
+                    if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                        ClockWidgetProvider().onUpdate(
+                            this@ClockConfigActivity, manager, intArrayOf(widgetId)
+                        )
+                    }
+                }
+            })
+        }
+        val wid = widgetId
+        showToggle("Show the Hebrew date", FeatureStore.clockShowHebrew(this, wid)) {
+            FeatureStore.setClockShowHebrew(this, wid, it)
+        }
+        showToggle("Show the parsha", FeatureStore.clockShowParsha(this, wid)) {
+            FeatureStore.setClockShowParsha(this, wid, it)
+        }
+        showToggle("Show the weather", FeatureStore.clockShowWeather(this, wid)) {
+            FeatureStore.setClockShowWeather(this, wid, it)
+        }
+        root.addView(NovaUi.body(this,
+            "The weather is live for your location (it asks for Location when tapped from the home screen widget)."))
+
         val rowTop = NovaUi.row(this)
         colors.take(4).forEach { (hex, label) -> rowTop.addView(colorChip(hex, label)) }
         root.addView(rowTop)

@@ -1741,8 +1741,153 @@ class AiActivity : AppCompatActivity() {
             }
             column.addView(row)
         }
+        column.addView(NovaUi.button(this, "Build my own avatar…") { showAvatarBuilder() })
         column.addView(NovaUi.button(this, "Rename me") { showNameSetup(editing = true) })
         dialog("Avatar", column)
+    }
+
+    // The avatar builder: pick a species (person, cat, owl, dog, fox),
+    // then its colours and features, with a live preview. Saved as the
+    // CUSTOM avatar; the assistant can also build one from a description
+    // in chat ("make your avatar a blonde woman with glasses").
+    private fun showAvatarBuilder() {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var params = FeatureStore.customAvatarParams(this)
+            ?: NovaAvatarView.AvatarParams()
+        val preview = NovaAvatarView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                NovaUi.dp(this@AiActivity, 96), NovaUi.dp(this@AiActivity, 96)
+            )
+            style = "CUSTOM"
+            customParams = params
+            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
+            val hex = FeatureStore.aiAvatarColor(this@AiActivity)
+            if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
+        }
+        val previewRow = NovaUi.row(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        previewRow.addView(preview)
+        column.addView(previewRow)
+        val options = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(options)
+
+        fun refresh() {
+            preview.customParams = params
+            preview.invalidate()
+            options.removeAllViews()
+            // Species.
+            options.addView(NovaUi.body(this, "Species", 13f, NovaUi.primaryText(this)))
+            val speciesRow = NovaUi.row(this)
+            listOf(
+                "HUMAN" to "Person", "CAT" to "Cat", "OWL" to "Owl",
+                "DOG" to "Dog", "FOX" to "Fox"
+            ).forEach { (value, label) ->
+                val active = params.species == value
+                speciesRow.addView(NovaUi.smallButton(this, if (active) "[$label]" else label) {
+                    params = params.copy(species = value)
+                    refresh()
+                })
+            }
+            options.addView(speciesRow)
+            if (params.species == "HUMAN") {
+                options.addView(NovaUi.body(this, "Skin tone", 13f, NovaUi.primaryText(this)))
+                val skins = listOf(
+                    0xFFFFDFC4.toInt() to "Fair", 0xFFF1C27D.toInt() to "Light",
+                    0xFFE0AC69.toInt() to "Tan", 0xFFC68642.toInt() to "Honey",
+                    0xFF8D5524.toInt() to "Brown", 0xFF6B4226.toInt() to "Deep"
+                )
+                skins.chunked(3).forEach { chunk ->
+                    val r = NovaUi.row(this)
+                    chunk.forEach { (hex, label) ->
+                        r.addView(NovaUi.smallButton(this, if (params.skin == hex) "[$label]" else label) {
+                            params = params.copy(skin = hex); refresh()
+                        })
+                    }
+                    options.addView(r)
+                }
+                options.addView(NovaUi.body(this, "Hair colour", 13f, NovaUi.primaryText(this)))
+                val hairs = listOf(
+                    0xFF4A3226.toInt() to "Brown", 0xFF171717.toInt() to "Black",
+                    0xFFE8C872.toInt() to "Blonde", 0xFFA04020.toInt() to "Red",
+                    0xFFC0C4CC.toInt() to "Silver", 0xFFB5522D.toInt() to "Ginger"
+                )
+                hairs.chunked(3).forEach { chunk ->
+                    val r = NovaUi.row(this)
+                    chunk.forEach { (hex, label) ->
+                        r.addView(NovaUi.smallButton(this, if (params.hair == hex) "[$label]" else label) {
+                            params = params.copy(hair = hex); refresh()
+                        })
+                    }
+                    options.addView(r)
+                }
+                options.addView(NovaUi.body(this, "Hair style", 13f, NovaUi.primaryText(this)))
+                val styles = listOf(
+                    0 to "Bob", 1 to "Short", 2 to "Curly", 3 to "Bun",
+                    4 to "Side-swept", 5 to "Spiky", 6 to "Long"
+                )
+                styles.chunked(4).forEach { chunk ->
+                    val r = NovaUi.row(this)
+                    chunk.forEach { (value, label) ->
+                        r.addView(NovaUi.smallButton(this, if (params.hairStyle == value) "[$label]" else label) {
+                            params = params.copy(hairStyle = value); refresh()
+                        })
+                    }
+                    options.addView(r)
+                }
+                options.addView(CheckBox(this).apply {
+                    text = "Glasses"
+                    isChecked = params.glasses
+                    setTextColor(NovaUi.primaryText(this@AiActivity))
+                    setOnCheckedChangeListener { _, on ->
+                        params = params.copy(glasses = on); refresh()
+                    }
+                })
+            } else {
+                options.addView(NovaUi.body(this, "Fur colour", 13f, NovaUi.primaryText(this)))
+                val furs = listOf(
+                    0xFFE8944A.toInt() to "Ginger", 0xFFE07B39.toInt() to "Orange",
+                    0xFF8B5A2B.toInt() to "Brown", 0xFFA9825A.toInt() to "Tan",
+                    0xFF9AA0A6.toInt() to "Grey", 0xFF333338.toInt() to "Black",
+                    0xFFF2E8D5.toInt() to "Cream"
+                )
+                furs.chunked(4).forEach { chunk ->
+                    val r = NovaUi.row(this)
+                    chunk.forEach { (hex, label) ->
+                        r.addView(NovaUi.smallButton(this, if (params.fur == hex) "[$label]" else label) {
+                            params = params.copy(fur = hex); refresh()
+                        })
+                    }
+                    options.addView(r)
+                }
+            }
+        }
+        refresh()
+        var dlg: android.app.Dialog? = null
+        val buttons = NovaUi.row(this)
+        buttons.addView(NovaUi.smallButton(this, "Surprise me") {
+            val species = listOf("HUMAN", "CAT", "OWL", "DOG", "FOX").random()
+            val rnd = kotlin.random.Random
+            params = params.copy(
+                species = species,
+                skin = listOf(0xFFFFDFC4, 0xFFF1C27D, 0xFFE0AC69, 0xFFC68642, 0xFF8D5524, 0xFF6B4226)
+                    .random().toInt(),
+                hair = listOf(0xFF4A3226, 0xFF171717, 0xFFE8C872, 0xFFA04020, 0xFFC0C4CC, 0xFFB5522D)
+                    .random().toInt(),
+                hairStyle = rnd.nextInt(7),
+                glasses = rnd.nextBoolean(),
+                fur = listOf(0xFFE8944A, 0xFFE07B39, 0xFF8B5A2B, 0xFFA9825A, 0xFF9AA0A6, 0xFF333338, 0xFFF2E8D5)
+                    .random().toInt()
+            )
+            refresh()
+        })
+        buttons.addView(NovaUi.smallButton(this, "Use this avatar") {
+            FeatureStore.setCustomAvatar(this@AiActivity, params)
+            refreshHeader()
+            refreshMessages()
+            dlg?.dismiss()
+            toast("Custom avatar saved — that's me now.")
+        })
+        column.addView(buttons)
+        dlg = dialog("Build your avatar", column)
     }
 
     // Delete whatever chat is open (a Discuss side chat, any side chat, or

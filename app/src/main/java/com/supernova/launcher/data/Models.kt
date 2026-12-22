@@ -80,6 +80,11 @@ data class LauncherItem(
     // placed or sized with subgrid positioning on. WorkspaceGeometry.itemRect
     // reads it; nothing else should use those four fields raw.
     val halfCells: Boolean = false,
+    // Widgets only: finer counting for quarter-cell sizes — the stored
+    // cells are multiplied by this (1 whole, 2 half, 4 quarter). Supersedes
+    // halfCells when above it; halfCells stays set for scale > 1 so older
+    // displacement paths keep treating the widget as fractional.
+    val cellScale: Int = 1,
     // Custom icon override for folders: a drawable inside an icon pack.
     val customIconPack: String? = null,
     val customIconName: String? = null,

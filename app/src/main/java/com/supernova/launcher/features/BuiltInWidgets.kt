@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.os.BatteryManager
 import android.os.Build
 import android.telephony.TelephonyManager
+import android.view.View
 import android.widget.RemoteViews
 import com.supernova.launcher.R
 import kotlinx.coroutines.CoroutineScope
@@ -325,8 +326,52 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.widget_weather)
                     views.removeAllViews(R.id.widget_weather_hours)
+                    // Background mode (the widget's menu): 0 standard card,
+                    // 1 the weather picture, 2 the live weather photo with
+                    // the current weather drawn over it.
+                    val bgMode = FeatureStore.weatherWidgetMode(context, id)
+                    fun applyBackground() {
+                        when {
+                            weather == null || bgMode == 0 -> {
+                                views.setInt(
+                                    R.id.widget_weather_root, "setBackgroundResource",
+                                    R.drawable.bg_nova_widget_card
+                                )
+                                views.setViewVisibility(R.id.widget_weather_bg, View.GONE)
+                            }
+                            bgMode == 2 -> {
+                                val live = liveBackdropBitmap(context, weather)
+                                if (live != null) {
+                                    views.setInt(
+                                        R.id.widget_weather_root, "setBackgroundResource",
+                                        R.drawable.bg_nova_widget_card
+                                    )
+                                    views.setImageViewBitmap(R.id.widget_weather_bg, live)
+                                    views.setViewVisibility(R.id.widget_weather_bg, View.VISIBLE)
+                                } else {
+                                    views.setInt(
+                                        R.id.widget_weather_root, "setBackgroundResource",
+                                        weatherBackground(weather.condition)
+                                    )
+                                    views.setViewVisibility(R.id.widget_weather_bg, View.GONE)
+                                }
+                            }
+                            else -> {
+                                views.setInt(
+                                    R.id.widget_weather_root, "setBackgroundResource",
+                                    weatherBackground(weather.condition)
+                                )
+                                views.setViewVisibility(R.id.widget_weather_bg, View.GONE)
+                            }
+                        }
+                    }
                     if (weather == null) {
-                        views.setInt(R.id.widget_weather_root, "setBackgroundResource", R.drawable.bg_wx_cloudy)
+                        if (bgMode == 1) {
+                            views.setInt(R.id.widget_weather_root, "setBackgroundResource", R.drawable.bg_wx_cloudy)
+                        } else {
+                            views.setInt(R.id.widget_weather_root, "setBackgroundResource", R.drawable.bg_nova_widget_card)
+                        }
+                        views.setViewVisibility(R.id.widget_weather_bg, View.GONE)
                         views.setTextViewText(
                             R.id.widget_weather_temp,
                             if (WeatherUnits.fahrenheit(context)) "--°F" else "--°C"
@@ -335,10 +380,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_weather_extra, "")
                         views.setTextViewText(R.id.widget_weather_sun, "")
                     } else {
-                        views.setInt(
-                            R.id.widget_weather_root, "setBackgroundResource",
-                            weatherBackground(weather.condition)
-                        )
+                        applyBackground()
                         views.setImageViewResource(R.id.widget_weather_icon, iconFor(weather.condition, weather.isDay))
                         views.setTextViewText(
                             R.id.widget_weather_temp,
@@ -402,9 +444,112 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     manager.updateAppWidget(id, views)
                 }
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
+    }
+
+    // The Live background: the current weather wallpaper photo with this
+    // moment's weather drawn over it (rain streaks, snow, cloud blobs,
+    // fog bands, stars, sun glow). Regenerated each update with a seed
+    // that changes every quarter hour, so it visibly moves between
+    // refreshes while staying one still bitmap for RemoteViews.
+    private fun liveBackdropBitmap(context: Context, weather: GeoWeather.Weather): android.graphics.Bitmap? {
+        val file = WeatherWallpapers.resolveFile(context, weather.code)
+        val base = WeatherWallpapers.weatherBitmap(context, file, 720, 520) ?: return null
+        val mutable = base.copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+        if (mutable !== base) base.recycle()
+        val canvas = android.graphics.Canvas(mutable)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val seed = (System.currentTimeMillis() / (15 * 60 * 1000L)).toInt()
+        val rnd = kotlin.random.Random(seed * 31 + weather.code)
+        val w = mutable.width.toFloat()
+        val h = mutable.height.toFloat()
+        fun clouds(count: Int, alpha: Int) {
+            paint.color = Color.WHITE
+            repeat(count) {
+                paint.alpha = (alpha * (0.6f + rnd.nextFloat() * 0.4f)).toInt()
+                val cx = rnd.nextFloat() * w
+                val cy = rnd.nextFloat() * h * 0.45f
+                val r = w * (0.08f + rnd.nextFloat() * 0.12f)
+                canvas.drawCircle(cx, cy, r * 0.5f, paint)
+                canvas.drawCircle(cx + r * 0.4f, cy + r * 0.1f, r * 0.38f, paint)
+                canvas.drawCircle(cx - r * 0.4f, cy + r * 0.1f, r * 0.34f, paint)
+            }
+        }
+        when (weather.condition) {
+            GeoWeather.Condition.RAIN, GeoWeather.Condition.DRIZZLE -> {
+                clouds(5, 46)
+                paint.color = Color.rgb(200, 220, 240)
+                paint.strokeWidth = 1.6f
+                repeat(if (weather.condition == GeoWeather.Condition.RAIN) 90 else 45) {
+                    paint.alpha = 70 + rnd.nextInt(90)
+                    val x = rnd.nextFloat() * w
+                    val y = rnd.nextFloat() * h
+                    val len = h * (0.05f + rnd.nextFloat() * 0.06f)
+                    canvas.drawLine(x, y, x - len * 0.18f, y + len, paint)
+                }
+            }
+            GeoWeather.Condition.THUNDER -> {
+                clouds(7, 60)
+                paint.color = Color.rgb(200, 220, 240)
+                paint.strokeWidth = 1.8f
+                repeat(110) {
+                    paint.alpha = 80 + rnd.nextInt(100)
+                    val x = rnd.nextFloat() * w
+                    val y = rnd.nextFloat() * h
+                    val len = h * (0.06f + rnd.nextFloat() * 0.07f)
+                    canvas.drawLine(x, y, x - len * 0.22f, y + len, paint)
+                }
+            }
+            GeoWeather.Condition.SNOW -> {
+                clouds(4, 40)
+                paint.color = Color.WHITE
+                repeat(90) {
+                    paint.alpha = 110 + rnd.nextInt(130)
+                    canvas.drawCircle(
+                        rnd.nextFloat() * w, rnd.nextFloat() * h,
+                        1.5f + rnd.nextFloat() * 2.5f, paint
+                    )
+                }
+            }
+            GeoWeather.Condition.CLOUDY, GeoWeather.Condition.OVERCAST -> clouds(9, 64)
+            GeoWeather.Condition.FOG -> {
+                paint.color = Color.rgb(235, 235, 235)
+                for (band in 0..3) {
+                    paint.alpha = 52 + band * 18
+                    val y = h * (0.4f + band * 0.16f) + rnd.nextFloat() * h * 0.04f
+                    canvas.drawOval(
+                        android.graphics.RectF(-w * 0.1f, y, w * 1.1f, y + h * 0.12f), paint
+                    )
+                }
+            }
+            GeoWeather.Condition.CLEAR_NIGHT -> {
+                paint.color = Color.WHITE
+                repeat(120) {
+                    paint.alpha = 60 + rnd.nextInt(170)
+                    canvas.drawCircle(
+                        rnd.nextFloat() * w, rnd.nextFloat() * h * 0.75f,
+                        1f + rnd.nextFloat() * 1.6f, paint
+                    )
+                }
+            }
+            GeoWeather.Condition.SUNNY, GeoWeather.Condition.SUNSET_GLOW -> {
+                paint.color = if (weather.condition == GeoWeather.Condition.SUNSET_GLOW) {
+                    Color.rgb(255, 190, 110)
+                } else {
+                    Color.rgb(255, 236, 170)
+                }
+                paint.alpha = 54
+                canvas.drawCircle(w * 0.72f, h * 0.18f, w * 0.2f, paint)
+                paint.alpha = 90
+                canvas.drawCircle(w * 0.72f, h * 0.18f, w * 0.1f, paint)
+                clouds(3, 30)
+            }
+            else -> clouds(5, 40)
+        }
+        paint.alpha = 255
+        return mutable
     }
 
     // The widget wears the weather it shows.

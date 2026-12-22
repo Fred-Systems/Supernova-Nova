@@ -24,6 +24,9 @@ class GroupListAdapter(
 
     interface Listener {
         fun open(group: DrawerGroup)
+        // The row's delete button: same delete (with Undo) as the
+        // group's own page offers.
+        fun delete(group: DrawerGroup)
         fun add(type: DrawerGroupType)
         // A step up or down among its own kind, for a screen reader, which
         // cannot drag.

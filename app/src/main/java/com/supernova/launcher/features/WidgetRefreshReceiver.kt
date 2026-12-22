@@ -58,7 +58,7 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 // Never let a wallpaper refresh break the redraw above.
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

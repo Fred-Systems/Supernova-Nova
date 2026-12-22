@@ -1,0 +1,39 @@
+Supernova Nova v0.4.24
+
+Widgets, sized exactly
+- The resize frame now snaps in quarter cells, so a widget can be sized halfway and quarter-way along each edge; the finest scale its edges need is stored. Long-press a widget for Corners: square ends through to very round, per widget, on top of the global radius.
+
+Safe Mode, done right
+- Widgets added inside Safe Mode now actually appear: Supernova's own built-in widgets and widgets of apps allowed inside show on the Safe home screen (the picker already only offered those).
+- The setup screen loads its app list in the background (it froze for seconds on smaller phones doing it on the UI thread), scrolls as one page, and the Lock button now also sits at the top for a quick press.
+- Typing the Safe code into any search bar outside Safe Mode locks into Safe Mode instantly; inside, the same typing leaves as before.
+- The corner SAFE button: one tap goes straight into Safe Mode once it is set up; holding it offers Open Safe Mode setup (asking for the code first while locked, then landing in setup) beside move and remove. The Safe Mode app icon always opens setup, except while locked, when it asks for the code.
+
+Drawer groups and tabs
+- Deleted tabs stay deleted: regenerating smart tabs no longer resurrects them after the last one is deleted (and the agent's category delete records the dismissal too).
+- Group settings: every tab and folder row now has its own Delete button (with Undo, like the group's page), and a new Only the All apps tab toggle hides group tabs from the drawer entirely.
+- The drawer field and the search window gained a × button at the right end that appears while typing and clears the search in one tap.
+- Option: Fade while sliding in — the drawer eases in translucent as it slides up (off by default).
+
+Weather, clock and crashes
+- Tapping the weather widget for its location no longer crashes (the location trampoline was an AppCompat activity on a framework theme, and used a location API overload that does not exist below Android 12 — both fixed, and granting now actually fetches a fix).
+- Weather widget background is now a choice in its menu: Standard card, the weather picture, or the live weather picture with rain, snow, clouds, fog or stars drawn over the current weather photo.
+- The plain digital clock widget gained the live weather for your place, and its setup can now hide the Hebrew date, the parsha and the weather line independently. New home screens start with this digital clock instead of the analog all-in-one (which stays in the picker).
+- A widget-refresh crash on a null pending result is fixed everywhere it could happen.
+- Widget text sizes now run from Tiny (60%) to Maximum (200%).
+- The dock background has its own bottom-corner radius slider, separate from the top radius (it follows the top until you move it).
+
+Icons
+- Five more shapes: Soft square, Extra rounded, Pillow, Arch and Leaf, beside the existing sixteen.
+- With the Custom shape selected, a Roundness slider in icon settings sets all four corners at once from square (0%) to a full circle (100%).
+
+First setup asks for permissions
+- The welcome wizard gained a Permissions page asking for everything the app uses — notifications, location, contacts, messages, photos and files, camera, microphone, usage access, accessibility and display over other apps — each with its reason and an Allow button. Setup always finishes: anything skipped is listed on the last page, and finishing says plainly that some features will be limited until those are allowed in Settings.
+
+Agent and codes
+- The agent can no longer open an admin-locked app, by name or package.
+- Code dialogs (restricted area and Safe Mode): both fields stay visible above the keyboard, and the keyboard's Next/Done walks from field to field — Done on the last one submits — instead of hiding the confirm field.
+
+Avatars, built by you or by Nova
+- A full avatar builder in the AI area (Avatar → Build my own avatar): species (person, cat, owl, dog, fox), skin tones, hair colours and styles, glasses, fur colours, with a live preview and a Surprise me shuffle.
+- The assistant builds one in the background from a description in ordinary chat — "make your avatar a blonde woman with glasses", "be a black cat" — no agent mode needed; the agent's avatar action does the same. Faces are better drawn (oval faces, ears, brows, noses).

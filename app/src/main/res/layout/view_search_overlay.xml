@@ -70,6 +70,17 @@
                 android:singleLine="true"
                 android:textSize="@dimen/text_body" />
         </FrameLayout>
+
+        <!-- Clear (×): appears while anything is typed; one tap empties
+             the search instead of deleting letter by letter. -->
+        <ImageButton
+            android:id="@+id/searchClear"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search_clear"
+            android:src="@drawable/ic_nova_clear"
+            android:visibility="gone" />
     </LinearLayout>
 
     <com.supernova.launcher.ui.BoundedRecyclerView

@@ -61,7 +61,7 @@ object Codes {
         column.addView(first)
         column.addView(second)
         var dialog: android.app.Dialog? = null
-        column.addView(NovaUi.button(context, if (creating) "Create code" else "Change code") {
+        val submitButton = NovaUi.button(context, if (creating) "Create code" else "Change code") {
             runCatching {
                 val oldText = old?.text?.toString().orEmpty()
                 val a = first.text?.toString().orEmpty()
@@ -80,8 +80,39 @@ object Codes {
             }.onFailure {
                 toast(context, "Could not change the code: ${it.message ?: "unknown error"}")
             }
-        })
+        }
+        column.addView(submitButton)
+        // The keyboard's Next/Done walks the fields instead of trapping
+        // the user behind the keyboard: Next focuses the field below,
+        // Done on the last one submits.
+        fun chain(field: android.widget.EditText, next: android.widget.EditText?) {
+            field.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+            field.setOnEditorActionListener { _, actionId, _ ->
+                when (actionId) {
+                    android.view.inputmethod.EditorInfo.IME_ACTION_NEXT,
+                    android.view.inputmethod.EditorInfo.IME_ACTION_DONE -> {
+                        if (next != null) {
+                            next.requestFocus()
+                            next.setSelection(next.text?.length ?: 0)
+                        } else {
+                            submitButton.performClick()
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+        old?.let { chain(it, first) }
+        chain(first, second)
+        chain(second, null)
         dialog = NovaUi.dialog(context, "Change ${kind.title.lowercase()}", column)
+        // Both fields stay visible above the keyboard: the window resizes
+        // for the IME instead of covering the confirm field.
+        dialog?.window?.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
+        first.post { first.requestFocus() }
     }
 
     private fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()

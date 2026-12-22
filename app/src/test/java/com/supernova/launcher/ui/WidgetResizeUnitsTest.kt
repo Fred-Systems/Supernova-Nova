@@ -5,19 +5,20 @@ import org.junit.Test
 
 class WidgetResizeUnitsTest {
 
+    // Quarter steps always: a resize can land exactly on a half or a
+    // quarter of a cell, whatever Subgrid positioning says.
     @Test
-    fun wholeCellsWithSubgridOff() {
-        assertEquals(1, WidgetResizeUnits.of(subgrid = false, onHalfCells = false))
+    fun quarterCellsWithSubgridOff() {
+        assertEquals(4, WidgetResizeUnits.of(subgrid = false, onHalfCells = false))
     }
 
     @Test
-    fun halfCellsWithSubgridOn() {
-        assertEquals(2, WidgetResizeUnits.of(subgrid = true, onHalfCells = false))
+    fun quarterCellsWithSubgridOn() {
+        assertEquals(4, WidgetResizeUnits.of(subgrid = true, onHalfCells = false))
     }
 
-    // #536: a widget left on half cells after Subgrid went off.
     @Test
-    fun aWidgetOnHalfCellsIsResizedInHalves() {
-        assertEquals(2, WidgetResizeUnits.of(subgrid = false, onHalfCells = true))
+    fun aWidgetOnHalfCellsIsResizedInQuarters() {
+        assertEquals(4, WidgetResizeUnits.of(subgrid = false, onHalfCells = true))
     }
 }

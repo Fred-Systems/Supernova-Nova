@@ -14,6 +14,7 @@
     <string name="settings_title">Launcher settings</string>
     <string name="search_apps">Search apps</string>
     <string name="drawer_search_hint">Search</string>
+    <string name="search_clear">Clear search</string>
     <!-- "Home" is the home screen, here and in every text that says it. -->
     <string name="add_to_home">Add to Home</string>
     <string name="app_info">App info</string>
@@ -269,6 +270,9 @@
     <string name="drawer_work_tab">Separate Work tab</string>
     <string name="drawer_default_tab">Default tab</string>
     <string name="drawer_hide_all_tab">Hide the All tab</string>
+    <string name="drawer_only_all_tab">Only the All apps tab</string>
+    <string name="drawer_only_all_tab_summary">No group tabs in the drawer; groups stay in their settings</string>
+    <string name="group_delete">Delete</string>
     <string name="edit">Edit</string>
     <string name="hide_label">Hide label</string>
     <string name="change_icon">Change icon</string>
@@ -510,6 +514,12 @@
     <string name="shape_flower">Flower</string>
     <string name="shape_platform">Platform</string>
     <string name="shape_custom">Custom</string>
+    <string name="shape_soft_square">Soft square</string>
+    <string name="shape_extra_rounded">Extra rounded</string>
+    <string name="shape_pillow">Pillow</string>
+    <string name="shape_arch">Arch</string>
+    <string name="shape_leaf">Leaf</string>
+    <string name="icon_shape_roundness">Custom roundness</string>
     <string name="custom_shape_title">Custom shape</string>
     <string name="corner_top_left">Top left</string>
     <string name="corner_top_right">Top right</string>
@@ -525,6 +535,8 @@
     <string name="drawer_infinite_scroll">Infinite scroll</string>
     <string name="drawer_page_effect">Page transition effect</string>
     <string name="drawer_transition">Transition animation</string>
+    <string name="drawer_slide_fade">Fade while sliding in</string>
+    <string name="drawer_slide_fade_summary">The drawer eases in translucent as it slides up</string>
     <!-- How the app drawer opens. -->
     <string name="transition_slide_up">Slide up</string>
     <string name="transition_zoom">Zoom</string>
@@ -712,6 +724,7 @@
     <string name="dock_bg_opacity">Background opacity</string>
     <string name="dock_bg_blur">Background blur</string>
     <string name="dock_bg_radius">Background radius</string>
+    <string name="dock_bg_radius_bottom">Background bottom radius</string>
     <string name="dock_labels">Icon labels</string>
     <string name="dock_icon_scale">Icon size</string>
     <!-- The dock's background. -->
@@ -1244,6 +1257,8 @@
     <string name="onboarding_names_hidden">Hidden</string>
     <!-- The sample a lettering is shown with. -->
     <string name="onboarding_names_sample">Aa</string>
+    <string name="onboarding_permissions_title">Permissions, your call</string>
+    <string name="onboarding_permissions_subtitle">Allow what you like now — setup finishes either way, and anything skipped can be allowed later in Settings. Skipped pieces may not work to their fullest.</string>
     <string name="onboarding_done_title">That\'s your home.</string>
     <string name="onboarding_done_later">Change any of it later in Settings, under Quick start.</string>
     <string name="onboarding_set_home">Set as my home screen</string>

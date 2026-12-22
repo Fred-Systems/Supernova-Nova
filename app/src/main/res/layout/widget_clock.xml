@@ -34,4 +34,13 @@
         android:layout_marginTop="2dp"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
+
+    <!-- Live weather for this place, when the widget shows it. -->
+    <TextView
+        android:id="@+id/widget_clock_weather"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp" />
 </LinearLayout>

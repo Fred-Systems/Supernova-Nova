@@ -717,8 +717,22 @@ class WidgetController(
     // Our host-view subclass re-asserts the clip after every RemoteViews
     // update, because API 31+ replaces a one-time outline with the
     // framework's own rounded-corner enforcement.
+    // Re-applies every hosted widget's corners (after a per-widget corner
+    // pick in its menu, which needs no page rebuild).
+    fun refreshWidgetCorners() {
+        widgetHostViews.values.forEach(::applyWidgetCornerRadius)
+    }
+
     private fun applyWidgetCornerRadius(hostView: View) {
-        val radiusDp = viewModel.state.value.prefs.widgetCornerRadius
+        // A per-widget corner pick (its menu) wins over the global radius.
+        val widgetId = runCatching {
+            (hostView as? AppWidgetHostView)?.appWidgetId
+        }.getOrNull()
+        val override = widgetId?.let {
+            com.supernova.launcher.features.FeatureStore.widgetCornerOverride(activity, it)
+        } ?: -1
+        val radiusDp = if (override >= 0) override
+            else viewModel.state.value.prefs.widgetCornerRadius
         if (hostView is com.supernova.launcher.widget.SupernovaWidgetHostView) {
             hostView.cornerRadiusPx = if (radiusDp > 0) activity.dp(radiusDp).toFloat() else 0f
             return

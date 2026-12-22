@@ -392,6 +392,27 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
 
     // ORB, ROBOT, SPARK, GHOST, or a human FACE style (FeatureStore.avatarStyle).
     var style: String = "ORB"
+        set(value) {
+            field = value
+            // The CUSTOM style reads its built params from the store once,
+            // when set — never per frame.
+            if (value.equals("CUSTOM", true) && customParams == null) {
+                customParams = FeatureStore.customAvatarParams(context)
+            }
+            invalidate()
+        }
+
+    // The built custom avatar's parts (species + colours), for CUSTOM.
+    data class AvatarParams(
+        val species: String = "HUMAN",
+        val skin: Int = 0xFFF1C27D.toInt(),
+        val hair: Int = 0xFF4A3226.toInt(),
+        val hairStyle: Int = 0,
+        val glasses: Boolean = false,
+        val fur: Int = 0xFFE8944A.toInt()
+    )
+
+    var customParams: AvatarParams? = null
         set(value) { field = value; invalidate() }
 
     // The breathing pulse loop. Small per-message avatars turn it off:
@@ -478,12 +499,94 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
             "FACE12" -> drawPerson(canvas, skin = 0xFF6B4226.toInt(), hair = 0xFF171717.toInt(), hairStyle = 3)
             "CAT" -> drawCat(canvas)
             "OWL" -> drawOwl(canvas)
+            "DOG" -> drawDogFox(canvas, fox = false)
+            "FOX" -> drawDogFox(canvas, fox = true)
+            "CUSTOM" -> drawCustom(canvas)
             else -> drawOrb(canvas)
         }
     }
 
+    // The built custom avatar: the species and colours from the builder.
+    private fun drawCustom(canvas: Canvas) {
+        val p = customParams ?: AvatarParams()
+        when (p.species.uppercase()) {
+            "CAT" -> drawCat(canvas, p.fur)
+            "OWL" -> drawOwl(canvas, p.fur)
+            "DOG" -> drawDogFox(canvas, fox = false, fur = p.fur)
+            "FOX" -> drawDogFox(canvas, fox = true, fur = p.fur)
+            else -> drawPerson(canvas, skin = p.skin, hair = p.hair, hairStyle = p.hairStyle, glasses = p.glasses)
+        }
+    }
+
+    // A dog (floppy ears, snout) or a fox (pointy ears, white muzzle).
+    private fun drawDogFox(canvas: Canvas, fox: Boolean, fur: Int = if (fox) 0xFFE07B39.toInt() else 0xFFA9825A.toInt()) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val cx = w / 2f
+        val base = minOf(w, h) / 2f
+        val bob = sin(phase * 0.9).toFloat() * base * 0.02f
+        val cy = h / 2f + bob + jumpOffset(base)
+        val r = base * 0.6f
+        paint.style = Paint.Style.FILL
+        paint.color = fur
+        if (fox) {
+            val earL = android.graphics.Path().apply {
+                moveTo(cx - r * 0.9f, cy - r * 0.3f); lineTo(cx - r * 0.75f, cy - r * 1.25f); lineTo(cx - r * 0.15f, cy - r * 0.75f); close()
+            }
+            val earR = android.graphics.Path().apply {
+                moveTo(cx + r * 0.9f, cy - r * 0.3f); lineTo(cx + r * 0.75f, cy - r * 1.25f); lineTo(cx + r * 0.15f, cy - r * 0.75f); close()
+            }
+            canvas.drawPath(earL, paint); canvas.drawPath(earR, paint)
+            paint.color = 0xFF263238.toInt()
+            canvas.drawCircle(cx - r * 0.78f, cy - r * 0.45f, r * 0.16f, paint)
+            canvas.drawCircle(cx + r * 0.78f, cy - r * 0.45f, r * 0.16f, paint)
+        } else {
+            canvas.drawOval(RectF(cx - r * 1.05f, cy - r * 0.75f, cx - r * 0.45f, cy + r * 0.55f), paint)
+            canvas.drawOval(RectF(cx + r * 0.45f, cy - r * 0.75f, cx + r * 1.05f, cy + r * 0.55f), paint)
+        }
+        paint.color = fur
+        canvas.drawCircle(cx, cy, r, paint)
+        // Cheek tufts for the fox.
+        if (fox) {
+            val tuftL = android.graphics.Path().apply {
+                moveTo(cx - r * 0.8f, cy + r * 0.1f); lineTo(cx - r * 1.15f, cy + r * 0.45f); lineTo(cx - r * 0.55f, cy + r * 0.5f); close()
+            }
+            val tuftR = android.graphics.Path().apply {
+                moveTo(cx + r * 0.8f, cy + r * 0.1f); lineTo(cx + r * 1.15f, cy + r * 0.45f); lineTo(cx + r * 0.55f, cy + r * 0.5f); close()
+            }
+            canvas.drawPath(tuftL, paint); canvas.drawPath(tuftR, paint)
+        }
+        // Muzzle.
+        paint.color = if (fox) 0xFFFFF3DC.toInt() else 0xFFE8C898.toInt()
+        canvas.drawOval(RectF(cx - r * 0.5f, cy + r * 0.05f, cx + r * 0.5f, cy + r * 0.75f), paint)
+        // Eyes.
+        val lookX = if (working) sin(phase * 1.5).toFloat() * r * 0.08f else 0f
+        paint.color = 0xFF263238.toInt()
+        canvas.drawCircle(cx - r * 0.36f + lookX, cy - r * 0.12f, r * 0.11f, paint)
+        canvas.drawCircle(cx + r * 0.36f + lookX, cy - r * 0.12f, r * 0.11f, paint)
+        // Nose and smile / tongue.
+        paint.color = 0xFF263238.toInt()
+        canvas.drawOval(RectF(cx - r * 0.16f, cy + r * 0.22f, cx + r * 0.16f, cy + r * 0.42f), paint)
+        if (!fox && working) {
+            paint.color = 0xFFEF7A9B.toInt()
+            val tongue = android.graphics.Path().apply {
+                moveTo(cx - r * 0.14f, cy + r * 0.52f)
+                lineTo(cx + r * 0.14f, cy + r * 0.52f)
+                lineTo(cx + r * 0.1f, cy + r * 0.85f)
+                quadTo(cx, cy + r * 0.98f, cx - r * 0.1f, cy + r * 0.85f)
+                close()
+            }
+            canvas.drawPath(tongue, paint)
+        } else {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = r * 0.07f
+            paint.color = 0xFF263238.toInt()
+            canvas.drawArc(RectF(cx - r * 0.3f, cy + r * 0.38f, cx + r * 0.3f, cy + r * 0.72f), 20f, 140f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
+    }
+
     // A ginger cat: triangle ears, stripes, whiskers, and a working stare.
-    private fun drawCat(canvas: Canvas) {
+    private fun drawCat(canvas: Canvas, fur: Int = 0xFFE8944A.toInt()) {
         val w = width.toFloat(); val h = height.toFloat()
         val cx = w / 2f
         val base = minOf(w, h) / 2f
@@ -491,7 +594,7 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         val cy = h / 2f + bob + jumpOffset(base)
         val r = base * 0.62f
         paint.style = Paint.Style.FILL
-        paint.color = 0xFFE8944A.toInt()
+        paint.color = fur
         // Ears.
         val earL = android.graphics.Path().apply {
             moveTo(cx - r * 0.95f, cy - r * 0.35f)
@@ -523,12 +626,12 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         canvas.drawPath(innerL, paint)
         canvas.drawPath(innerR, paint)
         // Head and muzzle.
-        paint.color = 0xFFE8944A.toInt()
+        paint.color = fur
         canvas.drawCircle(cx, cy, r, paint)
         paint.color = 0xFFFFE8C8.toInt()
         canvas.drawOval(RectF(cx - r * 0.55f, cy + r * 0.15f, cx + r * 0.55f, cy + r * 0.8f), paint)
         // Forehead stripes.
-        paint.color = 0xFFC46A24.toInt()
+        paint.color = darken(fur)
         for (i in -1..1) {
             canvas.drawRoundRect(
                 RectF(cx + i * r * 0.34f - r * 0.07f, cy - r * 0.95f, cx + i * r * 0.34f + r * 0.07f, cy - r * 0.45f),
@@ -572,7 +675,7 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
     }
 
     // A round owl: ear tufts, cream face discs, big-ringed eyes, tiny beak.
-    private fun drawOwl(canvas: Canvas) {
+    private fun drawOwl(canvas: Canvas, body: Int = 0xFF8B5A2B.toInt()) {
         val w = width.toFloat(); val h = height.toFloat()
         val cx = w / 2f
         val base = minOf(w, h) / 2f
@@ -580,7 +683,7 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         val cy = h / 2f + bob + jumpOffset(base)
         val r = base * 0.68f
         paint.style = Paint.Style.FILL
-        paint.color = 0xFF8B5A2B.toInt()
+        paint.color = body
         // Ear tufts.
         val tuftL = android.graphics.Path().apply {
             moveTo(cx - r * 0.75f, cy - r * 0.55f)
@@ -781,6 +884,12 @@ class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(conte
         }
         paint.style = Paint.Style.FILL
     }
+
+    private fun darken(color: Int): Int = Color.rgb(
+        (Color.red(color) * 0.78f).toInt(),
+        (Color.green(color) * 0.78f).toInt(),
+        (Color.blue(color) * 0.78f).toInt()
+    )
 
     private fun jumpOffset(base: Float): Float =
         if (jumpPhase in 0f..1f) -sin(jumpPhase * Math.PI.toFloat()) * base * 0.22f else 0f

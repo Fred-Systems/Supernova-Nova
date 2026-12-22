@@ -734,6 +734,24 @@ object SettingsCatalogue {
                     display = { context.getString(R.string.padding_dp_value, it) },
                     preview = { p, v -> p.copy(dockBgRadius = v, dockBgStyle = DockBgStyle.ROUNDED) }
                 ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
+                SettingItem.Slider(
+                    R.string.dock_bg_radius_bottom,
+                    min = 0, max = 24,
+                    get = { prefs ->
+                        val bottom = com.supernova.launcher.features.FeatureStore.dockBgRadiusBottom(context)
+                        if (bottom >= 0) bottom else prefs.dockBgRadius
+                    },
+                    set = {
+                        viewModel.setAll(
+                            listOf(
+                                com.supernova.launcher.data.PrefWrite(Pref.dockBgStyle, DockBgStyle.ROUNDED)
+                            )
+                        )
+                        com.supernova.launcher.features.FeatureStore.setDockBgRadiusBottom(context, it)
+                    },
+                    display = { context.getString(R.string.padding_dp_value, it) },
+                    preview = { p, v -> p.copy(dockBgStyle = DockBgStyle.ROUNDED) }
+                ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
                 SettingItem.Toggle(
                     R.string.dock_bg_behind_nav,
                     get = { it.dockBgBehindNav },
@@ -840,6 +858,12 @@ object SettingsCatalogue {
                     { it.drawerTransition }, { EnumLabels.of(it) }
                 ) { viewModel.set(Pref.drawerTransition, it) }
                     .blockedWhen { animationsOff(it) ?: phoneAnimationsOff(it) },
+                SettingItem.Toggle(
+                    R.string.drawer_slide_fade,
+                    get = { com.supernova.launcher.features.FeatureStore.drawerSlideFade(context) },
+                    set = { com.supernova.launcher.features.FeatureStore.setDrawerSlideFade(context, it) },
+                    subtitle = R.string.drawer_slide_fade_summary
+                ),
                 SettingItem.Row(
                     R.string.drawer_grid,
                     subtitle = { prefs ->
@@ -1090,6 +1114,15 @@ object SettingsCatalogue {
                     get = { it.drawerHideAllTab },
                     set = { viewModel.set(Pref.drawerHideAllTab, it) },
                     visibleIf = { viewModel.drawerTabGroups().isNotEmpty() }
+                ).waitsOn(R.string.drawer_tab_bar, tabsOff),
+                SettingItem.Toggle(
+                    R.string.drawer_only_all_tab,
+                    get = { com.supernova.launcher.features.FeatureStore.drawerOnlyAllTab(context) },
+                    set = { com.supernova.launcher.features.FeatureStore.setDrawerOnlyAllTab(context, it) },
+                    subtitle = R.string.drawer_only_all_tab_summary,
+                    visibleIf = {
+                        viewModel.drawerGroups().any { it.type == com.supernova.launcher.data.DrawerGroupType.TAB }
+                    }
                 ).waitsOn(R.string.drawer_tab_bar, tabsOff),
                 SettingItem.Row(
                     R.string.hidden_apps,
@@ -1803,7 +1836,27 @@ object SettingsCatalogue {
                     R.string.icon_shape,
                     subtitle = { context.getString(EnumLabels.of(it.iconShape)) },
                     onClick = actions.pickIconShape
-                )
+                ),
+                // The Custom shape's one roundness for all four corners:
+                // slide from square (0) to a full circle (100) exactly.
+                SettingItem.Slider(
+                    R.string.icon_shape_roundness,
+                    min = 0, max = 100,
+                    get = {
+                        com.supernova.launcher.data.CustomShapeSpec
+                            .decode(it.iconShapeCustom).radiusAt(0)
+                    },
+                    set = { value ->
+                        val spec = com.supernova.launcher.data.CustomShapeSpec
+                            .decode(viewModel.state.value.prefs.iconShapeCustom)
+                        val updated = spec.copy(
+                            radii = List(com.supernova.launcher.data.CustomShapeSpec.CORNERS) { value }
+                        )
+                        viewModel.set(Pref.iconShapeCustom, updated.encode())
+                    },
+                    display = { context.getString(R.string.opacity_percent, it) },
+                    visibleIf = { it.iconShape == IconShape.CUSTOM }
+                ),
             ) +
                 // Each icon's background as glass.
                 glassRows.rows(

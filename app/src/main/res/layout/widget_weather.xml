@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Weather widget. The root's own background is the Standard look or the
+     weather picture (by condition); the Live mode's baked weather photo
+     sits in widget_weather_bg behind the content instead. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_weather_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_nova_widget_card"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:background="@drawable/bg_nova_widget_card">
+
+    <ImageView
+        android:id="@+id/widget_weather_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -73,4 +88,5 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>

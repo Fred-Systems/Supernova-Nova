@@ -69,6 +69,20 @@ class SafeModeActivity : AppCompatActivity() {
         render()
     }
 
+    // The Safe icon and corner button reuse this singleTop activity: a
+    // fresh tap re-decides the screen (setup when unlocked, code when
+    // locked) instead of leaving the last one up.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        mode = when {
+            !FeatureStore.safeHasCode(this) -> Mode.CREATE
+            FeatureStore.safeLocked(this) -> Mode.ENTER
+            else -> Mode.MANAGE
+        }
+        render()
+    }
+
     private fun render() {
         val root = NovaUi.root(this)
         when (mode) {
@@ -82,6 +96,18 @@ class SafeModeActivity : AppCompatActivity() {
                 val confirm = NovaUi.input(this, "Confirm code")
                 confirm.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
                 root.addView(code); root.addView(confirm)
+                // Next on the keyboard moves to the confirm field instead
+                // of leaving it hidden under the keyboard.
+                code.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+                code.setOnEditorActionListener { _, actionId, _ ->
+                    if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT ||
+                        actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    ) {
+                        confirm.requestFocus()
+                        confirm.setSelection(confirm.text?.length ?: 0)
+                        true
+                    } else false
+                }
                 root.addView(NovaUi.button(this, "Continue") {
                     val value = code.text.toString()
                     when {
@@ -114,7 +140,15 @@ class SafeModeActivity : AppCompatActivity() {
                 root.addView(code)
                 root.addView(NovaUi.button(this, "Unlock and leave Safe Mode") {
                     if (FeatureStore.checkSafeCode(this, code.text.toString())) {
-                        setLockedAndGo(false)
+                        // Arrived here asking for setup (corner long-press):
+                        // unlock into setup instead of leaving Safe Mode.
+                        if (intent.getBooleanExtra(EXTRA_AFTER_MANAGE, false)) {
+                            setLocked(false)
+                            mode = Mode.MANAGE
+                            render()
+                        } else {
+                            setLockedAndGo(false)
+                        }
                     } else toast("That code is not right.")
                 })
                 root.addView(NovaUi.smallButton(this, "Change the Safe Mode code") {
@@ -150,6 +184,10 @@ class SafeModeActivity : AppCompatActivity() {
         root.addView(NovaUi.body(this,
             if (locked) "Locked. Only the ticked apps are visible, and the home screen cannot change. Leave with your code."
             else "Pick the apps allowed inside Safe Mode. Blank means no apps at all while locked. Then lock it."))
+        // Locking is also right at the top, not only at the bottom.
+        if (!locked) {
+            root.addView(NovaUi.button(this, "Lock Safe Mode now") { setLockedAndGo(true) })
+        }
         renderHideToggles(root)
         renderAppChooser(root)
         renderFilesSection(root)
@@ -226,41 +264,53 @@ class SafeModeActivity : AppCompatActivity() {
     }
 
     private fun renderAppChooser(root: LinearLayout) {
-        val apps = loadChooserApps()
         val allowed = FeatureStore.safeAllowedApps(this).toMutableSet()
         root.addView(NovaUi.body(this, "${allowed.size} app(s) allowed. Scroll to choose."))
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        apps.forEach { app ->
-            val row = NovaUi.row(this)
-            val icon = android.widget.ImageView(this).apply {
-                setImageDrawable(app.icon)
-                layoutParams = LinearLayout.LayoutParams(
-                    NovaUi.dp(this@SafeModeActivity, 36), NovaUi.dp(this@SafeModeActivity, 36)
-                )
-            }
-            val box = CheckBox(this).apply {
-                text = app.label
-                isChecked = app.key in allowed
-                setTextColor(NovaUi.primaryText(this@SafeModeActivity))
-                // Saved at once: unticking an app takes it out of Safe Mode.
-                setOnCheckedChangeListener { _, checked ->
-                    if (checked) allowed.add(app.key) else allowed.remove(app.key)
-                    FeatureStore.setSafeAllowedApps(this@SafeModeActivity, allowed)
-                }
-            }
-            row.addView(icon)
-            row.addView(box, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            list.addView(row)
-        }
         // Part of the screen's one scroll now (no nested scroller): the
         // list simply flows with everything else on small phones.
         root.addView(list, LinearLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         ))
+        // Loading every app's icon on the UI thread froze this screen for
+        // seconds on smaller phones; enumerate off-thread, then fill.
+        list.addView(NovaUi.body(this, "Loading apps…"))
+        lifecycleScope.launch(Dispatchers.IO) {
+            val apps = loadChooserApps()
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                list.removeAllViews()
+                val current = FeatureStore.safeAllowedApps(this@SafeModeActivity).toMutableSet()
+                apps.forEach { app ->
+                    val row = NovaUi.row(this@SafeModeActivity)
+                    val icon = android.widget.ImageView(this@SafeModeActivity).apply {
+                        setImageDrawable(app.icon)
+                        layoutParams = LinearLayout.LayoutParams(
+                            NovaUi.dp(this@SafeModeActivity, 36), NovaUi.dp(this@SafeModeActivity, 36)
+                        )
+                    }
+                    val box = CheckBox(this@SafeModeActivity).apply {
+                        text = app.label
+                        isChecked = app.key in current
+                        setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+                        // Saved at once: unticking an app takes it out of Safe Mode.
+                        setOnCheckedChangeListener { _, checked ->
+                            if (checked) current.add(app.key) else current.remove(app.key)
+                            FeatureStore.setSafeAllowedApps(this@SafeModeActivity, current)
+                        }
+                    }
+                    row.addView(icon)
+                    row.addView(box, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    list.addView(row)
+                }
+            }
+        }
         root.addView(NovaUi.button(this, "Save allowed apps") {
-            FeatureStore.setSafeAllowedApps(this, allowed)
-            toast("Saved. ${allowed.size} app(s) allowed in Safe Mode.")
+            FeatureStore.setSafeAllowedApps(
+                this, FeatureStore.safeAllowedApps(this)
+            )
+            toast("Saved. ${FeatureStore.safeAllowedApps(this).size} app(s) allowed in Safe Mode.")
         })
     }
 
@@ -357,6 +407,8 @@ class SafeModeActivity : AppCompatActivity() {
         const val EXTRA_ACTION = "nova_safe_action"
         const val ACTION_MANAGE = "manage"
         const val ACTION_ENTER = "enter"
+        // After the code, land in setup (the corner button's long-press).
+        const val EXTRA_AFTER_MANAGE = "nova_safe_after_manage"
 
         // Entry helper used by the corner button and Settings: locked goes
         // to the code screen, unlocked goes straight to management.

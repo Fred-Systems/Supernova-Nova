@@ -127,6 +127,7 @@ internal class GroupRowHolder(
             if (group.type == DrawerGroupType.FOLDER) icons.folder(group) else icons.tab(row.members)
         )
         binding.root.setOnClickListener { listener.open(group) }
+        binding.groupDelete.setOnClickListener { listener.delete(group) }
         binding.groupHandle.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) listener.startDrag(this)
             false

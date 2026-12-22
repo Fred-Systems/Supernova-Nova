@@ -157,6 +157,8 @@ class DrawerGroupsPane(
         refresh()
     }
 
+    override fun delete(group: DrawerGroup) = deleteGroup(group)
+
     override fun add(type: DrawerGroupType) {
         NewGroupSheet.show(activity, viewModel, type) { created ->
             editing = created.id
@@ -182,7 +184,7 @@ class DrawerGroupsPane(
         renamed = ::followRename,
         selectApps = ::selectApps,
         editIcon = editFolderIcon,
-        delete = ::delete
+        delete = ::deleteGroup
     )
 
     // The open group goes by a new name, which the state has yet to show.
@@ -198,7 +200,7 @@ class DrawerGroupsPane(
 
     // Deleted at once, with Undo: the list as it stood goes with the
     // snackbar, to bring the group and its place in its tabs back.
-    private fun delete(group: DrawerGroup) {
+    private fun deleteGroup(group: DrawerGroup) {
         val before = viewModel.drawerGroups()
         viewModel.removeGroup(group)
         editing = null

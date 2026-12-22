@@ -24,6 +24,11 @@ enum class IconShape {
     CROP,
     FLOWER,
     PLATFORM,
+    SOFT_SQUARE,
+    EXTRA_ROUNDED,
+    PILLOW,
+    ARCH,
+    LEAF,
     CUSTOM;
 
     // Its name in the store and in a backup, read back leniently.
@@ -69,6 +74,19 @@ enum class IconShape {
             CROP -> path.addRoundRect(rect, size * 0.08f, size * 0.08f, Path.Direction.CW)
             FLOWER -> addFlower(path, size)
             PLATFORM -> addPlatform(path, size)
+            SOFT_SQUARE -> path.addRoundRect(rect, size * 0.30f, size * 0.30f, Path.Direction.CW)
+            EXTRA_ROUNDED -> path.addRoundRect(rect, size * 0.42f, size * 0.42f, Path.Direction.CW)
+            PILLOW -> addPillow(path, size)
+            ARCH -> path.addRoundRect(
+                rect,
+                floatArrayOf(size * 0.5f, size * 0.5f, size * 0.5f, size * 0.5f, size * 0.06f, size * 0.06f, size * 0.06f, size * 0.06f),
+                Path.Direction.CW
+            )
+            LEAF -> path.addRoundRect(
+                rect,
+                floatArrayOf(size * 0.5f, size * 0.5f, size * 0.06f, size * 0.06f, size * 0.5f, size * 0.5f, size * 0.06f, size * 0.06f),
+                Path.Direction.CW
+            )
             CUSTOM -> addCustom(path, size, custom ?: CustomShapeSpec())
             SYSTEM -> return null
         }
@@ -80,6 +98,20 @@ enum class IconShape {
         val c = size * 0.5f
         val r = size * 0.5f
         val k = r * SQUIRCLE_HANDLE
+        path.moveTo(c, c - r)
+        path.cubicTo(c + k, c - r, c + r, c - k, c + r, c)
+        path.cubicTo(c + r, c + k, c + k, c + r, c, c + r)
+        path.cubicTo(c - k, c + r, c - r, c + k, c - r, c)
+        path.cubicTo(c - r, c - k, c - k, c - r, c, c - r)
+        path.close()
+    }
+
+    // A pillow: the squircle with handles pushed past the circle's, so the
+    // faces bulge gently outward between the corners.
+    private fun addPillow(path: Path, size: Float) {
+        val c = size * 0.5f
+        val r = size * 0.46f
+        val k = r * 1.22f
         path.moveTo(c, c - r)
         path.cubicTo(c + k, c - r, c + r, c - k, c + r, c)
         path.cubicTo(c + r, c + k, c + k, c + r, c, c + r)

@@ -153,12 +153,14 @@ class WeatherLiveWallpaperService : WallpaperService() {
                     WeatherWallpapers.resolveFile(ctx, codeOverride)
                 }
                 val live = FeatureStore.liveWeatherEffects(ctx)
-                val blur = FeatureStore.liveWallpaperBlur(ctx)
+                val blurAmount = FeatureStore.liveWallpaperBlurAmount(ctx).takeIf { it > 0 }
+                    ?: if (FeatureStore.liveWallpaperBlur(ctx)) 85 else 0
+                val blur = blurAmount > 0
                 val decoded = if (file == bitmapFile && bitmap != null && blur == lastBlur) null
                 else WeatherWallpapers.weatherBitmap(ctx, file, w, h)
                 val newBitmap = decoded?.let { bmp ->
                     if (blur) {
-                        val soft = WallpaperTargets.blurBitmap(bmp)
+                        val soft = WallpaperTargets.blurBitmap(bmp, blurAmount)
                         if (soft !== bmp) bmp.recycle()
                         soft
                     } else bmp

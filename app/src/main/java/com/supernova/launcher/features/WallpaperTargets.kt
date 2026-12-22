@@ -19,23 +19,32 @@ data class WallpaperChoice(
     val drawer: Boolean = false,
     val homeBlur: Boolean = false,
     val lockBlur: Boolean = false,
-    val drawerBlur: Boolean = false
+    val drawerBlur: Boolean = false,
+    // How blurred a ticked area is, 0..100. Defaults to very blurred;
+    // the dialog's slider moves it either way.
+    val blurAmount: Int = 85
 ) {
     fun any(): Boolean = home || lock || drawer
 }
 
 object WallpaperTargets {
 
-    // A soft blur: shrink to a postage stamp and grow back filtered, twice
-    // for smoothness. Cheap enough for a full-screen bitmap on any phone.
-    fun blurBitmap(source: Bitmap): Bitmap {
+    // A soft blur at the chosen strength (0..100, default very blurred):
+    // shrink to a postage stamp sized by the amount and grow back
+    // filtered, twice for smoothness. Amount 0 is a plain copy.
+    fun blurBitmap(source: Bitmap, amount: Int = 85): Bitmap {
         if (source.width <= 0 || source.height <= 0) return source
-        val smallW = (source.width / 14).coerceIn(8, 120)
-        val smallH = (source.height * smallW / source.width).coerceAtLeast(8)
+        val amt = amount.coerceIn(0, 100)
+        if (amt == 0) return source.copy(source.config ?: Bitmap.Config.ARGB_8888, false) ?: source
+        val divisor = 1f + amt / 100f * 30f
+        val smallW = (source.width / divisor).toInt().coerceIn(6, source.width)
+        val smallH = (source.height * smallW / source.width).coerceAtLeast(6)
         val small = Bitmap.createScaledBitmap(source, smallW, smallH, true)
         val grown = Bitmap.createScaledBitmap(small, source.width, source.height, true)
         if (grown !== small && grown !== source) small.recycle()
-        val softer = Bitmap.createScaledBitmap(grown, smallW / 2 + 1, smallH / 2 + 1, true)
+        val secondW = (smallW * (1f - amt / 220f)).toInt().coerceAtLeast(4)
+        val secondH = (smallH * (1f - amt / 220f)).toInt().coerceAtLeast(4)
+        val softer = Bitmap.createScaledBitmap(grown, secondW, secondH, true)
         val out = Bitmap.createScaledBitmap(softer, source.width, source.height, true)
         if (softer !== grown && softer !== out) softer.recycle()
         if (grown !== out) grown.recycle()
@@ -46,9 +55,9 @@ object WallpaperTargets {
     // copy. The source stays the caller's to recycle.
     fun applyBitmap(context: Context, bitmap: Bitmap, choice: WallpaperChoice): Boolean {
         var ok = true
-        val homeBmp = if (choice.home && choice.homeBlur) blurBitmap(bitmap) else bitmap
-        val lockBmp = if (choice.lock && choice.lockBlur) blurBitmap(bitmap) else bitmap
-        val drawerBmp = if (choice.drawer && choice.drawerBlur) blurBitmap(bitmap) else bitmap
+        val homeBmp = if (choice.home && choice.homeBlur) blurBitmap(bitmap, choice.blurAmount) else bitmap
+        val lockBmp = if (choice.lock && choice.lockBlur) blurBitmap(bitmap, choice.blurAmount) else bitmap
+        val drawerBmp = if (choice.drawer && choice.drawerBlur) blurBitmap(bitmap, choice.blurAmount) else bitmap
         try {
             if (choice.home) {
                 ok = runCatching {
@@ -91,6 +100,7 @@ object WallpaperTargets {
                 "Tick where this wallpaper goes. Home and lock start ticked; the drawer is yours to add. " +
                     "Blur ticked beside a place softens the wallpaper there only."
             }, 13f))
+        var refreshBlurControlsRef: () -> Unit = {}
         fun areaRow(label: String, checked: Boolean, blur: Boolean): Pair<CheckBox, CheckBox> {
             val row = NovaUi.row(context)
             val area = CheckBox(context).apply {
@@ -105,6 +115,7 @@ object WallpaperTargets {
                 setTextColor(NovaUi.primaryText(context))
                 setOnCheckedChangeListener { _, on ->
                     if (on && !area.isChecked) area.isChecked = true
+                    refreshBlurControlsRef()
                 }
             }
             area.setOnCheckedChangeListener { _, on ->
@@ -119,11 +130,42 @@ object WallpaperTargets {
         val (home, homeBlur) = areaRow("Home screen", initial.home, initial.homeBlur)
         val (lock, lockBlur) = areaRow("Lock screen", initial.lock, initial.lockBlur)
         val (drawer, drawerBlur) = areaRow("App drawer", initial.drawer, initial.drawerBlur)
+        // How blurred a ticked place is: a slider from none to extremely
+        // blurred (the default), adjustable either way.
+        val blurLabel = NovaUi.body(context,
+            "Blur amount: ${initial.blurAmount.coerceIn(0, 100)}%", 13f)
+        val blurSlider = android.widget.SeekBar(context).apply {
+            max = 100
+            progress = initial.blurAmount.coerceIn(0, 100)
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    blurLabel.text = "Blur amount: $progress%"
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            })
+        }
+        val blurControls = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(blurLabel)
+            addView(blurSlider)
+        }
+        column.addView(blurControls)
+        fun refreshBlurControls() {
+            blurControls.visibility = if (homeBlur.isChecked || lockBlur.isChecked || drawerBlur.isChecked) {
+                android.view.View.VISIBLE
+            } else {
+                android.view.View.GONE
+            }
+        }
+        refreshBlurControlsRef = { refreshBlurControls() }
+        refreshBlurControls()
         var dlg: android.app.Dialog? = null
         column.addView(NovaUi.button(context, "Set wallpaper") {
             val choice = WallpaperChoice(
                 home.isChecked, lock.isChecked, drawer.isChecked,
-                homeBlur.isChecked, lockBlur.isChecked, drawerBlur.isChecked
+                homeBlur.isChecked, lock.isChecked, drawerBlur.isChecked,
+                blurSlider.progress
             )
             if (!choice.any()) {
                 Toast.makeText(context, "Tick at least one place first.", Toast.LENGTH_LONG).show()
@@ -142,9 +184,10 @@ object WallpaperTargets {
     // Turn the live weather wallpaper on: set it directly when the system
     // allows, else open its picker (the user taps Set there). Remembers
     // the choice so silent refreshes never overwrite it with a still.
-    fun applyLiveWeather(context: Context, blur: Boolean): Boolean {
+    fun applyLiveWeather(context: Context, blurAmount: Int): Boolean {
         FeatureStore.setLiveWeatherEffects(context, true)
-        FeatureStore.setLiveWallpaperBlur(context, blur)
+        FeatureStore.setLiveWallpaperBlur(context, blurAmount > 0)
+        FeatureStore.setLiveWallpaperBlurAmount(context, blurAmount)
         FeatureStore.setLiveWallpaperOn(context, true)
         val component = ComponentName(context, WeatherLiveWallpaperService::class.java)
         val direct = runCatching {

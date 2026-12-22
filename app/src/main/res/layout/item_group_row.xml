@@ -82,6 +82,15 @@
     </LinearLayout>
 
     <ImageView
+        android:id="@+id/groupDelete"
+        android:layout_width="40dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/group_delete"
+        android:padding="@dimen/space_ms"
+        android:src="@drawable/ic_menu_remove_item"
+        app:tint="@color/settingsTextSecondary" />
+
+    <ImageView
         android:id="@+id/groupHandle"
         android:layout_width="48dp"
         android:layout_height="48dp"

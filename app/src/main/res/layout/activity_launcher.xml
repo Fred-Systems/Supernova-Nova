@@ -240,6 +240,16 @@
                         android:singleLine="true"
                         android:textSize="@dimen/text_body" />
                 </FrameLayout>
+
+                <!-- Clear (×) for the drawer field: shown while typing. -->
+                <ImageButton
+                    android:id="@+id/drawerSearchClear"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/search_clear"
+                    android:src="@drawable/ic_nova_clear"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 

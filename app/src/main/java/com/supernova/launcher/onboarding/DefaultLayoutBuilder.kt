@@ -177,7 +177,9 @@ object DefaultLayoutBuilder {
             label = "",
             packageName = context.packageName,
             widgetProvider = android.content.ComponentName(
-                context, com.supernova.launcher.features.NovaHomeWidgetProvider::class.java
+                // The plain digital clock starts every new home screen;
+                // the analog all-in-one stays in the widget picker.
+                context, com.supernova.launcher.features.ClockWidgetProvider::class.java
             ).flattenToString()
         )
         for (alias in listOf(

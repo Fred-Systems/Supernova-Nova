@@ -349,7 +349,11 @@ class LauncherViewModel(
             val migratedKey = "smart_tabs_migrated_v2"
             val alreadyMigrated = com.supernova.launcher.features.FeatureStore
                 .rawFlag(getApplication(), migratedKey)
-            if (ready.prefs.smartFolders && (groups.none { it.smart } || converting || !alreadyMigrated)) {
+            // First pass only (fresh install or the one-time migration):
+            // regenerating whenever no smart groups happen to be present
+            // resurrected every tab the user had deleted once they had
+            // deleted the last one.
+            if (ready.prefs.smartFolders && ( converting || !alreadyMigrated)) {
                 preferences.clearDismissedSmartGroups()
                 regenerateSmartFolders()
             }
@@ -1268,9 +1272,13 @@ class LauncherViewModel(
                     }
                 }
                 ItemType.WIDGET -> {
-                    // No widgets on the Safe Mode home screen at all.
-                    if (safeLocked) false else {
-                        val pkg = item.widgetProvider?.substringBefore('/')
+                    val pkg = item.widgetProvider?.substringBefore('/')
+                    // Inside Safe Mode a widget shows when its provider is
+                    // one of Supernova's own built-ins or an app allowed
+                    // inside — the same rule the widget picker offers.
+                    if (safeLocked) {
+                        pkg == null || pkg == context.packageName || pkg in allowedPkgs
+                    } else {
                         pkg == null || pkg !in lockedPkgs
                     }
                 }
@@ -1549,7 +1557,10 @@ class LauncherViewModel(
 
     // TAB groups drive the tab bar; FOLDER groups render as drawer folders.
     fun drawerTabGroups(): List<DrawerGroup> =
-        drawerGroups().filter { it.type == DrawerGroupType.TAB }
+        // Only-All mode: no group tabs in the drawer at all (groups and
+        // folders themselves are untouched).
+        if (com.supernova.launcher.features.FeatureStore.drawerOnlyAllTab(getApplication())) emptyList()
+        else drawerGroups().filter { it.type == DrawerGroupType.TAB }
 
     fun drawerFolderGroups(): List<DrawerGroup> =
         drawerGroups().filter { it.type == DrawerGroupType.FOLDER }

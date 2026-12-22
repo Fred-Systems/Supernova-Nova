@@ -123,7 +123,7 @@ class NovaHomeWidgetProvider : AppWidgetProvider() {
                     }
                 }
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

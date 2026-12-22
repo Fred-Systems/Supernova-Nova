@@ -159,6 +159,11 @@ object EnumLabels {
         IconShape.CROP -> R.string.shape_crop
         IconShape.FLOWER -> R.string.shape_flower
         IconShape.PLATFORM -> R.string.shape_platform
+        IconShape.SOFT_SQUARE -> R.string.shape_soft_square
+        IconShape.EXTRA_ROUNDED -> R.string.shape_extra_rounded
+        IconShape.PILLOW -> R.string.shape_pillow
+        IconShape.ARCH -> R.string.shape_arch
+        IconShape.LEAF -> R.string.shape_leaf
         IconShape.CUSTOM -> R.string.shape_custom
     }
 

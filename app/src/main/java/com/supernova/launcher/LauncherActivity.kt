@@ -1196,7 +1196,27 @@ class LauncherActivity :
     private fun setupCornerButtons() {
         binding.cornerSafeButton.setOnClickListener {
             runCatching {
-                startActivity(com.supernova.launcher.features.SafeModeActivity.enterIntent(this))
+                val ctx = applicationContext
+                // Configured and not locked: one tap goes straight into
+                // Safe Mode. Not set up yet: the setup screen. (While
+                // locked this button is hidden; the code goes in search.)
+                if (com.supernova.launcher.features.FeatureStore.safeHasCode(ctx) &&
+                    !com.supernova.launcher.features.FeatureStore.safeLocked(ctx)
+                ) {
+                    com.supernova.launcher.features.FeatureStore.setSafeLocked(ctx, true)
+                    viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, true)
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        runCatching {
+                            (application as com.supernova.launcher.SupernovaApp)
+                                .graph.repository.enterSafeModel(
+                                    com.supernova.launcher.features.FeatureStore.safeAllowedApps(ctx)
+                                )
+                        }
+                    }
+                    Toast.makeText(this, "Safe Mode locked.", Toast.LENGTH_SHORT).show()
+                } else {
+                    startActivity(com.supernova.launcher.features.SafeModeActivity.enterIntent(this))
+                }
             }
         }
         binding.cornerAiButton.setOnClickListener {
@@ -1276,16 +1296,39 @@ class LauncherActivity :
     }
 
     private fun showCornerButtonMenu(safe: Boolean) {
+        val items = if (safe) {
+            listOf("Open Safe Mode setup", "Remove from the screen", "Put it back in its corner")
+        } else {
+            listOf("Remove from the screen", "Put it back in its corner")
+        }
         com.supernova.launcher.features.NovaUi.menu(
             this, if (safe) "Safe button" else "AI button",
-            listOf("Remove from the screen", "Put it back in its corner")
+            items
         ) { which ->
-            if (which == 0) {
-                viewModel.set(if (safe) Pref.cornerSafeShown else Pref.cornerAiShown, false)
-                Toast.makeText(this, "Removed. Add it back from widget options or Settings.",
-                    Toast.LENGTH_SHORT).show()
-            } else {
-                viewModel.set(if (safe) Pref.cornerSafePos else Pref.cornerAiPos, "")
+            val action = if (safe) which - 1 else which
+            when (action) {
+                -1 -> runCatching {
+                    startActivity(
+                        Intent(
+                            this,
+                            com.supernova.launcher.features.SafeModeActivity::class.java
+                        ).putExtra(
+                            com.supernova.launcher.features.SafeModeActivity.EXTRA_ACTION,
+                            com.supernova.launcher.features.SafeModeActivity.ACTION_MANAGE
+                        ).putExtra(
+                            com.supernova.launcher.features.SafeModeActivity.EXTRA_AFTER_MANAGE,
+                            true
+                        )
+                    )
+                }
+                0 -> {
+                    viewModel.set(if (safe) Pref.cornerSafeShown else Pref.cornerAiShown, false)
+                    Toast.makeText(this, "Removed. Add it back from widget options or Settings.",
+                        Toast.LENGTH_SHORT).show()
+                }
+                else -> {
+                    viewModel.set(if (safe) Pref.cornerSafePos else Pref.cornerAiPos, "")
+                }
             }
         }
     }
@@ -3118,7 +3161,7 @@ class LauncherActivity :
 
     private fun applyDockChrome(prefs: LauncherPrefs) {
         val key = listOf(
-            prefs.dockEnabled, prefs.dockBgStyle, prefs.dockBgOpacity, prefs.dockBgRadius, prefs.dockBgBlur,
+            prefs.dockEnabled, prefs.dockBgStyle, prefs.dockBgOpacity, prefs.dockBgRadius, com.supernova.launcher.features.FeatureStore.dockBgRadiusBottom(this), prefs.dockBgBlur,
             // Whether the phone blurs now: Reduce transparency turns it off.
             prefs.dockBgBlur > 0 && com.supernova.launcher.ui.SamsungBlur.isSupported(this),
             prefs.dockOverlay, prefs.showScrims,
@@ -3361,7 +3404,14 @@ class LauncherActivity :
             val right = screenCorners.bottomRight.toFloat()
             floatArrayOf(left, right, right, left)
         } else {
-            val bottom = if (squareBottom) 0f else dockRadius
+            // The bottom corners have their own radius (the Background
+            // radius slider's sibling); -1 follows the top radius.
+            val bottomPref = com.supernova.launcher.features.FeatureStore.dockBgRadiusBottom(this)
+            val bottom = when {
+                squareBottom -> 0f
+                bottomPref >= 0 -> dp(bottomPref).toFloat()
+                else -> dockRadius
+            }
             floatArrayOf(dockRadius, dockRadius, bottom, bottom)
         }
         // Off before the background goes back: taking it off takes the
@@ -4615,15 +4665,15 @@ class LauncherActivity :
                         val widgetId = item.appWidgetId!!
                         val scaleNow = com.supernova.launcher.features.FeatureStore
                             .widgetTextScale(this, widgetId)
-                        val scaleLabel = when (scaleNow) {
-                            0.85f -> "85%"
-                            1.2f -> "120%"
-                            1.4f -> "140%"
-                            else -> "100%"
-                        }
+                        val scaleLabel = "${(scaleNow * 100).toInt()}%"
                         menu.addRow("Text size ($scaleLabel)", R.drawable.ic_menu_edit) {
-                            val sizes = listOf(0.85f to "Small (85%)", 1f to "Normal (100%)",
-                                1.2f to "Large (120%)", 1.4f to "Extra large (140%)")
+                            val sizes = listOf(
+                                0.6f to "Tiny (60%)", 0.7f to "Very small (70%)",
+                                0.85f to "Small (85%)", 1f to "Normal (100%)",
+                                1.15f to "Large (115%)", 1.3f to "Bigger (130%)",
+                                1.5f to "Extra large (150%)", 1.75f to "Huge (175%)",
+                                2f to "Maximum (200%)"
+                            )
                             com.supernova.launcher.features.NovaUi.menu(
                                 this, "Widget text size", sizes.map { it.second }
                             ) { which ->
@@ -4651,6 +4701,82 @@ class LauncherActivity :
                                         .notifyAppWidgetViewDataChanged(widgetId, R.id.widget_notifications_list)
                                 }
                                 Toast.makeText(this, "Text size: ${sizes[which].second}.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    // Corner shape (any widget): square ends through to
+                    // very round, or whatever the global setting says.
+                    if (item.appWidgetId != null) {
+                        val cornerWidgetId = item.appWidgetId!!
+                        val cornerNow = com.supernova.launcher.features.FeatureStore
+                            .widgetCornerOverride(this, cornerWidgetId)
+                        val cornerLabel = when (cornerNow) {
+                            0 -> "Square"
+                            8 -> "Slightly rounded"
+                            18 -> "Rounded"
+                            28 -> "Very round"
+                            else -> "Follow settings"
+                        }
+                        menu.addRow("Corners ($cornerLabel)", R.drawable.ic_menu_edit) {
+                            val options = listOf(
+                                -1 to "Follow settings",
+                                0 to "Square",
+                                8 to "Slightly rounded",
+                                18 to "Rounded",
+                                28 to "Very round"
+                            )
+                            com.supernova.launcher.features.NovaUi.menu(
+                                this, "Widget corners", options.map { it.second }
+                            ) { which ->
+                                com.supernova.launcher.features.FeatureStore
+                                    .setWidgetCornerOverride(this, cornerWidgetId, options[which].first)
+                                widgets.refreshWidgetCorners()
+                                Toast.makeText(
+                                    this, "Corners: ${options[which].second}.", Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                    // Weather widget background: standard, the weather
+                    // picture, or the live weather picture with effects.
+                    if (item.widgetProvider?.endsWith("WeatherWidgetProvider") == true &&
+                        item.appWidgetId != null
+                    ) {
+                        val weatherWidgetId = item.appWidgetId!!
+                        val modeNow = com.supernova.launcher.features.FeatureStore
+                            .weatherWidgetMode(this, weatherWidgetId)
+                        val modeLabel = when (modeNow) {
+                            0 -> "Standard"
+                            2 -> "Live weather"
+                            else -> "Weather picture"
+                        }
+                        menu.addRow("Background ($modeLabel)", R.drawable.ic_menu_edit) {
+                            val modes = listOf(
+                                0 to "Standard",
+                                1 to "Weather picture",
+                                2 to "Live weather (moving rain, snow, clouds)"
+                            )
+                            com.supernova.launcher.features.NovaUi.menu(
+                                this, "Weather widget background", modes.map { it.second }
+                            ) { which ->
+                                com.supernova.launcher.features.FeatureStore
+                                    .setWeatherWidgetMode(this, weatherWidgetId, modes[which].first)
+                                sendBroadcast(
+                                    Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                                        .setComponent(
+                                            ComponentName(
+                                                this,
+                                                com.supernova.launcher.features.WeatherWidgetProvider::class.java
+                                            )
+                                        )
+                                        .putExtra(
+                                            android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS,
+                                            intArrayOf(weatherWidgetId)
+                                        )
+                                )
+                                Toast.makeText(
+                                    this, "Background: ${modes[which].second}.", Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     }
@@ -6437,7 +6563,7 @@ class LauncherActivity :
                     this@LauncherActivity, still, metrics.widthPixels, metrics.heightPixels
                 )?.let { bmp ->
                     val drawerBmp = if (choice.drawerBlur) {
-                        com.supernova.launcher.features.WallpaperTargets.blurBitmap(bmp)
+                        com.supernova.launcher.features.WallpaperTargets.blurBitmap(bmp, choice.blurAmount)
                     } else bmp
                     com.supernova.launcher.features.FeatureStore
                         .setDrawerWallpaper(this@LauncherActivity, drawerBmp)
@@ -6447,7 +6573,7 @@ class LauncherActivity :
             withContext(Dispatchers.Main) {
                 val ok = (choice.home || choice.lock) &&
                     com.supernova.launcher.features.WallpaperTargets.applyLiveWeather(
-                        this@LauncherActivity, choice.homeBlur || choice.lockBlur
+                        this@LauncherActivity, if (choice.homeBlur || choice.lockBlur) choice.blurAmount else 0
                     )
                 Toast.makeText(
                     this@LauncherActivity,
