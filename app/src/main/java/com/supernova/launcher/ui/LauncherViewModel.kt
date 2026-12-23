@@ -866,6 +866,29 @@ class LauncherViewModel(
         }
     }
 
+    // Dock-full placement: the requested slot if free, else the first free
+    // slot on that page, else the next dock page — a new page is created
+    // (and the page count raised) when every existing one is full.
+    private fun resolveDockPlacement(rank: Int, preferredPage: Int): Pair<Int, Int> {
+        val prefs = state.value.prefs
+        val perPage = prefs.dockCount.coerceAtLeast(1)
+        val occupied = state.value.model.items
+            .filter { it.container == com.supernova.launcher.data.ContainerType.DOCK }
+            .mapTo(HashSet()) { it.rank }
+        var page = preferredPage.coerceAtLeast(0)
+        while (true) {
+            val start = page * perPage
+            if (rank in start until start + perPage && rank !in occupied) return rank to page
+            val free = (start until start + perPage).firstOrNull { it !in occupied }
+            if (free != null) return free to page
+            page++
+            if (page >= prefs.dockPages) {
+                viewModelScope.launch { set(Pref.dockPages, page + 1) }
+                return (page * perPage) to page
+            }
+        }
+    }
+
     fun addShortcutToDock(
         app: LaunchableApp,
         shortcutId: String,
@@ -875,9 +898,10 @@ class LauncherViewModel(
         preferredPage: Int = 0
     ) {
         val prefs = state.value.prefs
+        val (placedRank, placedPage) = resolveDockPlacement(rank, preferredPage)
         viewModelScope.launch {
             repository.addShortcutToDock(
-                app, shortcutId, label, iconBase64, rank, prefs.gridCols, prefs.gridRows, preferredPage
+                app, shortcutId, label, iconBase64, placedRank, prefs.gridCols, prefs.gridRows, placedPage
             )
         }
     }
@@ -911,8 +935,9 @@ class LauncherViewModel(
     fun addFolderToDock(group: DrawerGroup, apps: List<LaunchableApp>, rank: Int, preferredPage: Int = 0) {
         val prefs = state.value.prefs
         val contents = folderCopy(group, apps)
+        val (placedRank, placedPage) = resolveDockPlacement(rank, preferredPage)
         viewModelScope.launch {
-            repository.addFolderToDock(group, contents, rank, prefs.gridCols, prefs.gridRows, preferredPage)
+            repository.addFolderToDock(group, contents, placedRank, prefs.gridCols, prefs.gridRows, placedPage)
         }
     }
 
@@ -938,7 +963,8 @@ class LauncherViewModel(
 
     fun addAppToDock(app: LaunchableApp, rank: Int, preferredPage: Int = 0) {
         val prefs = state.value.prefs
-        viewModelScope.launch { repository.addAppToDock(app, rank, prefs.gridCols, prefs.gridRows, preferredPage) }
+        val (placedRank, placedPage) = resolveDockPlacement(rank, preferredPage)
+        viewModelScope.launch { repository.addAppToDock(app, placedRank, prefs.gridCols, prefs.gridRows, placedPage) }
     }
 
     // A placed widget onto `rect` (in cells, half ones included).

@@ -421,7 +421,14 @@ object SettingsCatalogue {
                     SearchBarPlacement.TOP
                 ),
                 { SearchBarPlacement.fromName(SearchBarPrefs.desktopBar(it).placement) }, { EnumLabels.of(it) }
-            ) { placement -> rows.editDesktopBar { it.copy(placement = placement.name) } }
+            ) { placement ->
+                rows.editDesktopBar { it.copy(placement = placement.name) }
+                // A named place wins over any dragged custom spot, exactly
+                // as in the bar's own long-press menu: without this the
+                // stale spot kept the bar below the dock whatever place
+                // was picked here (None included, via its margins).
+                viewModel.set(Pref.searchBarPos, "")
+            }
         }
         // A bar's own page, opened from the Home screen or App drawer page.
         // Its summary is the bar's placement, set on that page (#242).

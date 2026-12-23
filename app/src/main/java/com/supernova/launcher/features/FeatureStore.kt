@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.app.NotificationCompat
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -452,6 +453,12 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setCarouselAutoSwitch(context: Context, on: Boolean) =
         prefs(context).edit().putBoolean("carousel_auto", on).apply()
 
+    // How many apps peek on each side of the carousel (0..5, default 1).
+    fun carouselPeekCount(context: Context): Int =
+        prefs(context).getInt("carousel_peek", 1).coerceIn(0, 5)
+    fun setCarouselPeekCount(context: Context, count: Int) =
+        prefs(context).edit().putInt("carousel_peek", count.coerceIn(0, 5)).apply()
+
     // The carousel widget's current page (advanced by swipe or its timer).
     fun carouselIndex(context: Context): Int = prefs(context).getInt("carousel_index", 0)
     fun setCarouselIndex(context: Context, index: Int) =
@@ -481,6 +488,26 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getInt("weather_widget_mode_$widgetId", 1)
     fun setWeatherWidgetMode(context: Context, widgetId: Int, mode: Int) =
         prefs(context).edit().putInt("weather_widget_mode_$widgetId", mode).apply()
+
+    // The apps-area widget's chosen apps, per widget instance: one
+    // "package/class" per line (labels come from the package manager).
+    fun appsAreaApps(context: Context, widgetId: Int): List<CarouselApp> =
+        prefs(context).getString("apps_area_$widgetId", null).orEmpty()
+            .lineSequence()
+            .mapNotNull { line ->
+                val pkg = line.substringBefore('/').trim()
+                val cls = line.substringAfter('/', "").trim()
+                if (pkg.isEmpty() || cls.isEmpty()) null else CarouselApp(pkg, cls, "")
+            }
+            .toList()
+
+    fun setAppsAreaApps(context: Context, widgetId: Int, apps: List<CarouselApp>) =
+        prefs(context).edit()
+            .putString(
+                "apps_area_$widgetId",
+                apps.joinToString("\n") { "${it.packageName}/${it.className}" }
+            )
+            .apply()
 
     // -- Safe Mode locks the system Settings app behind its code -------------
     // On by default; the Safe setup screen can untick it. A correct code
@@ -610,6 +637,15 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setLiveWallpaperBlur(context: Context, on: Boolean) =
         prefs(context).edit().putBoolean("live_wallpaper_blur", on).apply()
     // How much the live wallpaper blurs (0..100); 0 is off.
+    // When this app last set the system wallpaper itself, so the
+    // wallpaper-changed receiver can tell our own sets (weather auto,
+    // crop, live) from a change made elsewhere (another app, the system
+    // picker, Files) — the latter turns weather auto off for good.
+    fun lastOurWallpaperAt(context: Context): Long =
+        prefs(context).getLong("last_our_wallpaper_at", 0L)
+    fun markOurWallpaperSet(context: Context) =
+        prefs(context).edit().putLong("last_our_wallpaper_at", System.currentTimeMillis()).apply()
+
     fun liveWallpaperBlurAmount(context: Context): Int =
         prefs(context).getInt("live_wallpaper_blur_amount", 0)
     fun setLiveWallpaperBlurAmount(context: Context, amount: Int) =
@@ -795,11 +831,119 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).edit().putBoolean("safe_feed_enabled", enabled).apply()
 
     fun setSafeLocked(context: Context, locked: Boolean) {
+        val was = prefs(context).getBoolean("safe_locked", false)
         prefs(context).edit().putBoolean("safe_locked", locked).apply()
         // Locking or leaving Safe Mode both start with Settings locked,
         // and Safe widget reveals reset for the next visit.
         clearSettingsUnlock(context)
         setWidgetRevealStage(context, 0)
+        // The wallpaper in force before Safe Mode is kept and put back
+        // on leaving, so changes made inside (built-in / weather / live
+        // only) never leak into the regular home screen.
+        if (locked && !was) capturePreSafeWallpaper(context)
+        if (!locked && was) restorePreSafeWallpaper(context)
+    }
+
+    private fun preSafeWallpaperFile(context: Context): java.io.File =
+        java.io.File(context.filesDir, "pre_safe_wallpaper.jpg")
+
+    private const val WALLPAPER_FINGERPRINT_PX = 32
+    private const val WALLPAPER_FINGERPRINT_STEP = 16
+    private const val WALLPAPER_FINGERPRINT_MULTIPLIER = 31L
+
+    // A coarse fingerprint of a wallpaper bitmap (32x32, channels
+    // quantized): the same picture fingerprints the same, a different
+    // one (almost) never does, JPEG noise included.
+    private fun wallpaperFingerprint(bmp: android.graphics.Bitmap): Long {
+        val small = android.graphics.Bitmap.createScaledBitmap(
+            bmp, WALLPAPER_FINGERPRINT_PX, WALLPAPER_FINGERPRINT_PX, true
+        )
+        var hash = 0L
+        for (y in 0 until WALLPAPER_FINGERPRINT_PX) {
+            for (x in 0 until WALLPAPER_FINGERPRINT_PX) {
+                val pixel = small.getPixel(x, y)
+                hash = hash * WALLPAPER_FINGERPRINT_MULTIPLIER +
+                    android.graphics.Color.red(pixel) / WALLPAPER_FINGERPRINT_STEP
+                hash = hash * WALLPAPER_FINGERPRINT_MULTIPLIER +
+                    android.graphics.Color.green(pixel) / WALLPAPER_FINGERPRINT_STEP
+                hash = hash * WALLPAPER_FINGERPRINT_MULTIPLIER +
+                    android.graphics.Color.blue(pixel) / WALLPAPER_FINGERPRINT_STEP
+            }
+        }
+        if (small !== bmp) small.recycle()
+        return hash
+    }
+
+    // The system wallpaper drawn at full size, exactly as the capture
+    // below draws it, so their fingerprints agree picture for picture.
+    private fun currentWallpaperBitmap(context: Context): android.graphics.Bitmap? = runCatching {
+        val drawable = android.app.WallpaperManager.getInstance(context).drawable ?: return null
+        val metrics = context.resources.displayMetrics
+        val bmp = android.graphics.Bitmap.createBitmap(
+            metrics.widthPixels.coerceAtLeast(1), metrics.heightPixels.coerceAtLeast(1),
+            android.graphics.Bitmap.Config.ARGB_8888
+        )
+        val canvas = android.graphics.Canvas(bmp)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+        bmp
+    }.getOrNull()
+
+    private fun capturePreSafeWallpaper(context: Context) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val app = context.applicationContext
+                val drawable = android.app.WallpaperManager.getInstance(app).drawable ?: return@runCatching
+                val metrics = app.resources.displayMetrics
+                val bmp = android.graphics.Bitmap.createBitmap(
+                    metrics.widthPixels.coerceAtLeast(1), metrics.heightPixels.coerceAtLeast(1),
+                    android.graphics.Bitmap.Config.ARGB_8888
+                )
+                val canvas = android.graphics.Canvas(bmp)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                preSafeWallpaperFile(app).outputStream().use {
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it)
+                }
+                val fingerprint = wallpaperFingerprint(bmp)
+                if (fingerprint != 0L) {
+                    prefs(app).edit().putLong("pre_safe_wallpaper_fp", fingerprint).apply()
+                }
+                bmp.recycle()
+            }
+        }
+    }
+
+    private fun restorePreSafeWallpaper(context: Context) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val app = context.applicationContext
+                val file = preSafeWallpaperFile(app)
+                if (!file.exists()) return@runCatching
+                val bmp = android.graphics.BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching
+                // Put it back only if the wallpaper actually changed
+                // inside Safe Mode: re-setting the captured picture when
+                // nothing changed would recompress it and, with both
+                // flags, overwrite a different lock-screen wallpaper.
+                val stored = prefs(app).getLong("pre_safe_wallpaper_fp", 0L)
+                val current = currentWallpaperBitmap(app)
+                val unchanged = current != null && stored != 0L &&
+                    wallpaperFingerprint(current) == stored
+                current?.recycle()
+                if (unchanged) {
+                    bmp.recycle()
+                    return@runCatching
+                }
+                runCatching {
+                    android.app.WallpaperManager.getInstance(app).setBitmap(
+                        bmp, null, true,
+                        android.app.WallpaperManager.FLAG_SYSTEM or android.app.WallpaperManager.FLAG_LOCK
+                    )
+                    markOurWallpaperSet(app)
+                }
+                bmp.recycle()
+            }
+        }
     }
 
     // Features hidden behind the code: while on, their entry points disappear

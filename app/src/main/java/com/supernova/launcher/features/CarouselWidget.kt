@@ -64,19 +64,64 @@ class CarouselWidgetProvider : AppWidgetProvider() {
         val current = apps.getOrNull(index)
         val prev = if (apps.size > 1) apps[(index - 1 + apps.size) % apps.size] else null
         val next = if (apps.size > 1) apps[(index + 1) % apps.size] else null
+        // How many apps peek on each side (0..5, from the carousel setup).
+        val peek = FeatureStore.carouselPeekCount(context)
+            .coerceAtMost(if (apps.size > 1) apps.size - 1 else 0)
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_carousel)
             views.setViewVisibility(R.id.carousel_empty, if (current == null) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.carousel_prev, if (prev == null) View.GONE else View.VISIBLE)
-            views.setViewVisibility(R.id.carousel_next, if (next == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.carousel_prev, if (prev == null || peek == 0) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.carousel_next, if (next == null || peek == 0) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.carousel_main, if (current == null) View.GONE else View.VISIBLE)
-            prev?.let { app ->
-                views.setTextViewText(R.id.carousel_prev_label, app.label)
-                iconBitmap(context, app)?.let { views.setImageViewBitmap(R.id.carousel_prev_icon, it) }
-            }
-            next?.let { app ->
-                views.setTextViewText(R.id.carousel_next_label, app.label)
-                iconBitmap(context, app)?.let { views.setImageViewBitmap(R.id.carousel_next_icon, it) }
+            views.removeAllViews(R.id.carousel_prev)
+            views.removeAllViews(R.id.carousel_next)
+            if (apps.size > 1 && peek > 0) {
+                val density = context.resources.displayMetrics.density
+                val textScale = FeatureStore.widgetTextScale(context, id)
+                fun peekCell(app: CarouselApp, distance: Int, dir: Int): RemoteViews {
+                    val cell = RemoteViews(context.packageName, R.layout.widget_carousel_cell)
+                    val sizeDp = listOf(44f, 36f, 30f, 26f, 22f)[(distance - 1).coerceIn(0, 4)]
+                    val alpha = listOf(0.55f, 0.42f, 0.32f, 0.24f, 0.18f)[(distance - 1).coerceIn(0, 4)]
+                    peekIconBitmap(context, app, (sizeDp * density).toInt(), alpha)?.let {
+                        cell.setImageViewBitmap(R.id.widget_carousel_cell_icon, it)
+                    }
+                    cell.setTextViewText(R.id.widget_carousel_cell_label, app.label)
+                    cell.setTextViewTextSize(
+                        R.id.widget_carousel_cell_label,
+                        android.util.TypedValue.COMPLEX_UNIT_SP, 10f * textScale
+                    )
+                    cell.setViewVisibility(
+                        R.id.widget_carousel_cell_label,
+                        if (distance == 1) View.VISIBLE else View.GONE
+                    )
+                    // Tapping any peeking app slides straight to it, not
+                    // just one step toward it.
+                    runCatching {
+                        cell.setOnClickPendingIntent(
+                            R.id.widget_carousel_cell,
+                            PendingIntent.getBroadcast(
+                                context,
+                                REQUEST_STEP + id * REQUEST_STEP_STRIDE +
+                                    (if (dir < 0) REQUEST_STEP_PREV_OFFSET else REQUEST_STEP_NEXT_OFFSET) + distance,
+                                Intent(context, CarouselWidgetProvider::class.java)
+                                    .setAction(ACTION_STEP)
+                                    .putExtra(EXTRA_DIR, dir)
+                                    .putExtra(EXTRA_STEPS, distance),
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                            )
+                        )
+                    }
+                    return cell
+                }
+                // Previous peeks stack far-to-near; next near-to-far.
+                for (d in peek downTo 1) {
+                    val app = apps[(index - d + apps.size * 6) % apps.size]
+                    views.addView(R.id.carousel_prev, peekCell(app, d, -1))
+                }
+                for (d in 1..peek) {
+                    val app = apps[(index + d) % apps.size]
+                    views.addView(R.id.carousel_next, peekCell(app, d, 1))
+                }
             }
             if (current != null) {
                 views.setTextViewText(R.id.carousel_label, current.label)
@@ -131,8 +176,6 @@ class CarouselWidgetProvider : AppWidgetProvider() {
                 views, context, id,
                 mapOf(
                     R.id.carousel_label to 14f,
-                    R.id.carousel_prev_label to 10f,
-                    R.id.carousel_next_label to 10f,
                     R.id.carousel_empty to 12f,
                     R.id.carousel_edit to 11f
                 )
@@ -183,6 +226,11 @@ class CarouselWidgetProvider : AppWidgetProvider() {
             ACTION_FLIP -> advance(context, fromAlarm = true)
             ACTION_PREV -> stepBy(context, -1)
             ACTION_NEXT -> stepBy(context, 1)
+            ACTION_STEP -> stepBy(
+                context,
+                intent.getIntExtra(EXTRA_DIR, 1),
+                intent.getIntExtra(EXTRA_STEPS, 1)
+            )
         }
     }
 
@@ -195,6 +243,16 @@ class CarouselWidgetProvider : AppWidgetProvider() {
         const val ACTION_FLIP = "com.supernova.launcher.features.CAROUSEL_FLIP"
         const val ACTION_PREV = "com.supernova.launcher.features.CAROUSEL_PREV"
         const val ACTION_NEXT = "com.supernova.launcher.features.CAROUSEL_NEXT"
+        // Tap a peeking app: slide straight to it (EXTRA_DIR/EXTRA_STEPS).
+        const val ACTION_STEP = "com.supernova.launcher.features.CAROUSEL_STEP"
+        const val EXTRA_DIR = "nova_carousel_dir"
+        const val EXTRA_STEPS = "nova_carousel_steps"
+        // Per-peek tap request codes: base + widget id * stride + side
+        // offset + distance (distances are 1..5, well inside a stride).
+        private const val REQUEST_STEP = 9700
+        private const val REQUEST_STEP_STRIDE = 64
+        private const val REQUEST_STEP_PREV_OFFSET = 0
+        private const val REQUEST_STEP_NEXT_OFFSET = 32
         private const val FLIP_MS = 2500L
         private const val REQUEST_FLIP = 9604
         private const val ANIM_STEPS = 6
@@ -312,6 +370,25 @@ class CarouselWidgetProvider : AppWidgetProvider() {
                 val alarms = context.getSystemService(AlarmManager::class.java) ?: return
                 alarms.cancel(flipIntent(context))
             }
+        }
+
+        // A peek icon at an exact size with its fade baked in (RemoteViews
+        // cannot set a child image's alpha per instance).
+        private fun peekIconBitmap(
+            context: Context, app: CarouselApp, sizePx: Int, alpha: Float
+        ): Bitmap? {
+            val base = iconBitmap(context, app) ?: return null
+            val scaled = if (base.width == sizePx && base.height == sizePx) base
+                else Bitmap.createScaledBitmap(base, sizePx, sizePx, true)
+            if (alpha >= 0.99f) return scaled
+            val out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            val paint = android.graphics.Paint().apply {
+                this.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+            }
+            canvas.drawBitmap(scaled, 0f, 0f, paint)
+            if (scaled !== base) scaled.recycle()
+            return out
         }
 
         private fun iconBitmap(context: Context, app: CarouselApp): Bitmap? =

@@ -538,6 +538,18 @@
                 android:resource="@xml/wallpaper_weather" />
         </service>
 
+        <receiver
+            android:name=".features.AppsAreaWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_apps_area_desc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_appsarea_info" />
+        </receiver>
+
         <!-- Built-in widgets: the status bar as a widget, Zmanim and weather. -->
         <receiver
             android:name=".features.StatusBarWidgetProvider"
@@ -608,6 +620,15 @@
             android:name=".features.WorldClockConfigActivity"
             android:exported="true"
             android:label="World clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".features.AppsAreaConfigActivity"
+            android:exported="true"
+            android:label="Apps area">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>

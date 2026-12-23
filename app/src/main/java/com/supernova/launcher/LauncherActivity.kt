@@ -804,11 +804,46 @@ class LauncherActivity :
             android.content.IntentFilter(Intent.ACTION_USER_PRESENT),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        // A wallpaper set elsewhere (Files, another app, the system
+        // picker) turns weather auto off: what was picked stays put
+        // instead of being switched back on the next unlock.
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, wallpaperChangedReceiver,
+            // The wallpaper-changed broadcast's action (no public constant).
+            android.content.IntentFilter("android.service.wallpaper.WALLPAPER_CHANGED"),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+        )
     }
 
     private val unlockReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
             refreshWeatherWallpaperOnOpen()
+        }
+    }
+
+    private val wallpaperChangedReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            // Our own sets fire this too, mid-apply: re-check a few
+            // seconds later, when our timestamp for the set has landed.
+            val appContext = context.applicationContext
+            window.decorView.postDelayed({
+                runCatching {
+                    val ours = System.currentTimeMillis() -
+                        com.supernova.launcher.features.FeatureStore.lastOurWallpaperAt(appContext) < 15_000L
+                    if (ours) return@postDelayed
+                    val store = com.supernova.launcher.features.FeatureStore
+                    if (store.weatherWpMode(appContext) == "auto" || store.liveWallpaperOn(appContext)) {
+                        store.setWeatherWpMode(appContext, "off")
+                        store.setLiveWallpaperOn(appContext, false)
+                        lifecycleScope.launch {
+                            runCatching {
+                                viewModel.set(Pref.dynamicWallpaper, false)
+                                viewModel.set(Pref.animatedWallpaper, false)
+                            }
+                        }
+                    }
+                }
+            }, 3000)
         }
     }
 
@@ -2969,6 +3004,11 @@ class LauncherActivity :
         }
         return listOf(
             state.prefs,
+            // Safe Mode lives outside prefs (FeatureStore) but forces the
+            // search bar and hides the corner buttons: a flip with no
+            // accompanying pref change must still rebuild the dock chrome
+            // instead of looking unchanged until the launcher restarts.
+            com.supernova.launcher.features.FeatureStore.safeLocked(this),
             state.iconGeneration,
             dockPage,
             drag.settlingItemId,
@@ -3167,6 +3207,10 @@ class LauncherActivity :
             prefs.dockOverlay, prefs.showScrims,
             prefs.styleConfig, prefs.paletteSource, prefs.paletteSeed, prefs.themedIcons,
             prefs.searchBarConfig, prefs.searchBarWidgetId,
+            // The bar's slot also depends on Safe Mode (forced bar) and on
+            // a dragged custom spot: without these in the key, leaving
+            // Safe Mode left the forced bar below the dock until restart.
+            com.supernova.launcher.features.FeatureStore.safeLocked(this), prefs.searchBarPos,
             prefs.dockPaddingH, prefs.dockPaddingV,
             prefs.dockBgBehindNav, prefs.dockBgPadding,
             // What a landscape dock's width is worked out from.
@@ -3342,9 +3386,13 @@ class LauncherActivity :
         barParams.width = barWidth
         (barParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams)
             ?.gravity = barGravity
-        // A bar the user dragged somewhere keeps that spot ("x,y" in dp),
-        // whatever slot it would take; Reset in its menu clears it.
-        parseBarPos(prefs.searchBarPos)?.let { (x, y) ->
+        // A bar the user dragged somewhere keeps that spot ("x,y" in dp)
+        // while it is shown; Reset in its menu (or picking a named place)
+        // clears it. With no bar at all (placement None) there is no spot
+        // to keep: the hidden bar and its widget host take the slot's
+        // geometry, never a stale dragged one.
+        val customBarPos = if (slot != null) parseBarPos(prefs.searchBarPos) else null
+        customBarPos?.let { (x, y) ->
             val left = dp(x.coerceAtLeast(0))
             barParams.leftMargin = left
             barParams.topMargin = dp(y.coerceAtLeast(0))
@@ -3399,21 +3447,25 @@ class LauncherActivity :
         // screen's bottom corners, so all four take the screen's radius on
         // their side, the top ones echoing the bottom ones; where the phone
         // reports none, its Background radius over a square bottom as before.
-        val dockRadii = if (screenCornered) {
-            val left = screenCorners.bottomLeft.toFloat()
-            val right = screenCorners.bottomRight.toFloat()
-            floatArrayOf(left, right, right, left)
-        } else {
-            // The bottom corners have their own radius (the Background
-            // radius slider's sibling); -1 follows the top radius.
-            val bottomPref = com.supernova.launcher.features.FeatureStore.dockBgRadiusBottom(this)
-            val bottom = when {
-                squareBottom -> 0f
+        // The user's radii always win: both sliders take effect in every
+        // dock mode. The screen's own bottom curve is only the fallback
+        // for a behind-navigation dock whose bottom radius was never set.
+        val bottomPref = com.supernova.launcher.features.FeatureStore.dockBgRadiusBottom(this)
+        val dockRadii = floatArrayOf(
+            dockRadius, dockRadius,
+            when {
                 bottomPref >= 0 -> dp(bottomPref).toFloat()
+                screenCornered -> screenCorners.bottomRight.toFloat()
+                squareBottom -> 0f
+                else -> dockRadius
+            },
+            when {
+                bottomPref >= 0 -> dp(bottomPref).toFloat()
+                screenCornered -> screenCorners.bottomLeft.toFloat()
+                squareBottom -> 0f
                 else -> dockRadius
             }
-            floatArrayOf(dockRadius, dockRadius, bottom, bottom)
-        }
+        )
         // Off before the background goes back: taking it off takes the
         // background with it.
         val blurPx = dockBlurPx(prefs)
@@ -4715,26 +4767,11 @@ class LauncherActivity :
                             8 -> "Slightly rounded"
                             18 -> "Rounded"
                             28 -> "Very round"
-                            else -> "Follow settings"
+                            -1 -> "Follow settings"
+                            else -> "${cornerNow}dp"
                         }
                         menu.addRow("Corners ($cornerLabel)", R.drawable.ic_menu_edit) {
-                            val options = listOf(
-                                -1 to "Follow settings",
-                                0 to "Square",
-                                8 to "Slightly rounded",
-                                18 to "Rounded",
-                                28 to "Very round"
-                            )
-                            com.supernova.launcher.features.NovaUi.menu(
-                                this, "Widget corners", options.map { it.second }
-                            ) { which ->
-                                com.supernova.launcher.features.FeatureStore
-                                    .setWidgetCornerOverride(this, cornerWidgetId, options[which].first)
-                                widgets.refreshWidgetCorners()
-                                Toast.makeText(
-                                    this, "Corners: ${options[which].second}.", Toast.LENGTH_SHORT
-                                ).show()
-                            }
+                            widgets.showCornerDialog(item, anchor)
                         }
                     }
                     // Weather widget background: standard, the weather
@@ -5908,12 +5945,17 @@ class LauncherActivity :
             if (::drawer.isInitialized) drawer.invalidateStyle()
             Toast.makeText(this, "Drawer background back to the theme.", Toast.LENGTH_SHORT).show()
         }
-        menu.addRow(getString(R.string.drawer_wallpaper_pick), R.drawable.ic_feat_image) {
-            runCatching { pickDrawerWallpaperLauncher.launch(arrayOf("image/*")) }
-        }
-        menu.addRow(getString(R.string.wallpaper_ai_generated), R.drawable.ic_feat_ai) {
-            runCatching {
-                startActivity(Intent(this, com.supernova.launcher.features.AiImageActivity::class.java))
+        // In Safe Mode the drawer's picture is not picked from files or
+        // AI either — only cleared here (wallpapers inside Safe Mode are
+        // the built-in / weather ones from the wallpaper menu).
+        if (!com.supernova.launcher.features.FeatureStore.safeLocked(this)) {
+            menu.addRow(getString(R.string.drawer_wallpaper_pick), R.drawable.ic_feat_image) {
+                runCatching { pickDrawerWallpaperLauncher.launch(arrayOf("image/*")) }
+            }
+            menu.addRow(getString(R.string.wallpaper_ai_generated), R.drawable.ic_feat_ai) {
+                runCatching {
+                    startActivity(Intent(this, com.supernova.launcher.features.AiImageActivity::class.java))
+                }
             }
         }
         drag.activeItemPopup = menu
@@ -6473,24 +6515,25 @@ class LauncherActivity :
     // an AI generated image, the weather-and-time set, or the built-in
     // collection. Not offered while Safe Mode is locked.
     private fun showWallpaperSources() {
-        if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) {
-            Toast.makeText(this, "Wallpaper is not available in Safe Mode.", Toast.LENGTH_LONG).show()
-            return
-        }
         val weatherNow = com.supernova.launcher.features.WeatherWallpapers
             .currentStateLabel(this)
-        val sources = arrayOf(
-            getString(R.string.wallpaper_apps),
-            getString(R.string.wallpaper_from_files),
-            getString(R.string.wallpaper_ai_generated),
-            "Weather and time based — now: $weatherNow",
-            "Live weather wallpaper",
-            getString(R.string.wallpaper_built_in)
+        // Inside Safe Mode only the built-in, weather-based and live
+        // weather wallpapers may be picked (no files, no AI, no wallpaper
+        // apps); they restore the pre-Safe wallpaper on leaving.
+        val inSafe = com.supernova.launcher.features.FeatureStore.safeLocked(this)
+        val allSources = listOf(
+            0 to getString(R.string.wallpaper_apps),
+            1 to getString(R.string.wallpaper_from_files),
+            2 to getString(R.string.wallpaper_ai_generated),
+            3 to "Weather and time based — now: $weatherNow",
+            4 to "Live weather wallpaper",
+            5 to getString(R.string.wallpaper_built_in)
         )
+        val sources = if (inSafe) allSources.filter { it.first >= 3 } else allSources
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.home_action_wallpaper)
-            .setItems(sources) { _, which ->
-                when (which) {
+            .setItems(sources.map { it.second }.toTypedArray()) { _, which ->
+                when (sources[which].first) {
                     0 -> runLogged("open wallpaper picker") {
                         startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
                     }

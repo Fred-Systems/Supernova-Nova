@@ -248,12 +248,13 @@ class SafeModeActivity : AppCompatActivity() {
         // The status-bar route to Settings is only seen while Supernova's
         // accessibility service is on; without it that route stays open.
         if (FeatureStore.safeLockSettings(this@SafeModeActivity) &&
-            !com.supernova.launcher.SupernovaAccessibilityService.isEnabled(this@SafeModeActivity)
+            (!com.supernova.launcher.SupernovaAccessibilityService.isEnabled(this@SafeModeActivity) ||
+                !com.supernova.launcher.SupernovaAccessibilityService.isConnected())
         ) {
             root.addView(NovaUi.body(this,
-                "Your Settings lock is on, but Supernova is not on in Accessibility settings, so the " +
-                    "status-bar gear can still open Settings without the code. Turn Supernova on there " +
-                    "to lock Settings around the whole phone.", 13f,
+                "Your Settings lock is on, but Supernova's accessibility service is not working, so the " +
+                    "status-bar gear can still open Settings without the code. Turn Supernova off and on " +
+                    "there to lock Settings around the whole phone.", 13f,
                 NovaUi.primaryText(this@SafeModeActivity)))
             root.addView(NovaUi.button(this, "Open Accessibility settings") {
                 runCatching {

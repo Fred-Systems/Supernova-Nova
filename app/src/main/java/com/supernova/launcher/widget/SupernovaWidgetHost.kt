@@ -246,6 +246,30 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private fun carMaxDrag(): Float =
         120f * context.resources.displayMetrics.density
 
+    // Fling momentum: a quick swipe sets the carousel running, stepping
+    // on and on with growing pauses until it runs out of steam. Any new
+    // touch stops it at once.
+    private var momentumDir = 0
+    private var momentumLeft = 0
+    private val momentumTick = object : Runnable {
+        override fun run() {
+            if (momentumLeft <= 0 || momentumDir == 0) return
+            com.supernova.launcher.features.CarouselWidgetProvider.stepBy(context, momentumDir, 1)
+            momentumLeft--
+            if (momentumLeft > 0) {
+                postDelayed(this, 100L + (16 - momentumLeft) * 14L)
+            } else {
+                momentumDir = 0
+            }
+        }
+    }
+
+    private fun stopMomentum() {
+        momentumLeft = 0
+        momentumDir = 0
+        removeCallbacks(momentumTick)
+    }
+
     private fun finishCarouselSwipe(step: Boolean) {
         carVelocity?.computeCurrentVelocity(1000)
         val vx = carVelocity?.xVelocity ?: 0f
@@ -257,24 +281,31 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
         if (!step) return
         val density = context.resources.displayMetrics.density
         val distSteps = if (abs(dx) > 56f * density) 1 else 0
-        val speedSteps = when {
-            abs(vx) > 3600f -> 6
-            abs(vx) > 2400f -> 4
-            abs(vx) > 1600f -> 3
-            abs(vx) > 900f -> 2
-            abs(vx) > 400f -> 1
-            else -> 0
-        }
+        // How much run the fling buys: a quick flick circles on for up to
+        // sixteen apps, easing out; a slow drag just steps once.
+        val speedSteps = (abs(vx) / 450f).toInt().coerceIn(0, 16)
         val steps = maxOf(distSteps, speedSteps)
         if (steps == 0) return
         // Finger leftwards (or flung left) goes to the next app.
         val dir = if (vx < -60f || (abs(vx) <= 60f && dx < 0f)) 1 else -1
-        com.supernova.launcher.features.CarouselWidgetProvider.stepBy(context, dir, steps)
+        stopMomentum()
+        com.supernova.launcher.features.CarouselWidgetProvider.stepBy(context, dir, 1)
+        if (steps > 1) {
+            momentumDir = dir
+            momentumLeft = steps - 1
+            postDelayed(momentumTick, 100)
+        }
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                // A fresh touch stops a momentum run dead (and is spent
+                // doing it, so it does not also open the app).
+                if (momentumLeft > 0 && isCarouselWidget()) {
+                    stopMomentum()
+                    return true
+                }
                 longPressFired = false
                 contentOwnsTouch = hasScrollableContent()
                 downX = ev.x
@@ -363,6 +394,12 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     // Scrollable content announces itself up front, before the finger has
     // moved far enough for anything to claim the stream.
     fun hasScrollableContent(): Boolean = scrollsVertically(this)
+
+    override fun onDetachedFromWindow() {
+        // Leaving the screen stops a carousel momentum run with it.
+        stopMomentum()
+        super.onDetachedFromWindow()
+    }
 
     // The workspace pager calls this on children when it takes over the
     // gesture for a page swipe.

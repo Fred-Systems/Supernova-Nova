@@ -126,9 +126,12 @@ class WallpaperCropActivity : AppCompatActivity() {
         val home = if (which and WallpaperManager.FLAG_SYSTEM != 0 && !homeOffset.isNaN()) {
             WallpaperCrop.widenForScrolling(framed, homeOffset)
         } else framed
-        val pieces = if (which == 0) emptyList() else if (home == framed) listOf(which to framed) else buildList {
+        // One piece per area, always: a combined-flag bitmap blurred for
+        // the lock screen alone would land blurred on the home screen
+        // (and vice versa) — blur is per area, including drawer-only.
+        val pieces = buildList {
             if (which and WallpaperManager.FLAG_LOCK != 0) add(WallpaperManager.FLAG_LOCK to framed)
-            add(WallpaperManager.FLAG_SYSTEM to home)
+            if (which and WallpaperManager.FLAG_SYSTEM != 0) add(WallpaperManager.FLAG_SYSTEM to home)
         }
         val frameHeight = binding.cropView.height
         val landscape = landscape
@@ -170,6 +173,7 @@ class WallpaperCropActivity : AppCompatActivity() {
                 // Your wallpaper is set: weather auto turns off so it
                 // stays put, and this choice (blur ticks included) is
                 // the last-used one the dialog reopens with.
+                com.supernova.launcher.features.FeatureStore.markOurWallpaperSet(this@WallpaperCropActivity)
                 com.supernova.launcher.features.FeatureStore.setWeatherWpMode(this@WallpaperCropActivity, "off")
                 com.supernova.launcher.features.FeatureStore.setLiveWallpaperOn(this@WallpaperCropActivity, false)
                 com.supernova.launcher.features.FeatureStore.setWeatherWpChoice(this@WallpaperCropActivity, choice)

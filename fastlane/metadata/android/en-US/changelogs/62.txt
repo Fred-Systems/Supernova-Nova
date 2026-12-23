@@ -1,0 +1,24 @@
+Supernova Nova v0.4.26
+
+Apps area widget
+- A new widget: a frosted-glass area showing the apps you pick for it. They auto-fit the area at any size — drag the widget bigger or smaller and the icons resize to fill it — and taps open them. Its setup screen (on adding, or from the widget's settings) ticks the apps, with search.
+
+Carousel, running free
+- Swipe sensitivity: a quick flick now sets the carousel circling on its own, stepping app after app with easing pauses until it runs out of steam — touch it again any time to stop it dead.
+- Setup gained Apps peeking on each side: 0 to 5 apps stacked beside the centre one, nearest largest with its name, each farther one smaller and fainter. Zero hides both sides; the centre app takes the row.
+- Tapping any peeking app now slides straight to that app, not just one step toward it.
+
+Dock and home dragging
+- Dropping an app beside (not on) another app on the home screen now swaps their places, like the dock's slots already did. Dropping onto the centre still makes a folder, as before.
+- Adding an app to a full dock page now puts it on the next dock page — creating a new dock page when every existing one is full — instead of pushing an existing dock app out to the home screen.
+
+Dock corners and the search bar
+- The dock's top and bottom radius sliders now actually take effect in every mode: your radii win over the screen-curve fallback (which only remains for a behind-navigation dock whose bottom radius was never set).
+- The search bar staying glued below the dock is fixed: its placement cache key now includes Safe Mode and any dragged custom spot, so leaving Safe Mode (or moving the bar) re-places it at once instead of after a launcher restart. Picking a named place in Settings (None included) now also clears the dragged spot, and there is no spot at all while the bar is set to None.
+
+Safe Mode wallpaper rules
+- Inside Safe Mode, wallpaper can only be changed from the built-in collection, Weather and time based, or Live weather — the wallpaper menu and the drawer's wallpaper menu no longer offer files, AI pictures or wallpaper apps there.
+- The wallpaper in force when Safe Mode locks is remembered and put back when you leave — but only if it actually changed inside, so an unchanged wallpaper (and a different lock-screen one) is left exactly as it was. Changes made inside never leak into the regular home screen.
+
+Reliability
+- The accessibility service can no longer be killed by a bad event: its whole event path is guarded, it also listens for window changes (not just state changes), its Settings-home detection covers SettingsActivity-style mains, it clears its connected state when the system unbinds it, and Safe Mode setup now warns when the service is switched on but not actually running (the "not working" state behind the status-bar Settings lock failing).

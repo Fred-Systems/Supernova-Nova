@@ -85,6 +85,9 @@ object WallpaperTargets {
                 drawerBmp.recycle()
             }
         }
+        if (ok && choice.any()) {
+            FeatureStore.markOurWallpaperSet(context)
+        }
         if (ok && choice.any() && turnOffWeatherAuto) {
             FeatureStore.setWeatherWpMode(context, "off")
             FeatureStore.setLiveWallpaperOn(context, false)
@@ -195,6 +198,7 @@ object WallpaperTargets {
     // allows, else open its picker (the user taps Set there). Remembers
     // the choice so silent refreshes never overwrite it with a still.
     fun applyLiveWeather(context: Context, blurAmount: Int): Boolean {
+        FeatureStore.markOurWallpaperSet(context)
         FeatureStore.setLiveWeatherEffects(context, true)
         FeatureStore.setLiveWallpaperBlur(context, blurAmount > 0)
         FeatureStore.setLiveWallpaperBlurAmount(context, blurAmount)

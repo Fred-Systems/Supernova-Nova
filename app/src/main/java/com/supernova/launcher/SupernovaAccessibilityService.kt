@@ -44,7 +44,9 @@ class SupernovaAccessibilityService : AccessibilityService() {
     // bound key works on the home screen with or without this service).
 
     override fun onKeyEvent(event: android.view.KeyEvent): Boolean =
-        com.supernova.launcher.features.KeyShortcutEngine.onKeyEvent(this, event)
+        runCatching {
+            com.supernova.launcher.features.KeyShortcutEngine.onKeyEvent(this, event)
+        }.getOrDefault(false)
 
     fun performShortcutAction(block: (AccessibilityService) -> Boolean) {
         runCatching { block(this) }
@@ -53,6 +55,15 @@ class SupernovaAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         if (instance === this) instance = null
         super.onDestroy()
+    }
+
+    override fun onUnbind(intent: Intent): Boolean {
+        // The system unbinds (and reports "not working") when it drops
+        // us: never let isConnected() keep claiming a dead service, or
+        // the Safe Mode setup warning stays silent while the Settings
+        // lock is really off.
+        if (instance === this) instance = null
+        return super.onUnbind(intent)
     }
 
     // App limits (Nova): when a limited app comes to the front outside its
@@ -64,6 +75,16 @@ class SupernovaAccessibilityService : AccessibilityService() {
     private val limitNotifiedAt = HashMap<String, Long>()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Never let an event kill the service: the system marks a service
+        // that dies in here as "not working" and unbinds it, which also
+        // silently drops the Safe Mode Settings lock on the status-bar
+        // route. Everything below is best-effort.
+        runCatching { onAccessibilityEventInner(event) }.onFailure {
+            runCatching { com.supernova.launcher.Diagnostics.caught("accessibility event", it) }
+        }
+    }
+
+    private fun onAccessibilityEventInner(event: AccessibilityEvent?) {
         if (event == null) return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
@@ -82,10 +103,9 @@ class SupernovaAccessibilityService : AccessibilityService() {
         // cannot see: the Settings app's main screen asks for the Safe code;
         // a specific settings panel (any other activity) opens straight away.
         val cls = event.className?.toString().orEmpty()
-        val isSettingsHome = cls == "com.android.settings.Settings" ||
-            cls.endsWith(".Settings") ||
-            cls.contains("SettingsHomepageActivity") ||
-            cls.endsWith(".homepage.SettingsHomepageActivity")
+        val simpleName = cls.substringAfterLast('.')
+        val isSettingsHome = simpleName == "Settings" || simpleName == "SettingsActivity" ||
+            cls.contains("SettingsHomepageActivity")
         if ((pkg == "com.android.settings" || pkg.endsWith(".settings")) && isSettingsHome &&
             com.supernova.launcher.features.SafeSettingsGateActivity.shouldGate(this)
         ) {

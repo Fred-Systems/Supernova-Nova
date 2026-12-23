@@ -425,11 +425,38 @@ class LauncherRepository(private val context: Context) {
                         folderId = null,
                         rank = 0
                     )
-                    // Occupied destination: relocate to the nearest free
-                    // cell, or bounce the drop entirely (with any
-                    // displacement undone) when the page is full.
-                    val placed = resolvePlacement(current, moved, cols, rows) ?: return@mutateFitted original
-                    current.copy(items = current.items.map { if (it.id == placed.id) placed else it })
+                    // Dropped beside (not on) another app: the two swap
+                    // places, like the dock's slots already do. Onto the
+                    // centre still merges into a folder above; widgets
+                    // and cross-container drops keep the old behavior.
+                    val swap = target?.takeIf {
+                        it.itemType == ItemType.APP && moving.itemType == ItemType.APP &&
+                            moving.container == ContainerType.WORKSPACE &&
+                            it.container == ContainerType.WORKSPACE && it.id != moving.id
+                    }
+                    if (swap != null) {
+                        val placedMoved = moved.copy(
+                            page = swap.page, cellX = swap.cellX, cellY = swap.cellY,
+                            workspaceX = swap.workspaceX, workspaceY = swap.workspaceY
+                        )
+                        val placedSwap = swap.copy(
+                            page = moving.page, cellX = moving.cellX, cellY = moving.cellY,
+                            workspaceX = moving.workspaceX, workspaceY = moving.workspaceY
+                        )
+                        current.copy(items = current.items.map {
+                            when (it.id) {
+                                placedMoved.id -> placedMoved
+                                placedSwap.id -> placedSwap
+                                else -> it
+                            }
+                        })
+                    } else {
+                        // Occupied destination: relocate to the nearest free
+                        // cell, or bounce the drop entirely (with any
+                        // displacement undone) when the page is full.
+                        val placed = resolvePlacement(current, moved, cols, rows) ?: return@mutateFitted original
+                        current.copy(items = current.items.map { if (it.id == placed.id) placed else it })
+                    }
                 }
             }
             // An app taken out of a folder may leave too little of it to

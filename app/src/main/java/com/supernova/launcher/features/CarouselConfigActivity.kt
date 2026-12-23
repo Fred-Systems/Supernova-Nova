@@ -68,6 +68,27 @@ class CarouselConfigActivity : AppCompatActivity() {
         root.addView(NovaUi.body(this,
             "Off by default: swipe the carousel (a fast swipe flies through several apps) " +
                 "or tap the peeking app on either side to switch. On, it changes by itself, sliding smoothly."))
+        // How many apps peek on each side of the centre app.
+        root.addView(NovaUi.body(this, "Apps peeking on each side", 13f,
+            NovaUi.primaryText(this)))
+        val peekRow = NovaUi.row(this)
+        (0..5).forEach { count ->
+            val current = FeatureStore.carouselPeekCount(this@CarouselConfigActivity)
+            peekRow.addView(NovaUi.smallButton(
+                this, if (count == current) "[$count]" else count.toString()
+            ) {
+                FeatureStore.setCarouselPeekCount(this@CarouselConfigActivity, count)
+                val manager = AppWidgetManager.getInstance(this@CarouselConfigActivity)
+                val ids = manager.getAppWidgetIds(
+                    ComponentName(this@CarouselConfigActivity, CarouselWidgetProvider::class.java)
+                )
+                if (ids.isNotEmpty()) CarouselWidgetProvider().onUpdate(
+                    this@CarouselConfigActivity, manager, ids
+                )
+                recreate()
+            })
+        }
+        root.addView(peekRow)
         filter = EditText(this).apply {
             hint = "Search apps..."
             setSingleLine(true)

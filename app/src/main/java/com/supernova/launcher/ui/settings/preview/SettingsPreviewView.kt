@@ -230,7 +230,12 @@ class SettingsPreviewView @JvmOverloads constructor(
         val box = (dp(ICON_BASE_DP) * prefs.iconScale).toInt()
         val padH = dp(prefs.desktopPaddingH)
         val density = resources.displayMetrics.density
-        val padV = com.supernova.launcher.ui.pagePaddingVPx(prefs.desktopPaddingV, density, false)
+        // The placed page scales its vertical padding in landscape; the
+        // preview must too, or it shows a different number than it sets.
+        val padV = com.supernova.launcher.ui.pagePaddingVPx(
+            prefs.desktopPaddingV, density,
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        )
         val screen = resources.displayMetrics.widthPixels
         val cell = IconFitRoom.desktopCell(prefs.gridCols, prefs.gridRows, padH, padV)
             ?: (cellSize(screen - 2 * padH, prefs.gridCols) to Int.MAX_VALUE)

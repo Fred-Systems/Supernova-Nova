@@ -53,6 +53,7 @@
     <ID>CyclomaticComplexMethod:AppEditSheet.kt$AppEditSheet$fun show( context: Context, scope: CoroutineScope, viewModel: LauncherViewModel, // Null only with shortcut, for one with no app behind it. app: LaunchableApp?, // Host-provided photo picker (the ActivityResult launcher must be // registered on the activity); null hides the photo options. pickPhoto: PhotoPicker? = null, // Per-item swipe editing. Non-null only when editing a placed // workspace item: `swipeLabels` reads the current up/down labels and // `onEditSwipe` opens the host picker, calling back with the chosen // label (null = cleared) so the row can refresh without racing the // async model write. swipeLabels: ((down: Boolean) -&gt; String?)? = null, onEditSwipe: ((down: Boolean, onPicked: (String?) -&gt; Unit) -&gt; Unit)? = null, shortcut: ShortcutEdit? = null, // Opened from the drawer: the sheet also lists the drawer tabs and // folders to put the app in. fromDrawer: Boolean = false, // A placed copy of `app`: the edit is that copy's own. placed: com.supernova.launcher.data.LauncherItem? = null )</ID>
     <ID>CyclomaticComplexMethod:AppLimitsActivity.kt$AppLimitsActivity$private fun showAddForm(appKey: String, pkg: String, label: String)</ID>
     <ID>CyclomaticComplexMethod:AppMatcher.kt$AppMatcher$private fun oneTypo(l: String, starts: List&lt;Int&gt;, q: String): IntRange?</ID>
+    <ID>CyclomaticComplexMethod:AppsAreaWidget.kt$AppsAreaWidgetProvider$private fun render(context: Context, manager: AppWidgetManager, id: Int)</ID>
     <ID>CyclomaticComplexMethod:BottomChrome.kt$BottomChrome$fun layout(s: Spec): Result</ID>
     <ID>CyclomaticComplexMethod:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$private fun useLiveWeather()</ID>
@@ -128,8 +129,9 @@
     <ID>CyclomaticComplexMethod:SettingsCatalogue.kt$SettingsCatalogue$fun sections( context: Context, viewModel: LauncherViewModel, actions: Actions ): List&lt;SettingsSection&gt;</ID>
     <ID>CyclomaticComplexMethod:ShortcutSearchProvider.kt$ShortcutSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>CyclomaticComplexMethod:StylePickerSheet.kt$StylePickerSheet$fun show(context: Context, viewModel: LauncherViewModel, surfaceId: SurfaceId, onDismiss: () -&gt; Unit = {})</ID>
-    <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
+    <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$private fun onAccessibilityEventInner(event: AccessibilityEvent?)</ID>
     <ID>CyclomaticComplexMethod:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
+    <ID>CyclomaticComplexMethod:SupernovaWidgetHost.kt$SupernovaWidgetHostView$override fun onInterceptTouchEvent(ev: MotionEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:UsageStatsActivity.kt$UsageStatsActivity$private suspend fun loadBody()</ID>
     <ID>CyclomaticComplexMethod:WallpaperCropActivity.kt$WallpaperCropActivity$private fun setWallpaper( uri: Uri, choice: com.supernova.launcher.features.WallpaperChoice )</ID>
     <ID>CyclomaticComplexMethod:WallpaperTargets.kt$WallpaperTargets$fun applyBitmap( context: Context, bitmap: Bitmap, choice: WallpaperChoice, turnOffWeatherAuto: Boolean = true ): Boolean</ID>
@@ -145,6 +147,7 @@
     <ID>CyclomaticComplexMethod:WorkspaceGeometry.kt$WorkspaceGeometry$private fun attemptPush( statics: List&lt;LauncherItem&gt;, blockers: List&lt;LauncherItem&gt;, rects: Map&lt;String, CellRect&gt;, target: CellRect, dir: Pair&lt;Int, Int&gt;, cols: Int, rows: Int ): List&lt;ReorderMove&gt;?</ID>
     <ID>CyclomaticComplexMethod:WorkspacePagerAdapter.kt$WorkspacePagerAdapter.PageViewHolder$fun bind(page: Int)</ID>
     <ID>CyclomaticComplexMethod:ZmanimAlarms.kt$ZmanimAlarms$fun describe(context: Context, alarm: FeatureStore.ZmanAlarm): String</ID>
+    <ID>ForEachOnRange:CarouselConfigActivity.kt$CarouselConfigActivity$0..5</ID>
     <ID>ForEachOnRange:SearchResultsAdapter.kt$SearchResultsAdapter.RowHolder$root.childCount - 1 downTo 0</ID>
     <ID>ForEachOnRange:WorkspacePagerAdapter.kt$WorkspacePagerAdapter$0 until pageCount</ID>
     <ID>FunctionOnlyReturningConstant:WidgetResizeUnits.kt$WidgetResizeUnits$fun of(subgrid: Boolean, onHalfCells: Boolean): Int</ID>
@@ -178,12 +181,14 @@
     <ID>LongMethod:AiImageActivity.kt$AiImageActivity$private fun buildUi()</ID>
     <ID>LongMethod:AlarmSetupActivity.kt$AlarmSetupActivity$private fun render(key: String)</ID>
     <ID>LongMethod:AppLimitsActivity.kt$AppLimitsActivity$private fun showAddForm(appKey: String, pkg: String, label: String)</ID>
+    <ID>LongMethod:AppsAreaWidget.kt$AppsAreaWidgetProvider$private fun render(context: Context, manager: AppWidgetManager, id: Int)</ID>
     <ID>LongMethod:BackupRoundTripTest.kt$BackupRoundTripTest$private fun nonDefaultPrefs()</ID>
     <ID>LongMethod:BottomChrome.kt$BottomChrome$fun layout(s: Spec): Result</ID>
     <ID>LongMethod:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:BuiltInWidgets.kt$WeatherWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>LongMethod:BuiltInWidgets.kt$WeatherWidgetProvider$private fun liveBackdropBitmap(context: Context, weather: GeoWeather.Weather): android.graphics.Bitmap?</ID>
     <ID>LongMethod:CardViewBinder.kt$CardViewBinder$private fun bindFeatured( binding: ItemFeedCustomBinding, card: FeedCard, featuredLabel: String? ): Boolean</ID>
+    <ID>LongMethod:CarouselConfigActivity.kt$CarouselConfigActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:CarouselWidget.kt$CarouselWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>LongMethod:ChoiceMenu.kt$ChoiceMenu$fun show( anchor: View, // Where the finger went down, in window coordinates. A settings row // spans the screen and its value sits at the far end of it, so a menu // pinned to the row's leading edge opens nowhere near the thing that // was pressed. The menu follows the touch instead, and is pushed back // inside the window when the touch is close to an edge. touchX: Float, surface: ResolvedSurface, labels: List&lt;CharSequence&gt;, // Index of the option currently in force, or -1 when the menu is a // plain list of things to do rather than a choice with a value. selected: Int, // Animations.factor; 0 and the menu neither grows in nor shrinks away. speed: Float = 1f, // A settings row opens its menu against its card's end instead of at // the touch, so the tick lands in the column of the chevron that // opened it: the row spans its card, so its end is the card's. alignToAnchorEnd: Boolean = false, // Where the finger went down vertically, in window coordinates: // the menu opens from there, not from the row's edge. Null leaves // the placement to the anchor, as a settings row wants it. touchY: Float? = null, // A colour per option, drawn as a dot before its label; null for none. swatches: List&lt;Int?&gt;? = null, // An icon per option, for a menu of actions; null for none. icons: List&lt;MenuIcon&gt;? = null, onPick: (Int) -&gt; Unit )</ID>
     <ID>LongMethod:ClockWidget.kt$ClockWidgetProvider$override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
@@ -199,6 +204,7 @@
     <ID>LongMethod:HomeEditController.kt$HomeEditController$fun enter()</ID>
     <ID>LongMethod:HomeGestureDetector.kt$HomeGestureDetector$fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>LongMethod:KeyShortcutEngine.kt$KeyShortcutEngine$fun onKeyEvent(context: Context, event: KeyEvent): Boolean</ID>
+    <ID>LongMethod:LauncherActivity.kt$LauncherActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$override fun onResume()</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$override fun viewForItem(item: LauncherItem): View</ID>
     <ID>LongMethod:LauncherActivity.kt$LauncherActivity$private fun applyDockChrome(prefs: LauncherPrefs)</ID>
@@ -503,6 +509,18 @@
     <ID>MagicNumber:AppLimitsActivity.kt$AppLimitsActivity$60</ID>
     <ID>MagicNumber:AppLimitsActivity.kt$AppLimitsActivity$8</ID>
     <ID>MagicNumber:AppMatcher.kt$AppMatcher$4</ID>
+    <ID>MagicNumber:AppsAreaConfigActivity.kt$AppsAreaConfigActivity$10</ID>
+    <ID>MagicNumber:AppsAreaConfigActivity.kt$AppsAreaConfigActivity$36</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$0.62f</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$24</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$240</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$31</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$320</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$6</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$80</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$9750</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$9760</ID>
+    <ID>MagicNumber:AppsAreaWidget.kt$AppsAreaWidgetProvider$997</ID>
     <ID>MagicNumber:BottomChrome.kt$BottomChrome$10</ID>
     <ID>MagicNumber:BottomChrome.kt$BottomChrome$16</ID>
     <ID>MagicNumber:BottomChrome.kt$BottomChrome$6</ID>
@@ -708,18 +726,33 @@
     <ID>MagicNumber:CardViewBinder.kt$CardViewBinder.Companion$6</ID>
     <ID>MagicNumber:CardViewBinder.kt$CardViewBinder.Companion$8</ID>
     <ID>MagicNumber:CarouselConfigActivity.kt$CarouselConfigActivity$10</ID>
+    <ID>MagicNumber:CarouselConfigActivity.kt$CarouselConfigActivity$13f</ID>
     <ID>MagicNumber:CarouselConfigActivity.kt$CarouselConfigActivity$36</ID>
+    <ID>MagicNumber:CarouselConfigActivity.kt$CarouselConfigActivity$5</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$0.18f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$0.24f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$0.32f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$0.42f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$0.55f</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$10f</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$11f</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$12f</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$14f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$22f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$26f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$30f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$36f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$4</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$44f</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$6</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9601</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9603</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9611</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider$9612</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$0.99f</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$12</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$2000L</ID>
+    <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$255</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$31</ID>
     <ID>MagicNumber:CarouselWidget.kt$CarouselWidgetProvider.Companion$64</ID>
     <ID>MagicNumber:ChoiceMenu.kt$ChoiceMenu$14</ID>
@@ -826,6 +859,7 @@
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$60</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$8</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$85</ID>
+    <ID>MagicNumber:FeatureStore.kt$FeatureStore$88</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore$90</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding$1000f</ID>
     <ID>MagicNumber:FeatureStore.kt$FeatureStore.KeyBinding.Companion$144</ID>
@@ -1022,6 +1056,8 @@
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$8</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$80</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity$96</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity.&lt;no name provided&gt;$15_000L</ID>
+    <ID>MagicNumber:LauncherActivity.kt$LauncherActivity.&lt;no name provided&gt;$3000</ID>
     <ID>MagicNumber:LauncherActivity.kt$LauncherActivity.&lt;no name provided&gt;$40</ID>
     <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$0.001f</ID>
     <ID>MagicNumber:LauncherViewModel.kt$LauncherViewModel$10</ID>
@@ -1497,19 +1533,17 @@
     <ID>MagicNumber:SupernovaPopupMenu.kt$SupernovaPopupMenu$8</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$0.35f</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$1.4f</ID>
+    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$100</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$1000</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$120f</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$1600f</ID>
+    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$16</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$180</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$2400f</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$3</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$3600f</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$4</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$400f</ID>
+    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$450f</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$56f</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$6</ID>
     <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$60f</ID>
-    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView$900f</ID>
+    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView.&lt;no name provided&gt;$100L</ID>
+    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView.&lt;no name provided&gt;$14L</ID>
+    <ID>MagicNumber:SupernovaWidgetHost.kt$SupernovaWidgetHostView.&lt;no name provided&gt;$16</ID>
     <ID>MagicNumber:SurfaceShapes.kt$SurfaceShapes$3</ID>
     <ID>MagicNumber:SurfaceStyleResolver.kt$Styles$0x00FFFFFF</ID>
     <ID>MagicNumber:SurfaceStyleResolver.kt$Styles$0xFF</ID>
@@ -1822,6 +1856,7 @@
     <ID>MagicNumber:ZmanimAlarms.kt$ZmanimAlarms$400</ID>
     <ID>MagicNumber:ZmanimAlarms.kt$ZmanimAlarms$60_000L</ID>
     <ID>MagicNumber:ZmanimAlarms.kt$ZmanimAlarms$86_400_000L</ID>
+    <ID>MatchingDeclarationName:AppsAreaWidget.kt$AppsAreaWidgetProvider : AppWidgetProvider</ID>
     <ID>MatchingDeclarationName:ClockWidget.kt$ClockWidgetProvider : AppWidgetProvider</ID>
     <ID>MatchingDeclarationName:NovaHomeWidget.kt$NovaHomeWidgetProvider : AppWidgetProvider</ID>
     <ID>MatchingDeclarationName:WeatherLiveWallpaper.kt$WeatherLiveWallpaperService : WallpaperService</ID>
@@ -2038,6 +2073,7 @@
     <ID>NestedBlockDepth:AiActivity.kt$AiActivity$private fun fetchImageBytes(url: String): ByteArray?</ID>
     <ID>NestedBlockDepth:AiActivity.kt$AiActivity$private fun showMemory()</ID>
     <ID>NestedBlockDepth:AppMatcher.kt$AppMatcher$private fun oneTypo(l: String, starts: List&lt;Int&gt;, q: String): IntRange?</ID>
+    <ID>NestedBlockDepth:AppsAreaWidget.kt$AppsAreaWidgetProvider$private fun render(context: Context, manager: AppWidgetManager, id: Int)</ID>
     <ID>NestedBlockDepth:Calculator.kt$Calculator$private fun toRpn(tokens: List&lt;Token&gt;): List&lt;Token&gt;?</ID>
     <ID>NestedBlockDepth:Calculator.kt$Calculator$private fun tokenize(text: String): List&lt;Token&gt;?</ID>
     <ID>NestedBlockDepth:FeedAdapter.kt$FeedAdapter.AiPostsHolder$fun bind(posts: List&lt;com.supernova.launcher.features.FeatureStore.AiPost&gt;)</ID>
@@ -2090,6 +2126,7 @@
     <ID>ReturnCount:Calculator.kt$Calculator$private fun toRpn(tokens: List&lt;Token&gt;): List&lt;Token&gt;?</ID>
     <ID>ReturnCount:Calculator.kt$Calculator$private fun tokenize(text: String): List&lt;Token&gt;?</ID>
     <ID>ReturnCount:CarouselWidget.kt$CarouselWidgetProvider$private fun slideIconBitmap(context: Context, app: CarouselApp): Bitmap?</ID>
+    <ID>ReturnCount:CarouselWidget.kt$CarouselWidgetProvider.Companion$private fun peekIconBitmap( context: Context, app: CarouselApp, sizePx: Int, alpha: Float ): Bitmap?</ID>
     <ID>ReturnCount:ContactSearchProvider.kt$ContactSearchProvider$private fun circularPhoto(photoUri: String?): Drawable?</ID>
     <ID>ReturnCount:Contrast.kt$Contrast$fun ensure(text: Int, surface: Int, minimum: Int?): Int</ID>
     <ID>ReturnCount:CustomCardEditorSheet.kt$CustomCardEditorSheet$internal fun iconForTarget(viewModel: LauncherViewModel, target: String): android.graphics.drawable.Drawable?</ID>
@@ -2150,6 +2187,7 @@
     <ID>ReturnCount:LauncherRepository.kt$LauncherRepository.Companion$private fun resolvePlacement( current: LauncherModel, item: LauncherItem, cols: Int, rows: Int ): LauncherItem?</ID>
     <ID>ReturnCount:LauncherViewModel.kt$LauncherViewModel$fun applyHabitDockIfEnabled()</ID>
     <ID>ReturnCount:LauncherViewModel.kt$LauncherViewModel$fun visibleApps(): List&lt;LaunchableApp&gt;</ID>
+    <ID>ReturnCount:LauncherViewModel.kt$LauncherViewModel$private fun resolveDockPlacement(rank: Int, preferredPage: Int): Pair&lt;Int, Int&gt;</ID>
     <ID>ReturnCount:LiveDragController.kt$LiveDragController$fun routeGesture(ev: MotionEvent, window: android.widget.PopupWindow?): Boolean</ID>
     <ID>ReturnCount:LiveDragController.kt$LiveDragController$private fun currentDragSource(payload: DragPayload?): View?</ID>
     <ID>ReturnCount:LiveDragController.kt$LiveDragController$private fun drawerTabHit(x: Int, y: Int): DragTarget.DrawerTab?</ID>
@@ -2174,13 +2212,14 @@
     <ID>ReturnCount:SmartSearchProviders.kt$DialSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>ReturnCount:SmartSearchProviders.kt$SmsSearchProvider$override fun search(query: String): List&lt;SearchResult&gt;</ID>
     <ID>ReturnCount:SmartSearchProviders.kt$SmsSearchProvider$private fun contactName(address: String): String?</ID>
-    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
+    <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService$private fun onAccessibilityEventInner(event: AccessibilityEvent?)</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun search(node: AccessibilityNodeInfo, depth: Int): AccessibilityNodeInfo?</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun tapText(contains: String): Boolean</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun typeText(text: String): Boolean</ID>
     <ID>ReturnCount:SupernovaAccessibilityService.kt$SupernovaAccessibilityService.Companion$fun visibleTexts(limit: Int = 60): List&lt;String&gt;</ID>
     <ID>ReturnCount:SupernovaDeviceAdmin.kt$SupernovaDeviceAdmin.Companion$fun lock(context: Context): Boolean</ID>
     <ID>ReturnCount:SupernovaPopupMenu.kt$SupernovaPopupMenu$private fun beginGroup(group: Group)</ID>
+    <ID>ReturnCount:SupernovaWidgetHost.kt$SupernovaWidgetHostView$override fun onInterceptTouchEvent(ev: MotionEvent): Boolean</ID>
     <ID>ReturnCount:ViewGeometry.kt$internal fun ViewPager2.currentWorkspaceCanvas(): ViewGroup?</ID>
     <ID>ReturnCount:WallpaperTargets.kt$WallpaperTargets$fun blurBitmap(source: Bitmap, amount: Int = 85): Bitmap</ID>
     <ID>ReturnCount:WeatherAndZmanim.kt$GeoWeather$fun lastLocation(context: Context): LatLon?</ID>
@@ -2223,6 +2262,7 @@
     <ID>TooManyFunctions:BuiltInWallpapers.kt$BuiltInWallpapers</ID>
     <ID>TooManyFunctions:BuiltInWallpapersActivity.kt$BuiltInWallpapersActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:Calculator.kt$Calculator</ID>
+    <ID>TooManyFunctions:CarouselWidget.kt$CarouselWidgetProvider$Companion</ID>
     <ID>TooManyFunctions:DrawerController.kt$DrawerController</ID>
     <ID>TooManyFunctions:DrawerGroupsPane.kt$DrawerGroupsPane : Listener</ID>
     <ID>TooManyFunctions:EnumLabels.kt$EnumLabels</ID>

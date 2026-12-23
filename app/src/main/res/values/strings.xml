@@ -147,6 +147,7 @@
     <string name="widget_world_clock_desc">Clocks around the world: choose the cities</string>
     <string name="widget_world_clock_empty">Tap to pick cities</string>
     <string name="widget_carousel_desc">Your apps flipping past, one by one</string>
+    <string name="widget_apps_area_desc">Chosen apps, fitted to the area you drag</string>
     <string name="widget_clock_desc">A live clock in your colour, with the Hebrew date and this week\'s parsha</string>
     <string name="widget_notifications_empty">No notifications right now</string>
     <string name="widget_notifications_access">Allow notification access to see notifications here. Tap to open it</string>
@@ -271,6 +272,7 @@
     <string name="drawer_default_tab">Default tab</string>
     <string name="drawer_hide_all_tab">Hide the All tab</string>
     <string name="drawer_only_all_tab">Only the All apps tab</string>
+    <string name="widget_corners">Widget corners</string>
     <string name="drawer_only_all_tab_summary">No group tabs in the drawer; groups stay in their settings</string>
     <string name="group_delete">Delete</string>
     <string name="edit">Edit</string>

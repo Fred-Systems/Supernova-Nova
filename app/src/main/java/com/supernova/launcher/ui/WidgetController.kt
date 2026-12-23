@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.supernova.launcher.R
@@ -512,6 +513,12 @@ class WidgetController(
             params ?: return
             params.inset = activity.dp(dp)
             widgetView.requestLayout()
+            // Tell the provider the previewed size too, as the placed
+            // widget will: without this the preview shows the provider's
+            // old-size rendering stretched, and saving re-renders it at
+            // the true size — the placed widget then looks different
+            // from what the slider showed.
+            widgetView.doOnLayout { reportWidgetSize(item, widgetView) }
         }
         fun render() {
             row.settingValue.text = activity.getString(R.string.padding_dp_value, value)
@@ -557,10 +564,12 @@ class WidgetController(
             }
             .setNegativeButton(R.string.cancel, null)
             .setOnDismissListener {
-                // Cancel, back or a tap outside: the preview goes back.
+                // Cancel, back or a tap outside: the preview goes back,
+                // provider size included.
                 if (!committed && params != null && originalInset != null) {
                     params.inset = originalInset
                     widgetView.requestLayout()
+                    widgetView.doOnLayout { reportWidgetSize(item, widgetView) }
                 }
             }
             .showTracked()
@@ -723,7 +732,72 @@ class WidgetController(
         widgetHostViews.values.forEach(::applyWidgetCornerRadius)
     }
 
-    private fun applyWidgetCornerRadius(hostView: View) {
+    // The corner dialog: slide from square to a full pill (0..40dp) with
+    // the widget itself showing every step, then Save keeps exactly
+    // that. The preview writes straight onto the host view so what is
+    // seen while sliding is what gets placed.
+    fun showCornerDialog(item: LauncherItem, widgetView: View) {
+        val widgetId = item.appWidgetId ?: return
+        val stored = com.supernova.launcher.features.FeatureStore
+            .widgetCornerOverride(activity, widgetId)
+        fun effective(): Int = if (stored >= 0) stored
+            else viewModel.state.value.prefs.widgetCornerRadius
+        var value = effective().coerceIn(0, MAX_CORNER_DP)
+        fun applyRadius(dp: Int) {
+            applyWidgetCornerRadius(widgetView, dp)
+        }
+        val row = com.supernova.launcher.databinding.ItemSettingSliderBinding
+            .inflate(activity.layoutInflater)
+        fun render() {
+            row.settingValue.text = activity.getString(R.string.padding_dp_value, value)
+            row.settingSeek.progress = value
+            applyRadius(value)
+        }
+        row.settingTitle.text = activity.getString(R.string.widget_corners)
+        row.settingSeek.max = MAX_CORNER_DP
+        row.settingSeek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: android.widget.SeekBar, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                value = progress
+                render()
+            }
+            override fun onStartTrackingTouch(bar: android.widget.SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: android.widget.SeekBar) = Unit
+        })
+        fun nudge(delta: Int): Boolean {
+            val target = (value + delta).coerceIn(0, MAX_CORNER_DP)
+            if (target == value) return false
+            value = target
+            render()
+            return true
+        }
+        Steppers.hold(row.stepDown, { nudge(-1) })
+        Steppers.hold(row.stepUp, { nudge(1) })
+        render()
+        var committed = false
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.widget_corners)
+            .setView(row.root)
+            .setPositiveButton(R.string.save) { _, _ ->
+                committed = true
+                com.supernova.launcher.features.FeatureStore
+                    .setWidgetCornerOverride(activity, widgetId, value)
+                refreshWidgetCorners()
+            }
+            .setNeutralButton(R.string.option_default) { _, _ ->
+                committed = true
+                com.supernova.launcher.features.FeatureStore
+                    .setWidgetCornerOverride(activity, widgetId, -1)
+                refreshWidgetCorners()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .setOnDismissListener {
+                if (!committed) applyWidgetCornerRadius(widgetView)
+            }
+            .showTracked()
+    }
+
+    private fun applyWidgetCornerRadius(hostView: View, radiusOverrideDp: Int? = null) {
         // A per-widget corner pick (its menu) wins over the global radius.
         val widgetId = runCatching {
             (hostView as? AppWidgetHostView)?.appWidgetId
@@ -731,10 +805,11 @@ class WidgetController(
         val override = widgetId?.let {
             com.supernova.launcher.features.FeatureStore.widgetCornerOverride(activity, it)
         } ?: -1
-        val radiusDp = if (override >= 0) override
+        val radiusDp = radiusOverrideDp ?: if (override >= 0) override
             else viewModel.state.value.prefs.widgetCornerRadius
         if (hostView is com.supernova.launcher.widget.SupernovaWidgetHostView) {
             hostView.cornerRadiusPx = if (radiusDp > 0) activity.dp(radiusDp).toFloat() else 0f
+            hostView.invalidateOutline()
             return
         }
         if (radiusDp > 0) {
@@ -744,6 +819,7 @@ class WidgetController(
             hostView.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             hostView.clipToOutline = false
         }
+        hostView.invalidateOutline()
     }
 
     private class RoundedOutlineProvider(private val radiusPx: Float) : android.view.ViewOutlineProvider() {
@@ -1142,6 +1218,7 @@ class WidgetController(
         private const val RESIZE_SNAP_MS = 120L
         // The dim behind the padding dialog, which previews on the home screen.
         private const val PREVIEW_DIALOG_DIM = 0.15f
+        private const val MAX_CORNER_DP = 40
         private const val FALLBACK_PADDING_DP = 8
         // bg_widget_fallback's.
         private const val FALLBACK_CORNER_DP = 12
