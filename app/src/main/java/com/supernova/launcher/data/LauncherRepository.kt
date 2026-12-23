@@ -426,30 +426,19 @@ class LauncherRepository(private val context: Context) {
                         rank = 0
                     )
                     // Dropped beside (not on) another app: the two swap
-                    // places, like the dock's slots already do. Onto the
-                    // centre still merges into a folder above; widgets
-                    // and cross-container drops keep the old behavior.
+                    // places, like the dock's slots already do — from the
+                    // home screen or from the dock (the dock app takes
+                    // the workspace app's place and vice versa). Onto
+                    // the centre still merges into a folder above;
+                    // widgets keep the old behavior.
                     val swap = target?.takeIf {
                         it.itemType == ItemType.APP && moving.itemType == ItemType.APP &&
-                            moving.container == ContainerType.WORKSPACE &&
+                            (moving.container == ContainerType.WORKSPACE ||
+                                moving.container == ContainerType.DOCK) &&
                             it.container == ContainerType.WORKSPACE && it.id != moving.id
                     }
                     if (swap != null) {
-                        val placedMoved = moved.copy(
-                            page = swap.page, cellX = swap.cellX, cellY = swap.cellY,
-                            workspaceX = swap.workspaceX, workspaceY = swap.workspaceY
-                        )
-                        val placedSwap = swap.copy(
-                            page = moving.page, cellX = moving.cellX, cellY = moving.cellY,
-                            workspaceX = moving.workspaceX, workspaceY = moving.workspaceY
-                        )
-                        current.copy(items = current.items.map {
-                            when (it.id) {
-                                placedMoved.id -> placedMoved
-                                placedSwap.id -> placedSwap
-                                else -> it
-                            }
-                        })
+                        swappedPlaces(current, moved, moving, swap)
                     } else {
                         // Occupied destination: relocate to the nearest free
                         // cell, or bounce the drop entirely (with any
@@ -463,6 +452,43 @@ class LauncherRepository(private val context: Context) {
             // stay a folder.
             if (moving.container == ContainerType.FOLDER) withSparseFolderDissolved(next, moving.folderId) else next
         }
+    }
+
+    // The beside-drop swap of moveItemToWorkspace: the two apps trade
+    // places. From the dock, the docked app takes the workspace app's cell
+    // and the workspace app takes its dock slot; between two home cells they
+    // simply exchange cells.
+    private fun swappedPlaces(
+        current: LauncherModel,
+        moved: LauncherItem,
+        moving: LauncherItem,
+        swap: LauncherItem
+    ): LauncherModel {
+        val placedMoved = moved.copy(
+            page = swap.page, cellX = swap.cellX, cellY = swap.cellY,
+            workspaceX = swap.workspaceX, workspaceY = swap.workspaceY
+        )
+        val placedSwap = if (moving.container == ContainerType.DOCK) {
+            swap.copy(
+                container = ContainerType.DOCK,
+                rank = moving.rank,
+                folderId = null,
+                workspaceX = null,
+                workspaceY = null
+            )
+        } else {
+            swap.copy(
+                page = moving.page, cellX = moving.cellX, cellY = moving.cellY,
+                workspaceX = moving.workspaceX, workspaceY = moving.workspaceY
+            )
+        }
+        return current.copy(items = current.items.map {
+            when (it.id) {
+                placedMoved.id -> placedMoved
+                placedSwap.id -> placedSwap
+                else -> it
+            }
+        })
     }
 
     suspend fun moveItemToDock(itemId: String, rank: Int) {

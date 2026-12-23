@@ -369,6 +369,22 @@ class LauncherViewModel(
                     preferences.set(Pref.drawerTabContent, DrawerTabContent.ICON)
                 }
             }
+            // Widget corners: rounded (16dp) is the app's default. A flat 0
+            // stored by older builds becomes it once, and per-widget
+            // "Square" picks go back to following it; picking flat again in
+            // the corner slider sticks.
+            val cornerKey = "widget_corners_rounded_v1"
+            if (!com.supernova.launcher.features.FeatureStore.rawFlag(getApplication(), cornerKey)) {
+                com.supernova.launcher.features.FeatureStore.setRawFlag(getApplication(), cornerKey, true)
+                com.supernova.launcher.features.FeatureStore
+                    .migrateFlatWidgetCornerOverrides(getApplication())
+                if (ready.prefs.widgetCornerRadius == 0) {
+                    preferences.set(
+                        Pref.widgetCornerRadius,
+                        com.supernova.launcher.features.FeatureStore.DEFAULT_WIDGET_CORNER_DP
+                    )
+                }
+            }
             translateSmartFolders()
         }
         viewModelScope.launch(Dispatchers.Default) {

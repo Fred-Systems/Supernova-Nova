@@ -150,25 +150,58 @@ class KeyShortcutsActivity : AppCompatActivity() {
             isFocusable = true
         }
         var done = false
+        var captureDialog: android.app.Dialog? = null
+        fun accept(code: Int, label: String) {
+            if (done) return
+            done = true
+            // The capture dialog's job is done: close it (and the keyboard)
+            // before the next step (how the key is used, what it does).
+            field.text = null
+            captureDialog?.dismiss()
+            onKey(code, label)
+        }
         field.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN || done) return@setOnKeyListener false
-            done = true
+            // Enter (and the on-screen keyboard's ✓/Done, which is how a
+            // soft-keyboard tap confirms) is never the shortcut key: it
+            // used to be captured as "Enter" and bound, so the shortcut
+            // then did nothing useful anywhere.
+            if (keyCode == KeyEvent.KEYCODE_ENTER ||
+                keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+            ) return@setOnKeyListener false
             if (keyCode == KeyEvent.KEYCODE_ESCAPE || keyCode == KeyEvent.KEYCODE_BACK) {
+                done = true
                 field.text = null
                 return@setOnKeyListener true
             }
             val raw = KeyEvent.keyCodeToString(keyCode)
                 .removePrefix("KEYCODE_")
                 .split("_").joinToString(" ") { it.lowercase().replaceFirstChar { c -> c.uppercase() } }
-            onKey(keyCode, FeatureStore.KeyBinding.t9Label(keyCode, raw))
+            accept(keyCode, FeatureStore.KeyBinding.t9Label(keyCode, raw))
             true
         }
+        // Soft keyboards type digits and letters as text, with no key
+        // event for the listener above: the first typed character is
+        // the key being asked for.
+        field.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val c = s?.firstOrNull { !it.isWhitespace() }
+                if (!done && c != null) {
+                    val code = keyCodeForChar(c)
+                    if (code >= 0) accept(code, FeatureStore.KeyBinding.t9Label(code, c.toString()))
+                }
+            }
+        })
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(NovaUi.body(this@KeyShortcutsActivity, hint))
             addView(field)
         }
         val dialog = NovaUi.dialog(this, "Keyboard shortcut", column)
+        captureDialog = dialog
         field.requestFocus()
         dialog.setOnDismissListener { column.removeView(field) }
     }
@@ -224,11 +257,18 @@ class KeyShortcutsActivity : AppCompatActivity() {
             val pm = packageManager
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val locked = FeatureStore.lockedApps(this@KeyShortcutsActivity)
+            // Inside Safe Mode only apps allowed there can be bound.
+            val safeAllowed = if (FeatureStore.safeLocked(this@KeyShortcutsActivity)) {
+                FeatureStore.safeAllowedApps(this@KeyShortcutsActivity)
+            } else null
             val apps = pm.queryIntentActivities(intent, 0)
                 .mapNotNull { resolve ->
                     val info = resolve.activityInfo
                     val key = "0/${info.packageName}/${info.name}"
                     if (key in locked) null
+                    else if (safeAllowed != null && key !in safeAllowed &&
+                        info.packageName != packageName
+                    ) null
                     else Triple(
                         resolve.loadLabel(pm).toString(),
                         "${info.packageName}/${info.name}",
@@ -296,4 +336,13 @@ class KeyShortcutsActivity : AppCompatActivity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+}
+
+// A typed letter or number as a key code (soft keyboards send no key
+// events for these — they commit text instead).
+private fun keyCodeForChar(c: Char): Int = when {
+    c in '0'..'9' -> KeyEvent.KEYCODE_0 + (c - '0')
+    c in 'A'..'Z' -> KeyEvent.KEYCODE_A + (c - 'A')
+    c in 'a'..'z' -> KeyEvent.KEYCODE_A + (c - 'a')
+    else -> -1
 }

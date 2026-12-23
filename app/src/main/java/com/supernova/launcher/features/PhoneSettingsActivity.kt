@@ -107,8 +107,6 @@ class PhoneSettingsActivity : AppCompatActivity() {
                 icon = com.supernova.launcher.R.drawable.ic_set_battery),
             Row("Security", "Lock screen and credentials", "android.settings.SECURITY_SETTINGS",
                 icon = com.supernova.launcher.R.drawable.ic_feat_safe),
-            Row("Privacy", "Permissions and privacy dashboard", "android.settings.PRIVACY_SETTINGS",
-                icon = com.supernova.launcher.R.drawable.ic_set_eye),
             Row("Language and input", "Keyboard and languages", "android.settings.INPUT_METHOD_SETTINGS",
                 icon = com.supernova.launcher.R.drawable.ic_settings_language),
             Row("Date and time", "Automatic date and time zone", "android.settings.DATE_SETTINGS",

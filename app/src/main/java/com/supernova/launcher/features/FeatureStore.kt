@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.app.NotificationCompat
+import com.supernova.launcher.appGraph
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,6 +19,10 @@ import java.util.UUID
 // feed posts and habit history. Deliberately device-local and never part of
 // a backup export, so a shared backup cannot carry keys or the Safe code.
 object FeatureStore {
+
+    // The app's default widget corner radius: rounded, and still slideable
+    // to flat. Matches LauncherPrefs' own default for the setting.
+    const val DEFAULT_WIDGET_CORNER_DP = 16
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences("nova_features", Context.MODE_PRIVATE)
@@ -822,6 +827,44 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setSafeAllowedApps(context: Context, apps: Set<String>) =
         prefs(context).edit().putStringSet("safe_allowed", apps).apply()
 
+    // The packages behind the allowed keys, for filters that work by
+    // package (widget pickers, usage statistics).
+    fun safeAllowedPackages(context: Context): Set<String> =
+        safeAllowedApps(context).mapNotNull { it.split('/').getOrNull(1) }.toSet()
+
+    // Where Safe Mode shows its search bar(s): home screen and/or drawer,
+    // chosen in setup. At least one always stays on (the drawer alone by
+    // default, the home bar off). The chosen bars are also how the code
+    // is typed to leave Safe Mode.
+    fun safeBarOnHome(context: Context): Boolean =
+        prefs(context).getBoolean("safe_bar_home", false)
+    fun safeBarOnDrawer(context: Context): Boolean =
+        prefs(context).getBoolean("safe_bar_drawer", true) || !safeBarOnHome(context)
+    fun setSafeBars(context: Context, home: Boolean, drawer: Boolean) {
+        if (!home && !drawer) return
+        prefs(context).edit()
+            .putBoolean("safe_bar_home", home)
+            .putBoolean("safe_bar_drawer", drawer)
+            .apply()
+    }
+
+    // Pictures the user adds to the built-in wallpapers from Files: their
+    // own folder (files/builtin_wallpapers), browsed and applied beside
+    // the built-in set, and optionally rotated daily.
+    fun myWallpapersDir(context: Context): java.io.File =
+        java.io.File(context.applicationContext.filesDir, "builtin_wallpapers").apply { mkdirs() }
+    fun myWallpaperFiles(context: Context): List<java.io.File> =
+        myWallpapersDir(context).listFiles()?.filter { it.isFile }
+            ?.sortedWith(com.supernova.launcher.data.LabelOrder.by { it.name }) ?: emptyList()
+
+    // What the daily switch (dailyRandom) rotates through: "builtin"
+    // (the built-in collection, theme-filtered), "folder" (only the
+    // user's added folder), or "both".
+    fun dailyRandomSource(context: Context): String =
+        prefs(context).getString("daily_random_source", "builtin") ?: "builtin"
+    fun setDailyRandomSource(context: Context, source: String) =
+        prefs(context).edit().putString("daily_random_source", source).apply()
+
     fun safeLocked(context: Context): Boolean = prefs(context).getBoolean("safe_locked", false)
 
     // The feed inside Safe Mode: off unless the admin turns it on in setup.
@@ -837,11 +880,63 @@ If you change this file, tell the user. It's your soul, and they should know."""
         // and Safe widget reveals reset for the next visit.
         clearSettingsUnlock(context)
         setWidgetRevealStage(context, 0)
+        // The home layout's own lock is not Safe Mode's: entering keeps
+        // whatever it was, leaving puts it back (an old session already
+        // inside Safe has nothing kept, so it is released, as before).
+        if (locked != was) keepDesktopLock(context, entering = locked)
         // The wallpaper in force before Safe Mode is kept and put back
         // on leaving, so changes made inside (built-in / weather / live
         // only) never leak into the regular home screen.
         if (locked && !was) capturePreSafeWallpaper(context)
         if (!locked && was) restorePreSafeWallpaper(context)
+    }
+
+    // Save the layout lock on the way in, put it back on the way out.
+    private fun keepDesktopLock(context: Context, entering: Boolean) {
+        val p = prefs(context)
+        if (entering) {
+            val current = runCatching {
+                context.applicationContext.appGraph.preferences.latest?.desktopLocked
+            }.getOrNull()
+            if (current != null) {
+                p.edit()
+                    .putBoolean("desktop_lock_before_safe", current)
+                    .putBoolean("desktop_lock_captured", true)
+                    .apply()
+            }
+            return
+        }
+        val captured = if (p.getBoolean("desktop_lock_captured", false)) {
+            p.getBoolean("desktop_lock_before_safe", false)
+        } else {
+            false
+        }
+        p.edit()
+            .remove("desktop_lock_before_safe")
+            .putBoolean("desktop_lock_captured", false)
+            .apply()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                context.applicationContext.appGraph.preferences
+                    .set(com.supernova.launcher.data.Pref.desktopLocked, captured)
+            }
+        }
+    }
+
+    // One-time: widget corners used to end up flat (a stored global 0, or a
+    // per-widget "Square" pick from the old corner menu). The dialog now
+    // starts rounded (16dp) and can still be slid to flat, which sticks.
+    fun migrateFlatWidgetCornerOverrides(context: Context) {
+        val p = prefs(context)
+        val editor = p.edit()
+        var changed = false
+        p.all.forEach { (key, value) ->
+            if (key.startsWith("widget_corner_") && value == 0) {
+                editor.putInt(key, -1)
+                changed = true
+            }
+        }
+        if (changed) editor.apply()
     }
 
     private fun preSafeWallpaperFile(context: Context): java.io.File =

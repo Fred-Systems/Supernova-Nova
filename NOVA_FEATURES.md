@@ -19,8 +19,13 @@ the new screens use the same sheet, pill and card drawables.
   starts with no apps), then lock it.
 - While locked, only those apps appear in the drawer, search and pickers.
   Hidden and locked-out apps never show in the widget picker or the
-  activities picker. The layout is frozen (desktop lock), so nothing can
-  be added, moved or changed.
+  activities picker. Your own layout lock works as it does outside Safe
+  Mode (it is kept on the way in and put back on the way out; Safe Mode
+  does not force it on).
+- The search bar inside Safe Mode shows where setup says: on the home
+  screen, in the app drawer, or both. At least one always stays on (the
+  drawer bar by default, the home bar off), since typing the code there
+  is a way out.
 - Leaving needs the code again. Entry points: the top-corner SAFE button,
   the "Safe Mode" app icon, and Settings > Nova > Safe Mode.
 - The AI and AI wallpapers can each be hidden behind the same code

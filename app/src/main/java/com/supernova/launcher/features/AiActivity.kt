@@ -222,10 +222,15 @@ class AiActivity : AppCompatActivity() {
             textSize = 19f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(android.graphics.Color.WHITE)
+            // A long name ends with … instead of pushing the header apart.
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         modelLabel = TextView(this).apply {
             textSize = 12f
             setTextColor(0xCCFFFFFF.toInt())
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         statusLabel = TextView(this).apply {
             text = "Ready"
@@ -1970,10 +1975,15 @@ class AiActivity : AppCompatActivity() {
             chats.filter { it.id != FeatureStore.MAIN_ID }
         ordered.forEach { chat ->
             val row = NovaUi.row(this)
+            // The title takes the space the buttons leave: a long name
+            // ellipsizes instead of pushing Rename/Delete off the row.
             row.addView(NovaUi.smallButton(this, chat.title.ifBlank { "Chat" }) {
                 tempChat = null; chatId = chat.id; refreshHeader(); refreshMessages()
                 dlg?.dismiss()
-            })
+            }.apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(NovaUi.smallButton(this, "Rename") { renameChat(chat.id) })
             if (chat.id == FeatureStore.MAIN_ID) {
                 row.addView(NovaUi.smallButton(this, "Clear") {

@@ -125,44 +125,31 @@ object WidgetPickerGroups {
     // package and sorted by label. Runs off the main thread (binder + icons).
     fun build(
         context: Context,
-        cellWidthPx: Int,
-        cellHeightPx: Int,
-        cols: Int,
-        rows: Int,
-        filterPackage: String? = null,
-        filter: ((android.appwidget.AppWidgetProviderInfo) -> Boolean)? = null,
+        grid: CellGrid,
+        query: Query = Query(),
         icons: WidgetPickerIcons = WidgetPickerIcons(),
         // Nova: packages of hidden apps (and, while Safe Mode is locked, of
         // every app not allowed inside). Locked and hidden apps never show
         // in the widget picker. The launcher's own package always shows,
         // for its built-in widgets.
-        hiddenPackages: Set<String> = emptySet(),
-        // Safe Mode widget-search reveal stage: 1 = every non-locked app,
-        // 2 = restricted apps too (their exclusion rides hiddenPackages).
-        revealSafe: Int = 0
+        hiddenPackages: Set<String> = emptySet()
     ): List<WidgetPickerGroup> {
-        val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
-        val allowedPkgs: Set<String>? = if (safeLocked && revealSafe == 0) {
-            com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
-                .mapNotNull { it.split('/').getOrNull(1) }
-                .toSet() + context.packageName
-        } else null
+        val allowedPkgs: Set<String>? = allowedPackages(context)
         fun allowed(pkg: String): Boolean =
-            pkg == context.packageName || (pkg !in hiddenPackages && (allowedPkgs == null || pkg in allowedPkgs))
+            packageAllowed(context, pkg, hiddenPackages, allowedPkgs)
         val pm = context.packageManager
         val me = Process.myUserHandle()
         val mySerial = runCatching {
             context.getSystemService(UserManager::class.java)?.getSerialNumberForUser(me)
         }.getOrNull() ?: 0L
-        val grid = CellGrid(cellWidthPx, cellHeightPx, cols, rows)
         val providers = AppWidgetManager.getInstance(context)
             .getInstalledProvidersForProfile(me)
             .filter(WidgetFeatures::listable)
             // Our own widgets ride in the launcher group at the top.
             .filter { it.provider.packageName != context.packageName }
             .filter { allowed(it.provider.packageName) }
-            .filter { filterPackage == null || it.provider.packageName == filterPackage }
-            .filter { filter == null || filter(it) }
+            .filter { query.filterPackage == null || it.provider.packageName == query.filterPackage }
+            .filter { query.filter == null || query.filter(it) }
 
         val widgetsByPackage = providers.groupBy { it.provider.packageName }
 
@@ -170,8 +157,8 @@ object WidgetPickerGroups {
             pm.queryIntentActivities(Intent(Intent.ACTION_CREATE_SHORTCUT), 0)
         }.getOrDefault(emptyList())
             .filter { allowed(it.activityInfo.packageName) }
-            .filter { filterPackage == null || it.activityInfo.packageName == filterPackage }
-            .filter { filter == null }
+            .filter { query.filterPackage == null || it.activityInfo.packageName == query.filterPackage }
+            .filter { query.filter == null }
             .groupBy { it.activityInfo.packageName }
 
         val packages = (widgetsByPackage.keys + shortcutsByPackage.keys).distinct()
@@ -191,10 +178,8 @@ object WidgetPickerGroups {
             }
         }
         // Work widgets of hidden or locked apps are left out like personal ones.
-        val workFilter: (AppWidgetProviderInfo) -> Boolean = {
-            it.provider.packageName !in hiddenPackages && (filter?.invoke(it) ?: true)
-        }
-        return (personal + workGroups(context, filterPackage, workFilter, grid, icons))
+        val workFilter = workFilterOf(hiddenPackages, allowedPkgs, query.filter)
+        return (personal + workGroups(context, query.filterPackage, workFilter, grid, icons))
             .sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
     }
 
@@ -298,7 +283,15 @@ object WidgetPickerGroups {
         hiddenApps.mapNotNull { it.split('/').getOrNull(1) }.toSet() + lockedPackages
 
     // The cell size and grid a widget's starting spans are worked out on.
-    private class CellGrid(val cellWidthPx: Int, val cellHeightPx: Int, val cols: Int, val rows: Int)
+    // Public: build takes one instead of four separate numbers.
+    class CellGrid(val cellWidthPx: Int, val cellHeightPx: Int, val cols: Int, val rows: Int)
+
+    // What narrows the picker: one app only (the popup menu's "Widgets"
+    // row) and/or a filter (Replace offers search widgets only).
+    class Query(
+        val filterPackage: String? = null,
+        val filter: ((AppWidgetProviderInfo) -> Boolean)? = null
+    )
 
     private fun widgetEntries(
         context: Context,
@@ -355,7 +348,17 @@ object WidgetPickerGroups {
                 isPrivateSpace(launcherApps, it)
             } != null
         }.getOrDefault(false)
+        // Inside Safe Mode the assistant, notifications-expansion, feed
+        // and usage-statistics shortcuts are not offered at all.
+        val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(context)
         val offered = ActionShortcut.offered(ActionShortcut.homeChoices, hasPrivateSpace)
+            .filterNot { action ->
+                safeLockedNow && action in setOf(
+                    GestureAction.ASSISTANT,
+                    GestureAction.EXPAND_NOTIFICATIONS,
+                    GestureAction.OPEN_FEED
+                )
+            }
         // Only the row's own icon is drawn up front, so this row is ready
         // to show the moment the sheet opens; the action tiles are drawn
         // when it is opened.
@@ -364,7 +367,8 @@ object WidgetPickerGroups {
             label = context.getString(R.string.app_name),
             icon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile),
             widgetCount = orderedInfos.size,
-            shortcutCount = offered.size + 2 + (if (cornerButtons) 2 else 0),
+            shortcutCount = offered.size + 1 + (if (safeLockedNow) 0 else 1) +
+                (if (cornerButtons) 2 else 0),
         ) {
             val actions = offered.map { action ->
                 WidgetPickerEntry.Shortcut(
@@ -392,8 +396,37 @@ object WidgetPickerGroups {
             val appIcon = context.getDrawable(R.mipmap.ic_launcher)?.let(renderTile)
             WidgetPickerContents(
                 widgetEntries(context, orderedInfos, appLabel, appIcon, grid),
-                buttons + actions + listOf(activities, stats)
+                buttons + actions + listOf(activities) + (if (safeLockedNow) emptyList() else listOf(stats))
             )
         }
     }
+}
+
+// The packages allowed in the widget picker while Safe Mode is locked: the
+// allowed apps' own packages (plus the launcher's, for its widgets), or
+// null outside Safe Mode.
+private fun allowedPackages(context: Context): Set<String>? =
+    if (com.supernova.launcher.features.FeatureStore.safeLocked(context)) {
+        com.supernova.launcher.features.FeatureStore.safeAllowedApps(context)
+            .mapNotNull { it.split('/').getOrNull(1) }
+            .toSet() + context.packageName
+    } else null
+
+private fun packageAllowed(
+    context: Context,
+    pkg: String,
+    hiddenPackages: Set<String>,
+    allowedPkgs: Set<String>?
+): Boolean = pkg == context.packageName ||
+    (pkg !in hiddenPackages && (allowedPkgs == null || pkg in allowedPkgs))
+
+// Work-profile widgets follow the same hidden, locked and Safe rules.
+private fun workFilterOf(
+    hiddenPackages: Set<String>,
+    allowedPkgs: Set<String>?,
+    filter: ((AppWidgetProviderInfo) -> Boolean)?
+): (AppWidgetProviderInfo) -> Boolean = { info ->
+    info.provider.packageName !in hiddenPackages &&
+        (allowedPkgs == null || info.provider.packageName in allowedPkgs) &&
+        (filter?.invoke(info) ?: true)
 }

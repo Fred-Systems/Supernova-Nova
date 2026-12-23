@@ -515,7 +515,7 @@ class SearchController(
                             )
                     }
                 }
-                viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, true)
+                // The user's own layout lock is not Safe Mode's to flip.
                 surface.orchestrator.cancel()
                 surface.dismiss()
                 android.widget.Toast.makeText(
@@ -545,7 +545,6 @@ class SearchController(
                             .graph.repository.exitSafeModel()
                     }
                 }
-                viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, false)
                 surface.orchestrator.cancel()
                 surface.dismiss()
                 android.widget.Toast.makeText(

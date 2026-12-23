@@ -122,12 +122,19 @@ class CarouselConfigActivity : AppCompatActivity() {
                 (application as SupernovaApp).graph.preferences.snapshot().hiddenApps
             }.getOrDefault(emptySet())
             val locked = FeatureStore.lockedApps(this@CarouselConfigActivity)
+            // Inside Safe Mode only apps allowed there are offered.
+            val safeAllowed = if (FeatureStore.safeLocked(this@CarouselConfigActivity)) {
+                FeatureStore.safeAllowedApps(this@CarouselConfigActivity)
+            } else null
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val rows = pm.queryIntentActivities(intent, 0)
                 .mapNotNull { resolve ->
                     val info = resolve.activityInfo
                     val key = "0/${info.packageName}/${info.name}"
                     if (key in hidden || key in locked) return@mapNotNull null
+                    if (safeAllowed != null && key !in safeAllowed &&
+                        info.packageName != packageName
+                    ) return@mapNotNull null
                     Row(
                         CarouselApp(
                             info.packageName, info.name,

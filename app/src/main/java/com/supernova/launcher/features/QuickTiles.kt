@@ -110,9 +110,6 @@ object QuickTiles {
             QuickTile("location", "Location", R.drawable.ic_set_pin) {
                 open(it, Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             },
-            QuickTile("privacy", "Privacy", R.drawable.ic_set_eye) {
-                open(it, Settings.ACTION_PRIVACY_SETTINGS)
-            },
             // Apps opens Phone Settings' own Apps area (locked apps out,
             // Safe Mode: allowed apps only) — never the system Apps screen.
             QuickTile("apps", "Apps", R.drawable.ic_settings_icons) {
@@ -120,9 +117,6 @@ object QuickTiles {
             },
             QuickTile("alert", "Alarm and clock", R.drawable.ic_menu_limits) {
                 open(it, "android.intent.action.SHOW_ALARMS", Settings.ACTION_SETTINGS)
-            },
-            QuickTile("ai", "Nova AI", R.drawable.ic_feat_ai) {
-                openActivity(it, AiActivity::class.java)
             },
             QuickTile("safe", "Safe Mode", R.drawable.ic_feat_safe) {
                 openActivity(it, SafeModeActivity::class.java)
@@ -147,9 +141,19 @@ object QuickTiles {
 
     fun byId(id: String): QuickTile? = ALL.firstOrNull { it.id == id }
 
+    // Tiles that may be offered or shown right now: usage statistics
+    // stays out inside Safe Mode (its numbers there cover allowed apps
+    // only, and the tile is not offered there at all).
+    fun available(context: Context): List<QuickTile> =
+        ALL.filter { !FeatureStore.safeLocked(context) || it.id != "stats" }
+
     // In the user's order; the defaults until they choose.
-    fun selected(context: Context): List<QuickTile> =
-        FeatureStore.quickTiles(context).mapNotNull(::byId).ifEmpty { DEFAULTS.mapNotNull(::byId) }
+    fun selected(context: Context): List<QuickTile> {
+        val allowed = available(context).map { it.id }.toSet()
+        return FeatureStore.quickTiles(context).mapNotNull(::byId)
+            .filter { it.id in allowed }
+            .ifEmpty { DEFAULTS.mapNotNull(::byId) }
+    }
 }
 
 // A tapped tile: the tile's action runs here, so it can fall back when a

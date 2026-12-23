@@ -264,11 +264,12 @@ class HomeEditController(
                 host.openSettings()
             }
         }
-        // Chip offers are re-decided on every entry: no Locked apps or
-        // Wallpaper offer while Safe Mode is locked, and the Supernova
-        // Settings chip follows its toggle.
+        // Chip offers are re-decided on every entry: the Wallpapers chip
+        // stays offered inside Safe Mode too (its dialog there only
+        // offers built-in, weather-based and live weather wallpapers),
+        // while Locked apps and the Supernova Settings chip stay out.
         val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(activity)
-        ov.editChipWallpapers.visibility = if (safeLockedNow) View.GONE else View.VISIBLE
+        ov.editChipWallpapers.visibility = View.VISIBLE
         // The locked-apps chip also goes while the restricted area is
         // hidden: nothing about it is offered then, toggle or not.
         ov.editChipSettings.visibility =
@@ -378,7 +379,8 @@ class HomeEditController(
             if (isOpen && adapter.isEmpty) adapter.submit(listOf(own), expandAll = false)
             val apps = withContext(Dispatchers.Default) {
                 WidgetPickerGroups.build(
-                    activity, cellWidth, cellHeight, cols, rows, icons = icons,
+                    activity, WidgetPickerGroups.CellGrid(cellWidth, cellHeight, cols, rows),
+                    icons = icons,
                     hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
                         viewModel.state.value.prefs.hiddenApps,
                         if (includeLocked) emptySet()

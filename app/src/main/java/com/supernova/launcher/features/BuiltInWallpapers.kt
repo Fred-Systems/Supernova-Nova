@@ -1,6 +1,7 @@
 package com.supernova.launcher.features
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -28,7 +29,10 @@ object BuiltInWallpapers {
         val kind: Kind,
         // Bundled picture (assets/...webp|jpg) for PHOTO entries: the 33
         // weather images and the real photographs.
-        val asset: String = ""
+        val asset: String = "",
+        // A picture from the user's own added folder (absolute path);
+        // "" for everything bundled or drawn.
+        val file: String = ""
     )
 
     private fun c(hex: String): Int = Color.parseColor(hex)
@@ -121,6 +125,29 @@ object BuiltInWallpapers {
     fun ofTheme(theme: String): List<Entry> =
         if (theme.isBlank() || theme == "All") ALL else ALL.filter { it.theme == theme }
 
+    // The user's own added pictures, as entries in the "Mine" section.
+    // Never offered inside Safe Mode: there, only the bundled set shows.
+    fun mineEntries(context: android.content.Context): List<Entry> =
+        FeatureStore.myWallpaperFiles(context).map { file ->
+            Entry(
+                id = "mine_" + file.nameWithoutExtension,
+                name = file.nameWithoutExtension,
+                theme = "Mine",
+                top = 0, bottom = 0, accent = 0,
+                kind = Kind.PHOTO,
+                file = file.absolutePath
+            )
+        }
+
+    fun entriesWithMine(context: android.content.Context): List<Entry> =
+        if (FeatureStore.safeLocked(context)) ALL else ALL + mineEntries(context)
+
+    fun ofTheme(context: android.content.Context, theme: String): List<Entry> = when {
+        theme.isBlank() || theme == "All" -> entriesWithMine(context)
+        theme == "Mine" -> if (FeatureStore.safeLocked(context)) emptyList() else mineEntries(context)
+        else -> ALL.filter { it.theme == theme }
+    }
+
     // Deterministic choice for a day, so every phone shows the same daily
     // wallpaper and there is nothing to store but the day it ran.
     fun dailyFor(dayKey: String, theme: String): Entry {
@@ -129,13 +156,61 @@ object BuiltInWallpapers {
         return pool[(seed and 0x7FFFFFFFL).toInt() % pool.size]
     }
 
+    // The daily choice with its picture source: the built-in collection
+    // (theme-filtered), only the user's folder, or both. Inside Safe
+    // Mode the folder never contributes, whatever the source says.
+    fun dailyFor(
+        context: android.content.Context, dayKey: String, theme: String, source: String
+    ): Entry {
+        val mine = if (FeatureStore.safeLocked(context)) emptyList() else mineEntries(context)
+        val pool = when (source) {
+            "folder" -> mine.ifEmpty { ofTheme(theme) }
+            "both" -> ofTheme(context, theme)
+            else -> ofTheme(theme)
+        }.ifEmpty { ALL }
+        val seed = (dayKey + theme + source).hashCode().toLong()
+        return pool[(seed and 0x7FFFFFFFL).toInt() % pool.size]
+    }
+
+    // A folder picture centre-cropped to the size, like the bundled
+    // photographs decode.
+    private fun decodeFileCenterCrop(path: String, width: Int, height: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= width &&
+            bounds.outHeight / (sample * 2) >= height
+        ) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeFile(path, opts)?.let { decoded ->
+            if (decoded.width == width && decoded.height == height) {
+                decoded
+            } else {
+                val scale = maxOf(width.toFloat() / decoded.width, height.toFloat() / decoded.height)
+                val scaledW = (decoded.width * scale).toInt().coerceAtLeast(width)
+                val scaledH = (decoded.height * scale).toInt().coerceAtLeast(height)
+                val scaled = Bitmap.createScaledBitmap(decoded, scaledW, scaledH, true)
+                if (scaled !== decoded) decoded.recycle()
+                val left = ((scaledW - width) / 2).coerceAtLeast(0)
+                val top = ((scaledH - height) / 2).coerceAtLeast(0)
+                val cropped = Bitmap.createBitmap(scaled, left, top, width, height)
+                if (cropped !== scaled) scaled.recycle()
+                cropped
+            }
+        }
+    }
+
     // The wallpaper at width x height, with a context for photo entries
     // (bundled pictures decode centre-cropped to the size).
     fun render(context: android.content.Context, entry: Entry, width: Int, height: Int): Bitmap {
-        if (entry.asset.isNotBlank()) {
-            WeatherWallpapers.decodeAsset(context, entry.asset, width, height)?.let { return it }
-        }
-        return render(entry, width, height)
+        val fromFile = if (entry.file.isNotBlank()) {
+            decodeFileCenterCrop(entry.file, width, height)
+        } else null
+        val fromAsset = if (fromFile == null && entry.asset.isNotBlank()) {
+            WeatherWallpapers.decodeAsset(context, entry.asset, width, height)
+        } else null
+        return fromFile ?: fromAsset ?: render(entry, width, height)
     }
 
     // The wallpaper at width x height (drawn entries; photo entries need

@@ -297,6 +297,115 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
         }
     }
 
+    // Apps-area rearrange: hold an app inside the widget, then move it
+    // around; letting go puts it in that app's place (the saved order
+    // changes, the others keep theirs).
+    private var appsDownRawX = 0f
+    private var appsDownRawY = 0f
+    private var appsCurRawX = 0f
+    private var appsCurRawY = 0f
+    private var appsStealing = false
+    private var appsDragCell: View? = null
+    private var appsDragFrom = -1
+    private var appsUnclipped: List<Pair<ViewGroup, Boolean>> = emptyList()
+
+    private fun isAppsAreaWidget(): Boolean = runCatching {
+        val info = android.appwidget.AppWidgetManager.getInstance(context)
+            .getAppWidgetInfo(appWidgetId)
+        info?.provider?.packageName == context.packageName &&
+            info.provider.className.endsWith("AppsAreaWidgetProvider")
+    }.getOrDefault(false)
+
+    private fun appsAreaCells(): List<View> {
+        val rows = findViewById<ViewGroup>(com.supernova.launcher.R.id.widget_apps_area_rows)
+            ?: return emptyList()
+        val cells = mutableListOf<View>()
+        for (r in 0 until rows.childCount) {
+            val row = rows.getChildAt(r) as? ViewGroup ?: continue
+            for (c in 0 until row.childCount) {
+                val cell = row.getChildAt(c)
+                // Only real app cells: the spacers padding a short last row
+                // are not drop targets.
+                if (cell.id == com.supernova.launcher.R.id.widget_apps_area_cell) cells.add(cell)
+            }
+        }
+        return cells
+    }
+
+    // Whether a point on the screen is inside this view.
+    private fun View.hasPointOnScreen(x: Float, y: Float): Boolean {
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        return x >= loc[0] && x < loc[0] + width && y >= loc[1] && y < loc[1] + height
+    }
+
+    private fun cellIndexAt(rawX: Float, rawY: Float, cells: List<View>): Int =
+        cells.indexOfFirst { it.hasPointOnScreen(rawX, rawY) }
+
+    private val appsPickup = Runnable {
+        if (appsStealing) return@Runnable
+        val slop = touchSlop * 2
+        if (abs(appsCurRawX - appsDownRawX) > slop || abs(appsCurRawY - appsDownRawY) > slop) {
+            return@Runnable
+        }
+        val cells = appsAreaCells()
+        val index = cellIndexAt(appsDownRawX, appsDownRawY, cells)
+        val cell = cells.getOrNull(index) ?: return@Runnable
+        appsDragCell = cell
+        appsDragFrom = index
+        appsStealing = true
+        // Ours now: the widget's own long-press menu stays out of it.
+        removeCallbacks(longPressCheck)
+        // The dragged cell must draw outside its row while it travels.
+        val unclipped = mutableListOf<Pair<ViewGroup, Boolean>>()
+        var parent = cell.parent as? ViewGroup
+        while (parent != null && parent !== this) {
+            unclipped.add(parent to parent.clipChildren)
+            parent.clipChildren = false
+            parent = parent.parent as? ViewGroup
+        }
+        appsUnclipped = unclipped
+        // On top of its row, and the row on top of the rows after it, so
+        // the dragged app is never drawn under a neighbour.
+        (cell.parent as? ViewGroup)?.let { row ->
+            row.bringChildToFront(cell)
+            (row.parent as? ViewGroup)?.bringChildToFront(row)
+        }
+        cell.scaleX = APPS_DRAG_SCALE
+        cell.scaleY = APPS_DRAG_SCALE
+    }
+
+    private fun finishAppsDrag(step: Boolean) {
+        val cell = appsDragCell
+        appsStealing = false
+        appsDragCell = null
+        val from = appsDragFrom
+        appsDragFrom = -1
+        var to = -1
+        if (step && cell != null && from >= 0) {
+            val loc = IntArray(2)
+            cell.getLocationOnScreen(loc)
+            val cx = loc[0] + cell.width / 2f
+            val cy = loc[1] + cell.height / 2f
+            to = appsAreaCells().indexOfFirst { other ->
+                other !== cell && other.hasPointOnScreen(cx, cy)
+            }
+        }
+        if (cell != null) {
+            cell.translationX = 0f
+            cell.translationY = 0f
+            cell.scaleX = 1f
+            cell.scaleY = 1f
+        }
+        appsUnclipped.forEach { (group, clipped) -> group.clipChildren = clipped }
+        appsUnclipped = emptyList()
+        if (to >= 0 && to != from) {
+            com.supernova.launcher.features.AppsAreaWidgetProvider
+                .moveDisplayedApp(context, appWidgetId, from, to)
+        }
+        com.supernova.launcher.features.AppsAreaWidgetProvider.refresh(context, appWidgetId)
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -316,9 +425,11 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
                     carVelocity?.recycle()
                     carVelocity = android.view.VelocityTracker.obtain().also { it.addMovement(ev) }
                 }
+                appsAreaDown(ev)
                 postDelayed(longPressCheck, ViewConfiguration.getLongPressTimeout().toLong())
             }
             MotionEvent.ACTION_MOVE -> {
+                if (appsAreaMove(ev)) return true
                 if (abs(ev.x - downX) > touchSlop || abs(ev.y - downY) > touchSlop) {
                     removeCallbacks(longPressCheck)
                 }
@@ -337,26 +448,75 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPressCheck)
+                removeCallbacks(appsPickup)
                 carVelocity?.recycle()
                 carVelocity = null
             }
         }
-        return longPressFired || carStealing
+        return longPressFired || carStealing || appsStealing
+    }
+
+    // The apps-area pieces of the touch stream: a hold starts the lift,
+    // later moves drag it, a lift finishes it (see appsPickup above).
+    private fun appsAreaDown(ev: MotionEvent) {
+        if (!isAppsAreaWidget()) return
+        appsDownRawX = ev.rawX
+        appsDownRawY = ev.rawY
+        appsCurRawX = ev.rawX
+        appsCurRawY = ev.rawY
+        removeCallbacks(appsPickup)
+        postDelayed(appsPickup, APPS_PICKUP_MS)
+    }
+
+    private fun appsAreaMove(ev: MotionEvent): Boolean {
+        appsCurRawX = ev.rawX
+        appsCurRawY = ev.rawY
+        if (!appsStealing) return false
+        appsDragCell?.let { cell ->
+            cell.translationX = ev.rawX - appsDownRawX
+            cell.translationY = ev.rawY - appsDownRawY
+        }
+        return true
+    }
+
+    // The carousel's side of the touch stream once a swipe is being stolen.
+    private fun carouselDragTouch(ev: MotionEvent) {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                carVelocity?.addMovement(ev)
+                val dx = ev.x - carDownX
+                translationX = (dx * 0.35f).coerceIn(-carMaxDrag(), carMaxDrag())
+            }
+            MotionEvent.ACTION_UP -> finishCarouselSwipe(step = true)
+            MotionEvent.ACTION_CANCEL -> finishCarouselSwipe(step = false)
+        }
+    }
+
+    // The apps area's side of it: the lifted app follows the finger, and a
+    // lift settles it.
+    private fun appsAreaDragTouch(ev: MotionEvent) {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE -> appsDragCell?.let { cell ->
+                cell.translationX = ev.rawX - appsDownRawX
+                cell.translationY = ev.rawY - appsDownRawY
+            }
+            MotionEvent.ACTION_UP -> finishAppsDrag(step = true)
+            MotionEvent.ACTION_CANCEL -> finishAppsDrag(step = false)
+        }
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        if (carStealing) {
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_MOVE -> {
-                    carVelocity?.addMovement(ev)
-                    val dx = ev.x - carDownX
-                    translationX = (dx * 0.35f).coerceIn(-carMaxDrag(), carMaxDrag())
-                }
-                MotionEvent.ACTION_UP -> finishCarouselSwipe(step = true)
-                MotionEvent.ACTION_CANCEL -> finishCarouselSwipe(step = false)
-            }
-            return true
+        when {
+            appsStealing -> appsAreaDragTouch(ev)
+            carStealing -> carouselDragTouch(ev)
+            else -> onWidgetTouch(ev)
         }
+        // Consume the stolen stream so an intercepted gesture doesn't fall
+        // through to the workspace beneath the widget.
+        return true
+    }
+
+    private fun onWidgetTouch(ev: MotionEvent) {
         when (ev.actionMasked) {
             // A press no child took comes here directly, past the intercept
             // above, so the slop check has to be made here too: without it a
@@ -371,9 +531,6 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 longPressFired = false
             }
         }
-        // Consume the stolen stream so an intercepted gesture doesn't fall
-        // through to the workspace beneath the widget.
-        return true
     }
 
     // True while the hosted content is driving the current gesture: either it
@@ -407,6 +564,13 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
         super.cancelLongPress()
         removeCallbacks(longPressCheck)
         longPressFired = false
+    }
+
+    private companion object {
+        // How long an app in the apps area is held before it lifts.
+        const val APPS_PICKUP_MS = 380L
+        // How much a lifted app grows while it is dragged.
+        const val APPS_DRAG_SCALE = 1.15f
     }
 }
 

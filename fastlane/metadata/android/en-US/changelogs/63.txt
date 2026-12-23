@@ -1,0 +1,33 @@
+Supernova Nova v0.4.27
+
+Search bars in Safe Mode
+- Safe Mode setup now chooses where its search bar shows while locked: the home screen, the app drawer, or both. At least one always stays on; the drawer bar is on by default, the home bar off. The code that leaves Safe Mode can be typed into either.
+
+Your layout lock stays yours
+- Going into Safe Mode no longer switches your layout lock on (which made everything in Safe Mode feel locked), and leaving no longer overrides it either: it is kept on the way in and put back on the way out. Shortcuts and widgets added inside Safe Mode now appear.
+
+Wallpapers
+- The Wallpapers chip is offered in Safe Mode's edit mode again: there it only offers built-in, Weather and time based, and Live weather. A wallpaper set inside Safe Mode stays inside; leaving puts your regular one back, unless nothing changed (then it is left untouched, lock screen included).
+- New My wallpapers card in the built-in wallpapers: add pictures from Files into their own folder, browse them under a Mine section beside the built-in set, long-press one to remove it.
+- The daily switch can rotate the built-in collection, only your folder, or both.
+
+Apps area widget
+- Rows are now even, edge to edge; a short last row is centred under them.
+- Its icons are your home-screen icons by default (shape, icon pack, themed icons, each app's own Edit), with the same customizations as everywhere else.
+- Hold an app inside the widget and move it to rearrange the area.
+
+Dock
+- Dragging an app from the dock onto another app on the home screen now swaps their places, as it already did for home-screen apps.
+- Adding an app to a full dock slot puts it in the next open dock slot, or creates a new dock page when every page is full, instead of refusing it.
+
+Widget corners
+- The corner slider previews on the real widget, with Flat, Rounded and Pill presets. Rounded (16dp) is the default again: a stored flat 0 and old per-widget Square picks are reset once, and picking flat in the slider still sticks.
+
+Safe Mode security
+- Inside Safe Mode, app pickers for the carousel, the apps area widget, widgets, activities and keyboard shortcuts only offer apps allowed there; the carousel only shows allowed apps.
+- The assistant, notifications-expansion, feed and usage-statistics shortcuts are not offered in Safe Mode's widgets; the usage-statistics tile is hidden there too; usage statistics itself only counts allowed apps there.
+- The Privacy and Nova AI tiles are gone from the tiles widget everywhere, and Privacy is gone from Phone Settings.
+
+Smaller fixes
+- Keyboard shortcuts: digits and letters typed on a soft keyboard are captured (T9 numbers included), and Enter/the keyboard's check mark is never recorded as the shortcut key.
+- Long AI chat names end with … in the Chats list and the header, so Rename and Delete stay visible.

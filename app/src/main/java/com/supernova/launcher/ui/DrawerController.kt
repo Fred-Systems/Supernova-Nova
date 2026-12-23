@@ -2660,6 +2660,11 @@ class DrawerController(
             prefs.drawerScrubberColor,
             prefs.drawerActionButtons, prefs.drawerTransition,
             prefs.drawerInfiniteScroll, prefs.drawerPageEffect,
+            // Safe Mode's search-bar choice (setup) can show or hide this
+            // bar whatever the regular drawer placement says.
+            com.supernova.launcher.features.FeatureStore.safeLocked(context),
+            com.supernova.launcher.features.FeatureStore.safeBarOnHome(context),
+            com.supernova.launcher.features.FeatureStore.safeBarOnDrawer(context),
             // The scrubber's visibility and direction follow the sort.
             prefs.drawerSort,
             // The automatic column count and the page rows follow the icon
@@ -2677,7 +2682,18 @@ class DrawerController(
         val wantBottom = prefs.drawerTabBar == DrawerTabBar.BOTTOM
 
         val searchConfig = SearchBarConfig.decode(prefs.searchBarConfig).drawer
-        val barPlacement = DrawerBarPlacement.fromConfig(searchConfig)
+        // Safe Mode's own search-bar choice: with the drawer bar on, it
+        // shows (top, when the regular placement hides it) — typing the
+        // code into it leaves Safe Mode; with it off (home bar only),
+        // there is no drawer bar at all while locked.
+        var barPlacement = DrawerBarPlacement.fromConfig(searchConfig)
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(context)) {
+            barPlacement = if (com.supernova.launcher.features.FeatureStore.safeBarOnDrawer(context)) {
+                if (barPlacement == DrawerBarPlacement.HIDDEN) DrawerBarPlacement.TOP else barPlacement
+            } else {
+                DrawerBarPlacement.HIDDEN
+            }
+        }
         searchFieldVisible = barPlacement != DrawerBarPlacement.HIDDEN
         searchAtBottom = barPlacement == DrawerBarPlacement.BOTTOM
         if (!searchAtBottom) searchRowLifted = false

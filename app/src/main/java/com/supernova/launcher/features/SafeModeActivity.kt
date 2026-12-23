@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.supernova.launcher.LauncherActivity
 import com.supernova.launcher.SupernovaApp
-import com.supernova.launcher.data.Pref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,8 +20,9 @@ import java.io.File
 
 // Safe Mode: a locked area that starts with no apps at all. The user sets a
 // code, picks the few apps allowed inside, and locks. While locked, the
-// launcher shows only those apps (no widgets for the rest, no layout
-// changes), and leaving needs the code again. Entry points: the top-corner
+// launcher shows only those apps (no widgets for the rest); the layout
+// lock stays whatever the user set it to, in or out of Safe Mode, and
+// leaving needs the code again. Entry points: the top-corner
 // Safe button, the "Safe Mode" app icon, and Settings.
 class SafeModeActivity : AppCompatActivity() {
 
@@ -134,7 +134,10 @@ class SafeModeActivity : AppCompatActivity() {
             }
             Mode.ENTER -> {
                 root.addView(NovaUi.title(this, "Safe Mode is locked"))
-                root.addView(NovaUi.body(this, "Enter your code to leave Safe Mode.\nWhile locked, only your chosen apps show, and nothing on the home screen can change.\nYou can also leave by typing the full code into the search bar on the home screen."))
+                root.addView(NovaUi.body(this,
+                    "Enter your code to leave Safe Mode.\nWhile locked, only your chosen apps show.\n" +
+                        "You can also leave by typing the full code into the search bar Safe Mode " +
+                        "shows (home screen and/or drawer, per setup)."))
                 val code = NovaUi.input(this, "Your code")
                 code.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
                 root.addView(code)
@@ -182,13 +185,14 @@ class SafeModeActivity : AppCompatActivity() {
         val locked = FeatureStore.safeLocked(this)
         root.addView(NovaUi.title(this, if (locked) "Safe Mode" else "Safe Mode setup"))
         root.addView(NovaUi.body(this,
-            if (locked) "Locked. Only the ticked apps are visible, and the home screen cannot change. Leave with your code."
+            if (locked) "Locked. Only the ticked apps are visible. Leave with your code."
             else "Pick the apps allowed inside Safe Mode. Blank means no apps at all while locked. Then lock it."))
         // Locking is also right at the top, not only at the bottom.
         if (!locked) {
             root.addView(NovaUi.button(this, "Lock Safe Mode now") { setLockedAndGo(true) })
         }
         renderHideToggles(root)
+        renderSearchBarSection(root)
         renderAppChooser(root)
         renderFilesSection(root)
         root.addView(NovaUi.button(this, "Change Safe Mode code") {
@@ -262,6 +266,43 @@ class SafeModeActivity : AppCompatActivity() {
                 }.onFailure { toast("Could not open Accessibility settings.") }
             })
         }
+    }
+
+    // Where Safe Mode's search bar shows: home screen, drawer, or both.
+    // At least one always stays on — typing the code into it is a way out.
+    // The drawer bar is on by default, the home bar off.
+    private fun renderSearchBarSection(root: LinearLayout) {
+        root.addView(NovaUi.title(this, "Search bar in Safe Mode", 17f))
+        root.addView(NovaUi.body(this,
+            "Choose where the search bar shows while Safe Mode is locked. At least one must stay on."))
+        val home = CheckBox(this).apply {
+            text = "Home screen search bar"
+            isChecked = FeatureStore.safeBarOnHome(this@SafeModeActivity)
+            setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+        }
+        val drawer = CheckBox(this).apply {
+            text = "App drawer search bar"
+            isChecked = FeatureStore.safeBarOnDrawer(this@SafeModeActivity)
+            setTextColor(NovaUi.primaryText(this@SafeModeActivity))
+        }
+        home.setOnCheckedChangeListener { _, checked ->
+            if (!checked && !drawer.isChecked) {
+                toast("At least one search bar must stay on in Safe Mode.")
+                home.isChecked = true
+                return@setOnCheckedChangeListener
+            }
+            FeatureStore.setSafeBars(this@SafeModeActivity, checked, drawer.isChecked)
+        }
+        drawer.setOnCheckedChangeListener { _, checked ->
+            if (!checked && !home.isChecked) {
+                toast("At least one search bar must stay on in Safe Mode.")
+                drawer.isChecked = true
+                return@setOnCheckedChangeListener
+            }
+            FeatureStore.setSafeBars(this@SafeModeActivity, home.isChecked, checked)
+        }
+        root.addView(home)
+        root.addView(drawer)
     }
 
     private fun renderAppChooser(root: LinearLayout) {
@@ -373,10 +414,11 @@ class SafeModeActivity : AppCompatActivity() {
     }
 
     private fun setLocked(locked: Boolean) {
+        // Entering or leaving Safe Mode no longer flips the user's own
+        // layout lock: it stays whatever they set it to, in or out of
+        // Safe Mode. (Safe Mode's own restrictions — only allowed apps,
+        // filtered pickers — apply either way.)
         FeatureStore.setSafeLocked(this, locked)
-        // Locked also freezes the layout, like the desktop lock.
-        val preferences = (application as SupernovaApp).graph.preferences
-        lifecycleScope.launch { preferences.set(Pref.desktopLocked, locked) }
     }
 
     // Locking or leaving swaps in that mode's own layout (see the

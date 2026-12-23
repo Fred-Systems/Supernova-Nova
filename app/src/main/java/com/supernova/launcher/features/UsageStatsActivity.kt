@@ -54,7 +54,10 @@ class UsageStatsActivity : AppCompatActivity() {
             )
         }
         root.addView(scroll)
-        root.addView(NovaUi.smallButton(this, "Put a shortcut on the home screen") { pinShortcut() })
+        // No shortcut offer inside Safe Mode, like the tiles widget.
+        if (!FeatureStore.safeLocked(this)) {
+            root.addView(NovaUi.smallButton(this, "Put a shortcut on the home screen") { pinShortcut() })
+        }
         setContentView(root)
         maybeAskOptIn()
     }
@@ -194,6 +197,12 @@ class UsageStatsActivity : AppCompatActivity() {
                 perPackage[s.packageName] = (perPackage[s.packageName] ?: 0L) + s.totalTimeInForeground
             }
         }
+        // Inside Safe Mode only statistics of apps allowed there show:
+        // every number below (launches, unlocks, rows, categories,
+        // totals) follows the same filter.
+        val allowedPkgs = if (FeatureStore.safeLocked(this@UsageStatsActivity)) {
+            FeatureStore.safeAllowedPackages(this@UsageStatsActivity)
+        } else null
         // Launch counts from events (resumed activities).
         val launches = HashMap<String, Int>()
         val events = runCatching { manager?.queryEvents(begin, now) }.getOrNull()
@@ -203,14 +212,18 @@ class UsageStatsActivity : AppCompatActivity() {
             events.getNextEvent(event)
             when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    val pkg = event.packageName ?: continue
-                    launches[pkg] = (launches[pkg] ?: 0) + 1
+                    val pkg = event.packageName
+                    if (pkg != null && (allowedPkgs == null || pkg in allowedPkgs)) {
+                        launches[pkg] = (launches[pkg] ?: 0) + 1
+                    }
                 }
-                UsageEvents.Event.KEYGUARD_HIDDEN -> unlocks++
+                UsageEvents.Event.KEYGUARD_HIDDEN -> if (allowedPkgs == null) unlocks++
             }
         }
         val pm = packageManager
-        val rows = perPackage.entries.map { (pkg, ms) ->
+        val rows = perPackage.entries
+            .filter { allowedPkgs == null || it.key in allowedPkgs }
+            .map { (pkg, ms) ->
             val label = runCatching {
                 val info = pm.getApplicationInfo(pkg, 0)
                 pm.getApplicationLabel(info).toString()

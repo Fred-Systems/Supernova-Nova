@@ -738,13 +738,18 @@ class WidgetController(
     // seen while sliding is what gets placed.
     fun showCornerDialog(item: LauncherItem, widgetView: View) {
         val widgetId = item.appWidgetId ?: return
+        // Preview on the widget's real host view, not whatever anchor
+        // opened the menu: with no per-widget pick the dialog starts at
+        // the global radius (rounded by default, 16dp), and 0 (flat)
+        // stays one slide away.
+        val hostView = widgetHostViews[widgetId] ?: widgetView
         val stored = com.supernova.launcher.features.FeatureStore
             .widgetCornerOverride(activity, widgetId)
         fun effective(): Int = if (stored >= 0) stored
             else viewModel.state.value.prefs.widgetCornerRadius
         var value = effective().coerceIn(0, MAX_CORNER_DP)
         fun applyRadius(dp: Int) {
-            applyWidgetCornerRadius(widgetView, dp)
+            applyWidgetCornerRadius(hostView, dp)
         }
         val row = com.supernova.launcher.databinding.ItemSettingSliderBinding
             .inflate(activity.layoutInflater)
@@ -773,6 +778,24 @@ class WidgetController(
         }
         Steppers.hold(row.stepDown, { nudge(-1) })
         Steppers.hold(row.stepUp, { nudge(1) })
+        // Quick shapes beside the slider: rounded is the default, flat
+        // one tap away.
+        val presets = android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+        }
+        listOf(
+            0 to "Flat",
+            com.supernova.launcher.features.FeatureStore.DEFAULT_WIDGET_CORNER_DP to "Rounded",
+            MAX_CORNER_DP to "Pill"
+        ).forEach { (dp, label) ->
+            presets.addView(com.supernova.launcher.features.NovaUi.smallButton(activity, label) {
+                value = dp
+                render()
+            })
+        }
+        row.root.addView(presets)
+        row.settingNote.text = "Rounded by default. Slide to 0 (or tap Flat) for square corners."
+        row.settingNote.visibility = View.VISIBLE
         render()
         var committed = false
         MaterialAlertDialogBuilder(activity)
@@ -792,7 +815,7 @@ class WidgetController(
             }
             .setNegativeButton(R.string.cancel, null)
             .setOnDismissListener {
-                if (!committed) applyWidgetCornerRadius(widgetView)
+                if (!committed) applyWidgetCornerRadius(hostView)
             }
             .showTracked()
     }

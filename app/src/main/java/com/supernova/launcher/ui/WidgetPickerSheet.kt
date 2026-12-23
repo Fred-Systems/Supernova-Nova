@@ -83,7 +83,7 @@ object WidgetPickerSheet {
         val singleApp = filterPackage != null
         binding.widgetSearch.visibility = if (singleApp) View.GONE else View.VISIBLE
         var codeRevealed = false
-        fun loadGroups(includeLocked: Boolean, revealSafe: Int = 0) {
+        fun loadGroups(includeLocked: Boolean) {
             activity.lifecycleScope.launch {
                 // The launcher's own actions are not search widgets either. Its
                 // row heads the list, so it shows at once while the apps load.
@@ -96,13 +96,14 @@ object WidgetPickerSheet {
                 own?.let { adapter.submit(listOf(it), expandAll = false) }
                 val groups = withContext(Dispatchers.Default) {
                     listOfNotNull(own) + WidgetPickerGroups.build(
-                        activity, cellWidthPx, cellHeightPx, cols, rows, filterPackage, filter, icons,
+                        activity,
+                        WidgetPickerGroups.CellGrid(cellWidthPx, cellHeightPx, cols, rows),
+                        WidgetPickerGroups.Query(filterPackage, filter), icons,
                         hiddenPackages = WidgetPickerGroups.hiddenPackagesOf(
                             prefs.hiddenApps,
                             if (includeLocked) emptySet()
                             else com.supernova.launcher.features.FeatureStore.lockedPackages(activity)
-                        ),
-                        revealSafe = revealSafe
+                        )
                     )
                 }
                 if (groups.isEmpty()) {
@@ -134,11 +135,11 @@ object WidgetPickerSheet {
                     .widgetRevealStage(activity) + 1).coerceAtMost(maxStage)
                 com.supernova.launcher.features.FeatureStore.setWidgetRevealStage(activity, stage)
                 binding.widgetSearch.setText("")
-                loadGroups(includeLocked = stage >= 2, revealSafe = stage)
+                loadGroups(includeLocked = stage >= 2)
                 android.widget.Toast.makeText(
                     activity,
                     if (stage >= 2) "Restricted widgets shown too."
-                    else "All widgets shown. Enter the code again for restricted ones.",
+                    else "Widgets of Safe-allowed apps shown. Enter the code again for restricted ones.",
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
                 return@doAfterTextChanged
@@ -151,11 +152,7 @@ object WidgetPickerSheet {
                 if (com.supernova.launcher.features.FeatureStore.safeLocked(activity)) {
                     com.supernova.launcher.features.FeatureStore.setWidgetRevealStage(activity, 2)
                 }
-                loadGroups(
-                    includeLocked = true,
-                    revealSafe = com.supernova.launcher.features.FeatureStore
-                        .widgetRevealStage(activity)
-                )
+                loadGroups(includeLocked = true)
                 android.widget.Toast.makeText(
                     activity, "Restricted widgets shown.", android.widget.Toast.LENGTH_SHORT
                 ).show()
@@ -171,7 +168,7 @@ object WidgetPickerSheet {
         }
 
         val stage = com.supernova.launcher.features.FeatureStore.widgetRevealStage(activity)
-        loadGroups(includeLocked = stage >= 2, revealSafe = stage)
+        loadGroups(includeLocked = stage >= 2)
 
         dialog.show()
     }

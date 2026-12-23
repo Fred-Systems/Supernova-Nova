@@ -1,7 +1,9 @@
 package com.supernova.launcher.features
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.widget.CheckBox
 import android.widget.GridLayout
 import android.widget.HorizontalScrollView
@@ -29,6 +31,46 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
     private lateinit var statusView: android.widget.TextView
     private lateinit var dailyBox: CheckBox
     private lateinit var dailyThemeView: android.widget.TextView
+    private lateinit var dailySourceView: android.widget.TextView
+    private var mineCountView: android.widget.TextView? = null
+
+    // Pictures from Files into the user's own wallpapers folder, shown
+    // beside the built-in set (and rotatable daily).
+    private val pickMine = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.IO) {
+            val dir = FeatureStore.myWallpapersDir(this@BuiltInWallpapersActivity)
+            var added = 0
+            uris.forEach { uri ->
+                val ok = runCatching {
+                    val name = (displayName(uri) ?: "picture_${System.currentTimeMillis()}")
+                        .substringAfterLast('/').ifBlank { "picture_${System.currentTimeMillis()}" }
+                    var target = java.io.File(dir, name)
+                    var n = 1
+                    while (target.exists()) target = java.io.File(dir, "${n++}_$name")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    } ?: error("unreadable")
+                    true
+                }.getOrDefault(false)
+                if (ok) added++
+            }
+            withContext(Dispatchers.Main) {
+                toast(if (added > 0) "$added picture(s) added to your wallpapers." else "Could not add those pictures.")
+                refreshThemes()
+                refreshGrid()
+                updateMineCount()
+            }
+        }
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +120,9 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         dailyThemeView = NovaUi.body(this, dailyThemeLabel(), 13f)
         dailyCard.addView(dailyThemeView)
         dailyCard.addView(NovaUi.smallButton(this, "Daily from…") { pickDailyTheme() })
+        dailySourceView = NovaUi.body(this, dailySourceLabel(), 13f)
+        dailyCard.addView(dailySourceView)
+        dailyCard.addView(NovaUi.smallButton(this, "Daily pictures from…") { pickDailySource() })
 
         // The drawer's own wallpaper, set from any wallpaper's App drawer
         // tick above: clear it back to the theme surface here.
@@ -104,6 +149,22 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             )
         })
+
+        // The user's own folder: pictures picked from Files, browsed and
+        // applied right beside the built-in set (the Mine section below),
+        // and rotatable daily. Not offered inside Safe Mode.
+        if (!FeatureStore.safeLocked(this)) {
+            val mineCard = card(root)
+            mineCard.addView(NovaUi.title(this, "My wallpapers", 17f))
+            mineCountView = NovaUi.body(this, mineCountLabel(), 13f)
+            mineCard.addView(mineCountView!!)
+            mineCard.addView(NovaUi.smallButton(this, "Add pictures from Files") {
+                pickMine.launch(arrayOf("image/*"))
+            })
+            mineCard.addView(NovaUi.body(this,
+                "They appear in the Mine section below, beside the built-in wallpapers. " +
+                    "Long-press one there to remove it.", 13f))
+        }
 
         // Filters: Weather and Photos lead.
         root.addView(NovaUi.title(this, "Browse", 17f).apply {
@@ -150,6 +211,37 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
             FeatureStore.setDailyRandomTheme(this, themes[which])
             dailyThemeView.text = dailyThemeLabel()
         }
+    }
+
+    private fun dailySourceLabel(): String = "Daily pictures: " + when (FeatureStore.dailyRandomSource(this)) {
+        "folder" -> "My folder"
+        "both" -> "Built-in + my folder"
+        else -> "Built-in collection"
+    }
+
+    private fun pickDailySource() {
+        val options = listOf(
+            "builtin" to "Built-in collection",
+            "folder" to "My folder",
+            "both" to "Built-in + my folder"
+        )
+        NovaUi.menu(this, "Daily pictures from", options.map { it.second }) { which ->
+            FeatureStore.setDailyRandomSource(this, options[which].first)
+            dailySourceView.text = dailySourceLabel()
+            if (options[which].first == "folder" && FeatureStore.myWallpaperFiles(this).isEmpty()) {
+                toast("Your folder is empty — add pictures below, or the daily switch uses the built-in set for now.")
+            }
+        }
+    }
+
+    private fun mineCountLabel(): String {
+        val count = FeatureStore.myWallpaperFiles(this).size
+        return if (count == 0) "No pictures of your own yet."
+        else "$count picture(s) of your own."
+    }
+
+    private fun updateMineCount() {
+        mineCountView?.text = mineCountLabel()
     }
 
     private fun useWeatherAuto() {
@@ -222,7 +314,12 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
 
     private fun refreshThemes() {
         themeRow.removeAllViews()
-        (listOf("All") + BuiltInWallpapers.THEMES).forEach { name ->
+        val themes = if (FeatureStore.safeLocked(this)) {
+            listOf("All") + BuiltInWallpapers.THEMES
+        } else {
+            listOf("All", "Mine") + BuiltInWallpapers.THEMES
+        }
+        themes.forEach { name ->
             val chip = NovaUi.chip(this, name) {
                 theme = name
                 refreshThemes()
@@ -255,12 +352,20 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
         if (::statusView.isInitialized) statusView.text = weatherStatus()
         if (::dailyBox.isInitialized) dailyBox.isChecked = FeatureStore.dailyRandom(this)
         if (::dailyThemeView.isInitialized) dailyThemeView.text = dailyThemeLabel()
+        if (::dailySourceView.isInitialized) dailySourceView.text = dailySourceLabel()
+        updateMineCount()
     }
 
     private fun refreshGrid() {
         if (::statusView.isInitialized) statusView.text = weatherStatus()
-        val entries = BuiltInWallpapers.ofTheme(theme)
+        val entries = BuiltInWallpapers.ofTheme(this, theme)
         grid.removeAllViews()
+        if (entries.isEmpty()) {
+            grid.addView(NovaUi.body(this,
+                if (theme == "Mine") "No pictures of your own yet — add some from Files above."
+                else "Nothing here yet."))
+            return
+        }
         val cellW = (resources.displayMetrics.widthPixels - NovaUi.dp(this, 44)) / 3
         val cellH = cellW * 16 / 9
         entries.forEach { entry ->
@@ -289,6 +394,18 @@ class BuiltInWallpapersActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER
             })
             column.setOnClickListener { chooseTargets(entry) }
+            // A picture of your own can be removed again with a long press.
+            if (entry.file.isNotBlank()) {
+                column.setOnLongClickListener {
+                    NovaUi.confirm(this@BuiltInWallpapersActivity, entry.name,
+                        "Remove this picture from your wallpapers?", "Remove") {
+                        runCatching { java.io.File(entry.file).delete() }
+                        refreshGrid()
+                        updateMineCount()
+                    }
+                    true
+                }
+            }
             grid.addView(column, GridLayout.LayoutParams().apply { width = cellW })
             lifecycleScope.launch(Dispatchers.Default) {
                 val thumb = BuiltInWallpapers.render(this@BuiltInWallpapersActivity, entry, 270, 480)

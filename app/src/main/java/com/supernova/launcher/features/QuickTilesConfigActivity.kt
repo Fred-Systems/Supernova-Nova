@@ -80,7 +80,7 @@ class QuickTilesConfigActivity : AppCompatActivity() {
         }
 
         availableColumn.removeAllViews()
-        val spare = QuickTiles.ALL.filter { it.id !in chosen }
+        val spare = QuickTiles.available(this).filter { it.id !in chosen }
         if (spare.isEmpty()) availableColumn.addView(NovaUi.body(this, "Every tile is on the widget."))
         spare.forEach { tile ->
             val row = NovaUi.row(this)

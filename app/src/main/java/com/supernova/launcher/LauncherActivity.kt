@@ -1238,8 +1238,9 @@ class LauncherActivity :
                 if (com.supernova.launcher.features.FeatureStore.safeHasCode(ctx) &&
                     !com.supernova.launcher.features.FeatureStore.safeLocked(ctx)
                 ) {
+                    // The user's own layout lock is not Safe Mode's to
+                    // flip: entering Safe leaves it as it was.
                     com.supernova.launcher.features.FeatureStore.setSafeLocked(ctx, true)
-                    viewModel.set(com.supernova.launcher.data.Pref.desktopLocked, true)
                     lifecycleScope.launch(Dispatchers.IO) {
                         runCatching {
                             (application as com.supernova.launcher.SupernovaApp)
@@ -1524,7 +1525,9 @@ class LauncherActivity :
                 val today = com.supernova.launcher.features.GeoWeather.todayKey()
                 if (com.supernova.launcher.features.FeatureStore.dailyRandomDay(this@LauncherActivity) != today) {
                     val theme = com.supernova.launcher.features.FeatureStore.dailyRandomTheme(this@LauncherActivity)
-                    val entry = com.supernova.launcher.features.BuiltInWallpapers.dailyFor(today, theme)
+                    val source = com.supernova.launcher.features.FeatureStore.dailyRandomSource(this@LauncherActivity)
+                    val entry = com.supernova.launcher.features.BuiltInWallpapers
+                        .dailyFor(this@LauncherActivity, today, theme, source)
                     withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
                             val metrics = resources.displayMetrics
@@ -2636,6 +2639,11 @@ class LauncherActivity :
                     )
                     applySystemChrome(effectivePrefs(state.prefs))
                     refreshCornerButtons(state.prefs)
+                    // The apps-area widget draws home-screen icons: when
+                    // their look changes, redraw it to match.
+                    if (last != null && iconLookKey(last.prefs) != iconLookKey(state.prefs)) {
+                        com.supernova.launcher.features.AppsAreaWidgetProvider.refreshAll(this@LauncherActivity)
+                    }
                     // No feed in Safe Mode, even if it was open when locked.
                     if (::feed.isInitialized && feed.isOpen &&
                         com.supernova.launcher.features.FeatureStore.safeLocked(this@LauncherActivity)
@@ -2725,6 +2733,12 @@ class LauncherActivity :
             }
         }
     }
+
+    // What decides an app icon's look, so widget surfaces (the apps area)
+    // redraw when it changes and not on every unrelated emission.
+    private fun iconLookKey(prefs: LauncherPrefs): List<Any?> = listOf(
+        prefs.iconPack, prefs.themedIcons, prefs.iconScale, prefs.iconShape, prefs.iconShapeCustom
+    )
 
     private fun applyScrollEffect(effect: ScrollEffect) {
         if (effect == appliedScrollEffect) return
@@ -3211,6 +3225,8 @@ class LauncherActivity :
             // a dragged custom spot: without these in the key, leaving
             // Safe Mode left the forced bar below the dock until restart.
             com.supernova.launcher.features.FeatureStore.safeLocked(this), prefs.searchBarPos,
+            com.supernova.launcher.features.FeatureStore.safeBarOnHome(this),
+            com.supernova.launcher.features.FeatureStore.safeBarOnDrawer(this),
             prefs.dockPaddingH, prefs.dockPaddingV,
             prefs.dockBgBehindNav, prefs.dockBgPadding,
             // What a landscape dock's width is worked out from.
@@ -3235,14 +3251,20 @@ class LauncherActivity :
         // the dock does. WIDGET is a later phase and renders nothing.
         var barConfig = SearchBarConfig.decode(prefs.searchBarConfig).desktop
         var barPlacement = SearchBarPlacement.fromName(barConfig.placement)
-        // Inside locked Safe Mode a search bar is always shown, whatever
-        // the placement setting says: typing the Safe code into it is the
-        // way out, and a hidden bar would strand the user inside.
-        if ((barPlacement == SearchBarPlacement.NONE || barPlacement == SearchBarPlacement.WIDGET) &&
-            com.supernova.launcher.features.FeatureStore.safeLocked(this)
-        ) {
-            barPlacement = SearchBarPlacement.PERSISTENT
-            barConfig = barConfig.copy(placement = SearchBarPlacement.PERSISTENT.name)
+        // Inside locked Safe Mode the home bar follows setup's own choice
+        // (home, drawer, or both): with it off there is no home bar at
+        // all, whatever the regular placement says; with it on, a None
+        // placement still gets the forced bar typing the Safe code into
+        // search needs — a hidden bar would strand the user inside.
+        if (com.supernova.launcher.features.FeatureStore.safeLocked(this)) {
+            if (!com.supernova.launcher.features.FeatureStore.safeBarOnHome(this)) {
+                barPlacement = SearchBarPlacement.NONE
+            } else if (barPlacement == SearchBarPlacement.NONE ||
+                barPlacement == SearchBarPlacement.WIDGET
+            ) {
+                barPlacement = SearchBarPlacement.PERSISTENT
+                barConfig = barConfig.copy(placement = SearchBarPlacement.PERSISTENT.name)
+            }
         }
         val slot = when (barPlacement) {
             SearchBarPlacement.NONE, SearchBarPlacement.WIDGET -> null
@@ -6118,14 +6140,10 @@ class LauncherActivity :
                     return false
                 }
                 val page = workspaceAdapter.realPage(binding.workspacePager.currentItem)
-                // A new item onto an occupied slot sends that icon to the
-                // home screen, which needs a free cell somewhere.
-                val model = viewModel.state.value.model
-                val occupied = model.items.any { it.container == ContainerType.DOCK && it.rank == rank }
-                if (occupied && (0 until model.pageCount).none { viewModel.firstFreeWorkspaceCell(it) != null }) {
-                    Toast.makeText(this, R.string.no_room_anywhere, Toast.LENGTH_SHORT).show()
-                    return false
-                }
+                // A new item onto an occupied slot: the add-to-dock calls
+                // below resolve it to the next open dock space, or a new
+                // dock page when every page is full — a drop is never
+                // refused for want of a free home-screen cell.
                 when (payload) {
                     is DragPayload.DrawerApp -> viewModel.addAppToDock(payload.app, rank, page)
                     is DragPayload.DrawerShortcut -> {

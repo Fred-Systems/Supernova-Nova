@@ -40,7 +40,9 @@ class AppsAreaConfigActivity : AppCompatActivity() {
         val root = NovaUi.root(this)
         root.addView(NovaUi.title(this, "Apps area"))
         root.addView(NovaUi.body(this,
-            "Tick the apps that live in this area. They resize to fit the widget at any size."))
+            "Tick the apps that live in this area. They resize to fit the widget at any size, and " +
+                "draw with your home-screen icon look (shape, icon pack and each app's own Edit). " +
+                "On the widget itself, hold an app and move it to rearrange them."))
         filter = EditText(this).apply {
             hint = "Search apps..."
             setSingleLine(true)
@@ -74,12 +76,19 @@ class AppsAreaConfigActivity : AppCompatActivity() {
                 (application as SupernovaApp).graph.preferences.snapshot().hiddenApps
             }.getOrDefault(emptySet())
             val locked = FeatureStore.lockedApps(this@AppsAreaConfigActivity)
+            // Inside Safe Mode only apps allowed there are offered.
+            val safeAllowed = if (FeatureStore.safeLocked(this@AppsAreaConfigActivity)) {
+                FeatureStore.safeAllowedApps(this@AppsAreaConfigActivity)
+            } else null
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val rows = pm.queryIntentActivities(intent, 0)
                 .mapNotNull { resolve ->
                     val info = resolve.activityInfo
                     val key = "0/${info.packageName}/${info.name}"
                     if (key in hidden || key in locked) return@mapNotNull null
+                    if (safeAllowed != null && key !in safeAllowed &&
+                        info.packageName != packageName
+                    ) return@mapNotNull null
                     Row(
                         CarouselApp(
                             info.packageName, info.name,

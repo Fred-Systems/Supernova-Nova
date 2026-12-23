@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Half a cell of padding, for a last row whose spare cells are odd
+     (so each side gets a full spacer and a half one, or just a half). -->
+<View xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_apps_area_spacer_half"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="0.5" />

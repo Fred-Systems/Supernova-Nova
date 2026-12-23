@@ -56,8 +56,15 @@ class CarouselOpenReceiver : BroadcastReceiver() {
 class CarouselWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // Inside Safe Mode the carousel only ever shows allowed apps,
+        // whatever was picked before locking.
+        val safeAllowed = if (FeatureStore.safeLocked(context)) {
+            FeatureStore.safeAllowedApps(context)
+        } else null
         val apps = FeatureStore.carouselApps(context).filter {
-            !FeatureStore.isAppLocked(context, "0/${it.packageName}/${it.className}")
+            !FeatureStore.isAppLocked(context, "0/${it.packageName}/${it.className}") &&
+                (safeAllowed == null || it.packageName == context.packageName ||
+                    "0/${it.packageName}/${it.className}" in safeAllowed)
         }
         val index = if (apps.isEmpty()) 0 else
             ((FeatureStore.carouselIndex(context) % apps.size) + apps.size) % apps.size
