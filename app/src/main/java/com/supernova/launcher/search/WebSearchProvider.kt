@@ -157,14 +157,17 @@ class WebSearchProvider(
     private val provider: () -> WebEngine,
     // Empty (the user unticked every chip) drops the row rather than drawing
     // an empty scroller.
-    private val chips: () -> List<SearchChip> = { SearchChip.defaults }
+    private val chips: () -> List<SearchChip> = { SearchChip.defaults },
+    // Browser search off (its setting, or force-hidden from the restricted
+    // area): no rows at all.
+    private val enabled: () -> Boolean = { true }
 ) : SearchProvider {
 
     override val id: String = ID
 
     override fun search(query: String): List<SearchResult> {
         val trimmed = query.trim()
-        if (trimmed.isEmpty()) return emptyList()
+        if (trimmed.isEmpty() || !enabled()) return emptyList()
         val web = SearchResult.Web(trimmed, provider())
         return if (chips().isEmpty()) listOf(web) else listOf(web, SearchResult.ProviderChips(trimmed))
     }

@@ -28,10 +28,15 @@ object AiEngine {
     @Volatile var chatVisible: Boolean = false
 
     fun systemPrompt(context: Context, personalized: Boolean): String {
-        val name = FeatureStore.aiName(context).ifBlank { "Nova" }
+        val name = FeatureStore.aiName(context).ifBlank { "Strata" }
         val sb = StringBuilder()
         sb.append("You are ").append(name)
-            .append(", the built-in assistant of the Supernova Nova launcher on this Android phone.\n\n")
+            .append(", the built-in assistant of Strata Launcher " +
+                "(package com.fredsystems.strata) on this Android phone. " +
+                "You live natively inside Strata Launcher: its home screen, " +
+                "app drawer, Safe Mode, widgets and settings are yours to " +
+                "inspect and control when the user asks, and your own " +
+                "package is com.fredsystems.strata.\n\n")
         sb.append(FeatureStore.soul(context)).append("\n\n")
         val now = SimpleDateFormat("EEEE, d MMMM yyyy, HH:mm", Locale.getDefault()).format(Date())
         sb.append("Right now it is ").append(now).append(" (device local time).\n")
@@ -46,6 +51,7 @@ object AiEngine {
             """
             You can also act on the phone for the user when they ask (open apps, tap, type, call, message, search the web, take a screenshot). Those requests are handled by your agent mode, not by describing steps in chat.
             When a picture from the web would help (a place, product, animal, chart, news photo), embed it inline with markdown using a DIRECT image URL you are confident exists, like ![short alt text](https://example.com/photo.jpg). The app downloads and shows it. Use direct .jpg/.png/.webp URLs, not page links or search-result links, and do not invent URLs you are unsure of — a wrong link shows nothing. Normally one or two embedded pictures per reply is plenty, but when the user asks for several pictures at once (for example "show me 5 photos of..."), embed that many separate pictures — one markdown image per picture with a different direct URL each time, up to six. Put each picture on its own line so they show one after another.
+            Your avatar: your face is a DiceBear avatar you can redesign when the user asks. When the user wants a new avatar, a different style, or a tweak to the current one (background colour, eyes, another style...), reply briefly and put ONE line by itself in the reply: AVATAR_JSON: {"style":"<style>","seed":"<short word>","options":{...}} choosing the DiceBear style that best fits the words (adventurer, big-smile, bottts, dylan, fun-emoji, lorelei, micah, miniavs, notionists, open-peeps, personas, pixel-art, avataaars, thumbs) and only options that style supports (backgroundColor as hex without #, eyes, hair, hairColor, skinColor, glasses, radius). The app shows the result as a preview card the user can save. On a follow-up tweak, reuse the style and seed from the earlier AVATAR_JSON line in this conversation and change only what was asked.
             Never use emojis. Write plain, warm, capable replies. Keep answers as short as the question allows.
             """.trimIndent()
         )
@@ -94,10 +100,22 @@ object AiEngine {
         }
         // "Make your avatar a blonde cat with glasses": build it here, in
         // chat, no agent mode needed — this runs before any provider call.
+        // Species/hair descriptions still build the drawn CUSTOM avatar;
+        // anything else avatar-shaped becomes a DiceBear design, returned
+        // with its AVATAR_JSON line so the chat shows a preview card to
+        // save (follow-ups adjust from the remembered draft).
         if (saveMemory && lower.contains("avatar")) {
             FeatureStore.buildAvatarFromText(context, trimmed)?.let { built ->
                 return Result.success(built)
             }
+            val base = FeatureStore.diceBearDraft(context) ?: FeatureStore.diceBearConfig(context)
+            val config = DiceBear.fromDescription(trimmed, base = base)
+            FeatureStore.setDiceBearDraft(context, config)
+            return Result.success(
+                "Here's a DiceBear me — a ${config.style} with seed \"${config.seed}\". " +
+                    "Save it below, ask for changes (\"make the background blue\", \"different eyes\"), " +
+                    "or discard it.\nAVATAR_JSON: ${config.toJson()}"
+            )
         }
         if (lower == "what do you remember" || lower == "show my memory" || lower == "your memory") {
             val mem = FeatureStore.memory(context)
@@ -180,7 +198,7 @@ object AiEngine {
             FeatureStore.putChat(app, fresh.copy(messages = fresh.messages + FeatureStore.ChatMsg("assistant", answer)))
             _busy.value = false
             if (!(chatVisible && activeChatId == chatId)) {
-                val name = FeatureStore.aiName(app).ifBlank { "Nova" }
+                val name = FeatureStore.aiName(app).ifBlank { "Strata" }
                 FeatureStore.notifyAi(app, name, answer)
             }
             onDone?.invoke(answer)

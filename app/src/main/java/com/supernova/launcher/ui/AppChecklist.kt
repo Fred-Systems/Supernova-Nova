@@ -121,7 +121,7 @@ class AppChecklist<T>(
     // keyboard waits for a tap: the search field is what most opens are for.
     private fun titleField(themed: Context, title: CharSequence): EditText {
         val field = EditText(themed).apply {
-            setTextAppearance(R.style.TextAppearance_Supernova_DialogTitle)
+            setTextAppearance(R.style.TextAppearance_Strata_DialogTitle)
             setText(title)
             hint = themed.getString(R.string.group_name)
             isSingleLine = true

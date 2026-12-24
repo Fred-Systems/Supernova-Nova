@@ -50,7 +50,7 @@ private fun rootTapIntent(context: Context, provider: Class<*>): PendingIntent {
     return refreshIntent(context, provider)
 }
 
-// Scales a Nova widget's text (never its size) by the factor picked in
+// Scales a Strata widget's text (never its size) by the factor picked in
 // its edit menu. sizes maps view id -> the layout's text size in sp.
 internal fun applyTextScale(
     views: RemoteViews,

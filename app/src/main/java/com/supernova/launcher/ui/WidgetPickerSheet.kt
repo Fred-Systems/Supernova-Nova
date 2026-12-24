@@ -205,7 +205,7 @@ object WidgetPickerSheet {
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
                 if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         }
-        return ContextThemeWrapper(context, R.style.Theme_Supernova).apply { applyOverrideConfiguration(config) }
+        return ContextThemeWrapper(context, R.style.Theme_Strata).apply { applyOverrideConfiguration(config) }
     }
 
     private const val OPAQUE = 0xFF

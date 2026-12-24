@@ -503,7 +503,7 @@ class DrawerController(
     // A tab the user switches to slides in from its side and fades up:
     // from the right for a later tab (or a swipe left), from the left for
     // an earlier one. Not while the drawer is still opening, a query
-    // filters the list, or Supernova's animations are off.
+    // filters the list, or Strata's animations are off.
     //
     // A swipe's tab (TabSwipeDrag) has already slid in beside the list: the
     // list takes its place and the neighbour goes.
@@ -2912,7 +2912,7 @@ class DrawerController(
         // Mutate the shape's color rather than replacing the background, so
         // bg_drawer's 24dp top corners survive. The resolved DRAWER surface
         // reproduces the legacy drawerBgColor/drawerBgOpacity pair when no
-        // style override exists. A drawer wallpaper image (Nova) replaces
+        // style override exists. A drawer wallpaper image (Strata) replaces
         // the colour entirely while it is set.
         val resolvedDrawer = Styles.resolve(context, prefs).of(SurfaceId.DRAWER)
         val drawerWallpaper = com.supernova.launcher.features.FeatureStore.drawerWallpaperFile(context)

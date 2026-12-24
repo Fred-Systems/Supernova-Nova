@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Global actions (lock, recents, quick settings) always; window
-     content and gestures only do anything while the Nova agent is running
+     content and gestures only do anything while the Strata agent is running
      a task the user asked for, with the live screen shown and a stop button. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"

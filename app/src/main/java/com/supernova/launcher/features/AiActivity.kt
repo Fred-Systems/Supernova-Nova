@@ -30,6 +30,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import org.json.JSONObject
 import com.supernova.launcher.R
 import com.supernova.launcher.SupernovaAccessibilityService
 import com.supernova.launcher.SupernovaApp
@@ -71,7 +72,7 @@ class AiActivity : AppCompatActivity() {
     private var pendingAttachment: AiAttachment? = null
     private lateinit var attachRow: LinearLayout
 
-    private lateinit var avatar: NovaAvatarView
+    private lateinit var avatar: AgentAvatarView
     private lateinit var nameLabel: TextView
     private lateinit var modelLabel: TextView
     private lateinit var messagesColumn: LinearLayout
@@ -144,7 +145,7 @@ class AiActivity : AppCompatActivity() {
                 // Never let the first-run naming dialog take the screen down:
                 // fall back to the default name and carry on.
                 runCatching { showNameSetup() }.onFailure {
-                    FeatureStore.setAiName(this, "Nova")
+                    FeatureStore.setAiName(this, "Strata")
                     refreshHeader()
                 }
                 if (ask.isNotBlank()) input.setText(ask)
@@ -175,6 +176,14 @@ class AiActivity : AppCompatActivity() {
         AiEngine.activeChatId = chatId
         refreshHeader()
         refreshMessages()
+        // Back in the chat while the agent still works (expanded from the
+        // panel, or returned from another app): the floating stop button
+        // is over everything again, unless the panel itself is up.
+        if (agentRunning && !AgentOverlay.isShowing() &&
+            FeatureStore.agentFloatingStopEnabled(this)
+        ) {
+            AgentStopButton.show(applicationContext) { AgentControl.stopRequested = true }
+        }
     }
 
     override fun onPause() {
@@ -185,6 +194,7 @@ class AiActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         AgentOverlay.hide()
+        AgentStopButton.hide()
         if (recorder.isRecording) recorder.stopAndSave(this)
         super.onDestroy()
     }
@@ -199,14 +209,15 @@ class AiActivity : AppCompatActivity() {
             setPadding(NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 12),
                 NovaUi.dp(this@AiActivity, 14), NovaUi.dp(this@AiActivity, 12))
         }
-        avatar = NovaAvatarView(this).apply {
+        avatar = AgentAvatarView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 NovaUi.dp(this@AiActivity, 48), NovaUi.dp(this@AiActivity, 48)
             )
-            style = FeatureStore.avatarStyle(this@AiActivity)
-            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
+            applyCurrent(this@AiActivity)
+            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Strata" }
             val hex = FeatureStore.aiAvatarColor(this@AiActivity)
             if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
+            visibility = if (FeatureStore.avatarVisible(this@AiActivity)) View.VISIBLE else View.GONE
             setOnClickListener {
                 jump()
                 toast("${name}: at your service.")
@@ -303,6 +314,8 @@ class AiActivity : AppCompatActivity() {
         liveRow.addView(NovaUi.smallButton(this, "Minimize") {
             val shown = AgentOverlay.show(this, onStop = { AgentControl.stopRequested = true }) {}
             if (!shown) toast("Minimized panel needs Display over other apps; the live view stays here.")
+            // The panel has its own Stop; the floating one steps aside.
+            if (shown) AgentStopButton.hide()
         })
         val instructionInput = EditText(this).apply {
             hint = "New instruction while it works..."
@@ -431,8 +444,9 @@ class AiActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = NovaUi.dp(this@AiActivity, 6) }
         }
+        val hintName = FeatureStore.aiName(this).ifBlank { "Strata" }
         input = EditText(this).apply {
-            hint = if (agentMode) "Tell the agent what to do..." else "Message ${FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }}..."
+            hint = if (agentMode) "Tell the agent what to do..." else "Message $hintName..."
             setSingleLine(true)
             setTextColor(NovaUi.primaryText(this@AiActivity))
             setHintTextColor(NovaUi.secondaryText(this@AiActivity))
@@ -471,8 +485,9 @@ class AiActivity : AppCompatActivity() {
     private var messagesScroll: ScrollView? = null
 
     private fun refreshHeader() {
-        val name = FeatureStore.aiName(this).ifBlank { "Nova" }
-        avatar.style = FeatureStore.avatarStyle(this)
+        val name = FeatureStore.aiName(this).ifBlank { "Strata" }
+        avatar.applyCurrent(this)
+        avatar.visibility = if (FeatureStore.avatarVisible(this)) View.VISIBLE else View.GONE
         avatar.name = name
         val hex = FeatureStore.aiAvatarColor(this)
         if (hex.isNotBlank()) runCatching { avatar.accentColor = Color.parseColor(hex) }
@@ -510,16 +525,24 @@ class AiActivity : AppCompatActivity() {
         java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
             .format(java.util.Date(ts))
 
-    private fun smallAvatar(): NovaAvatarView = NovaAvatarView(this).apply {
-        animate = false
-        layoutParams = LinearLayout.LayoutParams(
-            NovaUi.dp(this@AiActivity, 36), NovaUi.dp(this@AiActivity, 36)
-        ).apply { topMargin = NovaUi.dp(this@AiActivity, 4); rightMargin = NovaUi.dp(this@AiActivity, 8) }
-        style = FeatureStore.avatarStyle(this@AiActivity)
-        name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
-        val hex = FeatureStore.aiAvatarColor(this@AiActivity)
-        if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
-        working = false
+    private fun smallAvatar(): View {
+        // Avatar visibility off: an empty spacer keeps the row layout (the
+        // name above the bubble still shows who is speaking).
+        if (!FeatureStore.avatarVisible(this)) {
+            return View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 1)
+            }
+        }
+        return AgentAvatarView(this).apply {
+            animate = false
+            layoutParams = LinearLayout.LayoutParams(
+                NovaUi.dp(this@AiActivity, 36), NovaUi.dp(this@AiActivity, 36)
+            ).apply { topMargin = NovaUi.dp(this@AiActivity, 4); rightMargin = NovaUi.dp(this@AiActivity, 8) }
+            applyCurrent(this@AiActivity)
+            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Strata" }
+            val hex = FeatureStore.aiAvatarColor(this@AiActivity)
+            if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
+        }
     }
 
     private fun refreshMessagesNow() {
@@ -532,24 +555,25 @@ class AiActivity : AppCompatActivity() {
                 setPadding(NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 36),
                     NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 12))
             }
-            val face = NovaAvatarView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    NovaUi.dp(this@AiActivity, 80), NovaUi.dp(this@AiActivity, 80)
-                )
-                style = FeatureStore.avatarStyle(this@AiActivity)
-                name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
-                val hex = FeatureStore.aiAvatarColor(this@AiActivity)
-                if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
-                working = false
+            if (FeatureStore.avatarVisible(this@AiActivity)) {
+                val face = AgentAvatarView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        NovaUi.dp(this@AiActivity, 80), NovaUi.dp(this@AiActivity, 80)
+                    )
+                    applyCurrent(this@AiActivity)
+                    name = FeatureStore.aiName(this@AiActivity).ifBlank { "Strata" }
+                    val hex = FeatureStore.aiAvatarColor(this@AiActivity)
+                    if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
+                }
+                empty.addView(face)
             }
-            empty.addView(face)
             empty.addView(NovaUi.title(this,
                 "How can I help?", 22f).apply {
                 gravity = android.view.Gravity.CENTER
                 setPadding(0, NovaUi.dp(this@AiActivity, 12), 0, 0)
             })
             empty.addView(NovaUi.body(this,
-                "I am ${FeatureStore.aiName(this).ifBlank { "Nova" }}. Ask me anything, or switch to Agent mode " +
+                "I am ${FeatureStore.aiName(this).ifBlank { "Strata" }}. Ask me anything, or switch to Agent mode " +
                     "and I will use the phone for you — live on screen, with a stop button.", 14f).apply {
                 gravity = android.view.Gravity.CENTER
             })
@@ -585,7 +609,7 @@ class AiActivity : AppCompatActivity() {
         }
         msgs.forEachIndexed { index, msg ->
             val mine = msg.role == "user"
-            // Hold any message (mine or Nova's) for Copy / Select text /
+            // Hold any message (mine or Strata's) for Copy / Select text /
             // Edit / Delete — there is no button under the message.
             val hold: () -> Unit = { showMessageMenu(index, msg) }
             if (mine) {
@@ -632,9 +656,13 @@ class AiActivity : AppCompatActivity() {
                     setOnLongClickListener { hold(); true }
                 }
                 content.addView(NovaUi.body(this,
-                    FeatureStore.aiName(this).ifBlank { "Nova" }, 12f, NovaUi.primaryText(this)))
+                    FeatureStore.aiName(this).ifBlank { "Strata" }, 12f, NovaUi.primaryText(this)))
                 row.addView(content, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addFormattedMessage(content, msg.text, widthFraction = 0.78f, onLongPress = hold)
+                // A DiceBear design in this reply (AVATAR_JSON line): the
+                // line itself is not read aloud; its preview card is.
+                val avatarConfig = avatarConfigFromText(msg.text)
+                addFormattedMessage(content, stripAvatarMarker(msg.text), widthFraction = 0.78f, onLongPress = hold)
+                addAvatarCard(content, avatarConfig)
                 content.addView(NovaUi.body(this, timeLabel(msg.ts), 10f).apply {
                     setPadding(NovaUi.dp(this@AiActivity, 4), NovaUi.dp(this@AiActivity, 2), 0, 0)
                 })
@@ -661,13 +689,13 @@ class AiActivity : AppCompatActivity() {
     }
 
     // Hold a message: Copy, Select text (choose the words), Edit, Delete.
-    // Editing my own message re-asks (Nova answers the edit); editing
-    // Nova's answer just changes that answer, with no reply.
+    // Editing my own message re-asks (Strata answers the edit); editing
+    // Strata's answer just changes that answer, with no reply.
     private fun showMessageMenu(index: Int, msg: FeatureStore.ChatMsg) {
         val mine = msg.role == "user"
         NovaUi.menu(
             this,
-            if (mine) "Your message" else "Nova's message",
+            if (mine) "Your message" else "Strata's message",
             listOf("Copy", "Select text", "Edit", "Delete")
         ) { which ->
             when (which) {
@@ -704,7 +732,7 @@ class AiActivity : AppCompatActivity() {
 
     private fun editMessage(index: Int, msg: FeatureStore.ChatMsg) {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val field = NovaUi.input(this, if (msg.role == "user") "Your message" else "Nova's answer").apply {
+        val field = NovaUi.input(this, if (msg.role == "user") "Your message" else "Strata's answer").apply {
             setText(msg.text)
             setSelection(msg.text.length)
         }
@@ -720,7 +748,7 @@ class AiActivity : AppCompatActivity() {
             val msgs = currentMessages()
             if (index !in msgs.indices) return@button
             if (msg.role == "user") {
-                // My message edited: everything after it goes, and Nova
+                // My message edited: everything after it goes, and Strata
                 // answers the edit as the next message.
                 val before = msgs.take(index)
                 saveMessages(before)
@@ -752,7 +780,7 @@ class AiActivity : AppCompatActivity() {
                     refreshMessages()
                 }
             } else {
-                // Nova's answer edited: change it in place, no reply.
+                // Strata's answer edited: change it in place, no reply.
                 val updated = msgs.toMutableList().apply {
                     this[index] = FeatureStore.ChatMsg("assistant", edited)
                 }
@@ -1150,7 +1178,7 @@ class AiActivity : AppCompatActivity() {
         val userAgents = listOf(
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
-            "Mozilla/5.0 (Linux; Android 14) SupernovaNova"
+            "Mozilla/5.0 (Linux; Android 14) StrataLauncher"
         )
         // Direct first (two header styles), then once through a public
         // image proxy for hosts that refuse hotlinking altogether.
@@ -1295,7 +1323,7 @@ class AiActivity : AppCompatActivity() {
                 }
                 withContext(Dispatchers.Main) {
                     toast(
-                        if (saved != null) "Saved to Pictures/Supernova."
+                        if (saved != null) "Saved to Pictures/Strata."
                         else "That picture could not be downloaded."
                     )
                 }
@@ -1385,7 +1413,7 @@ class AiActivity : AppCompatActivity() {
 
     private fun copyText(value: String) {
         val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Nova", value))
+        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Strata", value))
         toast("Copied.")
     }
 
@@ -1404,7 +1432,7 @@ class AiActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val name = NovaMedia.saveUrlToDownloads(this@AiActivity, url)
             withContext(Dispatchers.Main) {
-                toast(if (name != null) "Saved to Download/Supernova: $name" else "Could not save that file.")
+                toast(if (name != null) "Saved to Download/Strata: $name" else "Could not save that file.")
             }
         }
     }
@@ -1442,7 +1470,7 @@ class AiActivity : AppCompatActivity() {
         if (::input.isInitialized) {
             input.hint = when (inputMode) {
                 InputMode.AGENT -> "Tell the agent what to do..."
-                else -> "Message ${FeatureStore.aiName(this).ifBlank { "Nova" }}..."
+                else -> "Message ${FeatureStore.aiName(this).ifBlank { "Strata" }}..."
             }
         }
     }
@@ -1489,21 +1517,43 @@ class AiActivity : AppCompatActivity() {
                     val cur = tempChat ?: return@withContext
                     tempChat = cur.copy(messages = cur.messages + FeatureStore.ChatMsg("assistant", answer))
                     refreshMessages()
-                    if (!resumed) FeatureStore.notifyAi(this@AiActivity, FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }, answer)
+                    avatarResponded(answer)
+                    if (!resumed) {
+                        val who = FeatureStore.aiName(this@AiActivity).ifBlank { "Strata" }
+                        FeatureStore.notifyAi(this@AiActivity, who, answer)
+                    }
                 }
             }
             return
         }
         val att = pendingAttachment.also { pendingAttachment = null; refreshAttachRow() }
-        AiEngine.sendChatMessage(this, chatId, text, useMemory = true, saveMemory = true, attachment = att) {
+        AiEngine.sendChatMessage(this, chatId, text, useMemory = true, saveMemory = true, attachment = att) { answer ->
             runOnUiThread {
                 if (resumed) refreshMessages()
+                avatarResponded(answer)
                 maybeNameChat(chatId)
             }
         }
         // Show the user's bubble at once, then the stored reply lands via onDone.
         val local = (FeatureStore.chats(this).firstOrNull { it.id == chatId }?.messages.orEmpty())
         if (local.lastOrNull()?.text != text) refreshMessages() else refreshMessages()
+    }
+
+    // A chat answer just landed: the avatar presents it (responding) for a
+    // moment, or shakes its head on a failure, then settles back to idle.
+    // The busy flow already drove it to thinking while waiting.
+    private fun avatarResponded(answer: String) {
+        if (!::avatar.isInitialized) return
+        if (answer.startsWith("I could not answer")) {
+            avatar.state = AvatarState.ERROR
+            return
+        }
+        avatar.state = AvatarState.RESPONDING
+        avatar.postDelayed({
+            if (::avatar.isInitialized && avatar.state == AvatarState.RESPONDING) {
+                avatar.state = AvatarState.IDLE
+            }
+        }, RESPONDING_HOLD_MS)
     }
 
     private fun setThinking(on: Boolean) {
@@ -1531,6 +1581,8 @@ class AiActivity : AppCompatActivity() {
         agentJob?.cancel()
         agentRunning = false
         AgentOverlay.hide()
+        AgentStopButton.hide()
+        if (::avatar.isInitialized) avatar.state = AvatarState.IDLE
         setThinking(false)
         if (::stopTaskButton.isInitialized) stopTaskButton.visibility = View.GONE
         if (::liveStatus.isInitialized) liveStatus.text = "Agent stopped."
@@ -1538,11 +1590,59 @@ class AiActivity : AppCompatActivity() {
         toast("Agent stopped.")
     }
 
+    // One agent step, on the UI thread: the live panel, the confirmation
+    // row, the screenshot, the floating panel, and the avatar's state
+    // (focused while a committal step waits, working through the rest).
+    private fun onAgentStepUi(update: AgentEngine.StepUpdate) {
+        runOnUiThread {
+            liveStatus.text = update.status
+            if (::avatar.isInitialized) {
+                avatar.state = if (update.confirmAction != null) {
+                    AvatarState.TOOL
+                } else {
+                    AvatarState.WORKING
+                }
+            }
+            if (update.confirmAction != null) {
+                confirmRow.visibility = View.VISIBLE
+                confirmLabelView.text = "The agent wants to: ${update.confirmAction}. Allow it?"
+            } else {
+                confirmRow.visibility = View.GONE
+            }
+            update.screenshot?.let {
+                liveImage.visibility = View.VISIBLE
+                liveImage.setImageBitmap(it)
+            }
+            if (AgentOverlay.isShowing()) {
+                AgentOverlay.update(update.status, update.screenshot, update.confirmAction)
+            }
+        }
+    }
+
+    // The floating stop button (on by default): over everything while the
+    // agent works, unless the minimized panel is up instead. Needs Display
+    // over other apps; without it, nothing shows (the panel's own
+    // permission ask is unchanged).
+    private fun showFloatingStopIfEnabled() {
+        if (FeatureStore.agentFloatingStopEnabled(this)) {
+            AgentStopButton.show(applicationContext) { AgentControl.stopRequested = true }
+        }
+    }
+
+    // The avatar's closing state for a finished run: a hop on success, a
+    // small shake on failure, straight back to idle when stopped.
+    private fun agentFinishState(result: Result<String>): AvatarState = when {
+        AgentControl.stopRequested -> AvatarState.IDLE
+        result.isSuccess -> AvatarState.COMPLETED
+        else -> AvatarState.ERROR
+    }
+
     private fun runAgent(instruction: String) {
         AgentControl.stopRequested = false
         agentRunning = true
         val panelOn = FeatureStore.agentPanelEnabled(this)
         livePanel.visibility = if (panelOn) View.VISIBLE else View.GONE
+        showFloatingStopIfEnabled()
         if (::stopTaskButton.isInitialized) stopTaskButton.visibility = View.VISIBLE
         liveStatus.text = "Starting agent..."
         setThinking(true)
@@ -1555,25 +1655,14 @@ class AiActivity : AppCompatActivity() {
             val result = AgentEngine.runTask(this@AiActivity, instruction) { update ->
                 if (update.status.isNotBlank()) lastSay = update.status
                 if (update.summary.isNotBlank()) lastSay = update.summary
-                runOnUiThread {
-                    liveStatus.text = update.status
-                    if (update.confirmAction != null) {
-                        confirmRow.visibility = View.VISIBLE
-                        confirmLabelView.text = "The agent wants to: ${update.confirmAction}. Allow it?"
-                    } else {
-                        confirmRow.visibility = View.GONE
-                    }
-                    update.screenshot?.let {
-                        liveImage.visibility = View.VISIBLE
-                        liveImage.setImageBitmap(it)
-                    }
-                    if (AgentOverlay.isShowing()) {
-                        AgentOverlay.update(update.status, update.screenshot, update.confirmAction)
-                    }
-                }
+                onAgentStepUi(update)
             }
             withContext(Dispatchers.Main) {
                 agentRunning = false
+                AgentStopButton.hide()
+                if (::avatar.isInitialized) {
+                    avatar.state = agentFinishState(result)
+                }
                 if (::stopTaskButton.isInitialized) stopTaskButton.visibility = View.GONE
                 setThinking(false)
                 // Always a closing line, whichever way it ended.
@@ -1582,6 +1671,8 @@ class AiActivity : AppCompatActivity() {
                     else "The agent could not finish: ${it.message ?: "unknown error"}"
                 }
                 if (closing.isNotBlank()) appendAssistant(closing)
+                // The agent may have changed my avatar (or name) on the way.
+                refreshHeader()
                 if (!resumed) FeatureStore.notifyAi(this@AiActivity, "Agent finished", closing)
             }
         }
@@ -1693,7 +1784,7 @@ class AiActivity : AppCompatActivity() {
             chunk.forEach { (value, label) ->
                 styleRow.addView(NovaUi.smallButton(this, label) {
                     FeatureStore.setAvatarStyle(this, value)
-                    avatar.style = value
+                    FeatureStore.clearDiceBearAvatar(this)
                     refreshHeader()
                     refreshMessages()
                 })
@@ -1720,35 +1811,255 @@ class AiActivity : AppCompatActivity() {
     private fun showAvatarPicker() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(NovaUi.body(this,
-            "Pick my avatar. I will also change it when you tell the agent to — just ask!"))
-        val preview = NovaAvatarView(this).apply {
+            "Pick my face. DiceBear suggestions first — tap one, hit Save, done. " +
+                "Or describe one and I will design it. I also change it when you ask in chat or tell the agent to."))
+        // The choice being previewed: a DiceBear config, a built-in style,
+        // or (untouched) whatever is already saved.
+        var draftDice: DiceBearConfig? = null
+        var draftStyle: String? = null
+        val preview = AgentAvatarView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                NovaUi.dp(this@AiActivity, 72), NovaUi.dp(this@AiActivity, 72)
+                NovaUi.dp(this@AiActivity, 96), NovaUi.dp(this@AiActivity, 96)
             )
-            style = FeatureStore.avatarStyle(this@AiActivity)
-            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
+            applyCurrent(this@AiActivity)
+            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Strata" }
             val hex = FeatureStore.aiAvatarColor(this@AiActivity)
             if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
         }
         val previewRow = NovaUi.row(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
         previewRow.addView(preview)
         column.addView(previewRow)
+        fun selectDice(config: DiceBearConfig) {
+            draftDice = config
+            draftStyle = null
+            preview.showDiceBear(config)
+        }
+        fun selectBuiltin(style: String) {
+            draftStyle = style
+            draftDice = null
+            preview.showBuiltin(style)
+        }
+        // DiceBear suggestions, an AI-designed face, then the drawn styles.
+        avatarDiceSection(column) { config -> selectDice(config) }
+        avatarAiSection(column) { config -> selectDice(config) }
+        avatarOptionsSection(column) { style -> selectBuiltin(style) }
+        var dlg: android.app.Dialog? = null
+        column.addView(NovaUi.button(this, "Build my own avatar…") {
+            dlg?.dismiss()
+            showAvatarBuilder()
+        })
+        column.addView(NovaUi.smallButton(this, "Rename me") { showNameSetup(editing = true) })
+        column.addView(NovaUi.button(this, "Save avatar") {
+            draftDice?.let { config ->
+                FeatureStore.setDiceBearAvatar(this@AiActivity, config)
+                FeatureStore.setDiceBearDraft(this@AiActivity, config)
+            }
+            draftStyle?.let { style ->
+                FeatureStore.setAvatarStyle(this@AiActivity, style)
+                FeatureStore.clearDiceBearAvatar(this@AiActivity)
+            }
+            refreshHeader()
+            refreshMessages()
+            if (draftDice != null || draftStyle != null) toast("Avatar saved — that's me now.")
+            dlg?.dismiss()
+        })
+        dlg = dialog("Avatar", column)
+    }
+
+    // The DiceBear section of the avatar picker: a random suggestion grid
+    // (fresh batch on "More suggestions"); tapping a face previews it.
+    private fun avatarDiceSection(column: LinearLayout, onSelect: (DiceBearConfig) -> Unit) {
+        column.addView(NovaUi.title(this, "DiceBear", 17f))
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(grid)
+        val status = NovaUi.body(this, "Loading suggestions…", 13f)
+        column.addView(status)
+        loadDiceBatch(grid, status, onSelect)
+        column.addView(NovaUi.smallButton(this, "More suggestions") {
+            loadDiceBatch(grid, status, onSelect)
+        })
+    }
+
+    private fun loadDiceBatch(
+        grid: LinearLayout,
+        status: TextView,
+        onSelect: (DiceBearConfig) -> Unit
+    ) {
+        status.text = "Loading suggestions…"
+        grid.removeAllViews()
+        val batch = DiceBear.randomBatch(
+            DICE_BATCH_COUNT,
+            seed = FeatureStore.aiName(this).ifBlank { null }
+        )
+        batch.chunked(DICE_GRID_COLS).forEach { chunk ->
+            val row = NovaUi.row(this)
+            chunk.forEach { config -> row.addView(diceThumb(config, onSelect)) }
+            grid.addView(row)
+        }
+        status.text = "Tap one to preview it above."
+    }
+
+    private fun diceThumb(config: DiceBearConfig, onSelect: (DiceBearConfig) -> Unit): View {
+        val thumb = android.widget.ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                NovaUi.dp(this@AiActivity, DICE_THUMB_DP), NovaUi.dp(this@AiActivity, DICE_THUMB_DP)
+            ).apply {
+                marginEnd = NovaUi.dp(this@AiActivity, DICE_THUMB_GAP_DP)
+                bottomMargin = NovaUi.dp(this@AiActivity, DICE_THUMB_GAP_DP)
+            }
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            contentDescription = config.style
+            setOnClickListener { onSelect(config) }
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bitmap = DiceBear.fetchBitmap(this@AiActivity, config, DICE_THUMB_PX)
+            withContext(Dispatchers.Main) {
+                if (bitmap != null) thumb.setImageBitmap(bitmap)
+            }
+        }
+        return thumb
+    }
+
+    // The Create-with-AI section of the avatar picker: describe a face,
+    // the assistant designs it, the preview shows it.
+    private fun avatarAiSection(column: LinearLayout, onSelect: (DiceBearConfig) -> Unit) {
+        column.addView(NovaUi.title(this, "Create with AI", 17f))
+        val describe = EditText(this).apply {
+            hint = "A pixel-art robot with blue eyes…"
+            setSingleLine(true)
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+        }
+        column.addView(describe)
+        val status = NovaUi.body(this, "", 13f)
+        column.addView(NovaUi.button(this, "Create avatar") {
+            val text = describe.text?.toString().orEmpty().trim()
+            if (text.isBlank()) {
+                toast("Describe the avatar first.")
+                return@button
+            }
+            status.text = "Thinking of a face…"
+            lifecycleScope.launch {
+                val config = diceBearFromAi(text)
+                withContext(Dispatchers.Main) {
+                    onSelect(config)
+                    status.text = "A ${config.style} — Save it, or describe changes and create again."
+                }
+            }
+        })
+        column.addView(status)
+    }
+
+    // Avatar Options: the original drawn styles, as alternatives.
+    private fun avatarOptionsSection(column: LinearLayout, onSelect: (String) -> Unit) {
+        column.addView(NovaUi.title(this, "Avatar Options", 17f))
+        column.addView(NovaUi.body(this,
+            "The built-in drawn faces. Picking one replaces the DiceBear avatar.", 13f))
         AVATAR_STYLES.chunked(4).forEach { chunk ->
             val row = NovaUi.row(this)
             chunk.forEach { (value, label) ->
-                row.addView(NovaUi.smallButton(this, label) {
-                    FeatureStore.setAvatarStyle(this, value)
-                    preview.style = value
-                    refreshHeader()
-                    refreshMessages()
-                    toast("Avatar set to ${label.lowercase()}.")
-                })
+                row.addView(NovaUi.smallButton(this, label) { onSelect(value) })
             }
             column.addView(row)
         }
-        column.addView(NovaUi.button(this, "Build my own avatar…") { showAvatarBuilder() })
-        column.addView(NovaUi.button(this, "Rename me") { showNameSetup(editing = true) })
-        dialog("Avatar", column)
+    }
+
+    // A DiceBear config designed by the assistant from a description: the
+    // model answers with one JSON object (the same AVATAR_JSON shape chat
+    // uses), validated against the known styles/options; anything unusable
+    // falls back to the keyword design, so Create always yields a face.
+    private suspend fun diceBearFromAi(description: String): DiceBearConfig {
+        val prompt = "Design a DiceBear avatar for this description: \"$description\". " +
+            "Reply with ONLY one JSON object like " +
+            "{\"style\":\"pixel-art\",\"seed\":\"Strata\"," +
+            "\"options\":{\"backgroundColor\":\"60a5fa\",\"radius\":50}}. " +
+            "Style must be one of: adventurer, big-smile, bottts, dylan, fun-emoji, lorelei, micah, " +
+            "miniavs, notionists, open-peeps, personas, pixel-art, avataaars, thumbs. " +
+            "Options only from: backgroundColor (hex without #, or omit), eyes, hair, hairColor, " +
+            "skinColor, glasses, radius. Seed: one short memorable word."
+        val raw = AiEngine.askOnce(this, prompt).getOrNull()
+        val config = raw?.let { text ->
+            val start = text.indexOf('{')
+            val end = text.lastIndexOf('}')
+            if (start >= 0 && end > start) {
+                runCatching {
+                    DiceBearConfig.fromJson(JSONObject(text.substring(start, end + 1)))
+                }.getOrNull()
+            } else {
+                null
+            }
+        }
+        return config ?: DiceBear.fromDescription(
+            description,
+            base = FeatureStore.diceBearDraft(this) ?: FeatureStore.diceBearConfig(this)
+        )
+    }
+
+    // The DiceBear design carried in an assistant reply (its AVATAR_JSON
+    // line), or null when the reply carries none.
+    private fun avatarConfigFromText(text: String): DiceBearConfig? {
+        val match = AVATAR_JSON_REGEX.find(text) ?: return null
+        return runCatching {
+            DiceBearConfig.fromJson(JSONObject(match.groupValues[1]))
+        }.getOrNull()
+    }
+
+    // The reply as it should read: the AVATAR_JSON line is machinery, not
+    // prose, so it comes out (the preview card shows the design instead).
+    private fun stripAvatarMarker(text: String): String =
+        text.lineSequence()
+            .filter { !it.contains(AVATAR_JSON_MARKER) }
+            .joinToString("\n")
+            .trim()
+
+    // The designed avatar, as a card under the reply: its face, and Save /
+    // Discard while it is not the worn one. Saving wears it everywhere at
+    // once (header, message rows); follow-up messages adjust from it.
+    private fun addAvatarCard(content: LinearLayout, config: DiceBearConfig?) {
+        if (config == null) return
+        FeatureStore.setDiceBearDraft(this, config)
+        content.addView(avatarPreviewCard(config))
+    }
+
+    private fun avatarPreviewCard(config: DiceBearConfig): View {
+        val saved = FeatureStore.diceBearConfig(this) == config
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            NovaUi.cardBackground(this@AiActivity, this)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = NovaUi.dp(this@AiActivity, 6) }
+        }
+        val thumb = AgentAvatarView(this).apply {
+            animate = false
+            layoutParams = LinearLayout.LayoutParams(
+                NovaUi.dp(this@AiActivity, AVATAR_CARD_THUMB_DP),
+                NovaUi.dp(this@AiActivity, AVATAR_CARD_THUMB_DP)
+            ).apply { marginEnd = NovaUi.dp(this@AiActivity, 10) }
+            showDiceBear(config)
+        }
+        card.addView(thumb)
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(NovaUi.body(this,
+            if (saved) "Saved — this is me now." else "New DiceBear me (${config.style}).", 13f))
+        if (!saved) {
+            texts.addView(NovaUi.body(this,
+                "Tap Save to wear it, or ask for changes.", 12f))
+            val buttons = NovaUi.row(this)
+            buttons.addView(NovaUi.smallButton(this, "Save avatar") {
+                FeatureStore.setDiceBearAvatar(this@AiActivity, config)
+                FeatureStore.setDiceBearDraft(this@AiActivity, config)
+                refreshHeader()
+                refreshMessages()
+                toast("Avatar saved — that's me now.")
+            })
+            buttons.addView(NovaUi.smallButton(this, "Discard") {
+                (card.parent as? ViewGroup)?.removeView(card)
+                toast("Discarded. Ask for changes any time.")
+            })
+            texts.addView(buttons)
+        }
+        card.addView(texts)
+        return card
     }
 
     // The avatar builder: pick a species (person, cat, owl, dog, fox),
@@ -1765,7 +2076,7 @@ class AiActivity : AppCompatActivity() {
             )
             style = "CUSTOM"
             customParams = params
-            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Nova" }
+            name = FeatureStore.aiName(this@AiActivity).ifBlank { "Strata" }
             val hex = FeatureStore.aiAvatarColor(this@AiActivity)
             if (hex.isNotBlank()) runCatching { accentColor = Color.parseColor(hex) }
         }
@@ -1938,12 +2249,49 @@ class AiActivity : AppCompatActivity() {
         column.addView(NovaUi.body(this,
             "Voice turns speech into a message with the microphone button beside the message box. " +
                 "Hide it when the attach and send symbols are all you use — turn this off to bring it back.", 13f))
+        val floatingStop = CheckBox(this).apply {
+            text = "Floating stop button while the agent works"
+            isChecked = FeatureStore.agentFloatingStopEnabled(this@AiActivity)
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            setOnCheckedChangeListener { _, checked ->
+                FeatureStore.setAgentFloatingStopEnabled(this@AiActivity, checked)
+                if (checked && !agentRunning) {
+                    // Nothing to stop yet; the button appears with the next task.
+                } else if (checked && agentRunning) {
+                    AgentStopButton.show(applicationContext) { AgentControl.stopRequested = true }
+                } else {
+                    AgentStopButton.hide()
+                }
+                if (checked && !AgentOverlay.canDraw(this@AiActivity)) {
+                    toast("The floating button needs Display over other apps; the agent's Stop in chat always works.")
+                }
+            }
+        }
+        column.addView(floatingStop)
+        column.addView(NovaUi.body(this,
+            "A small Stop button floats over everything while the agent drives the phone, " +
+                "so a task can be stopped from any app. " +
+                "Drag it to move it; tap it to stop. Needs Display over other apps.", 13f))
+        val showAvatar = CheckBox(this).apply {
+            text = "Show my avatar"
+            isChecked = FeatureStore.avatarVisible(this@AiActivity)
+            setTextColor(NovaUi.primaryText(this@AiActivity))
+            setOnCheckedChangeListener { _, checked ->
+                FeatureStore.setAvatarVisible(this@AiActivity, checked)
+                refreshHeader()
+                refreshMessages()
+            }
+        }
+        column.addView(showAvatar)
+        column.addView(NovaUi.body(this,
+            "My face in the header and beside my messages. Hide it and the chat is " +
+                "text-only; the avatar itself is unchanged.", 13f))
         dialog("AI settings", column)
     }
 
     private fun showMoreMenu() {
         NovaUi.menu(
-            this, "Nova",
+            this, "Strata",
             listOf(
                 "Memory", "Soul", "Scheduled tasks", "Feed posts", "AI images", "Media",
                 "Screenshot", "Record the screen", "AI settings", "Rename me", "Avatar",
@@ -2057,7 +2405,7 @@ class AiActivity : AppCompatActivity() {
         }
     }
 
-    // Nova's long-term memory, organized: what the file is (the header it
+    // Strata's long-term memory, organized: what the file is (the header it
     // opens with in every conversation), the facts by kind, and the tools
     // to add or forget. Facts are grouped by their opening words so
     // preferences, people and commitments read apart at a glance.
@@ -2073,13 +2421,13 @@ class AiActivity : AppCompatActivity() {
                     NovaUi.dp(this@AiActivity, 12), NovaUi.dp(this@AiActivity, 10))
             }
             about.addView(NovaUi.body(this,
-                "**About this file.** This is Nova’s long-term memory. It holds the facts and " +
+                "**About this file.** This is Strata’s long-term memory. It holds the facts and " +
                     "preferences Muse has decided are worth keeping about you and your life, " +
                     "gathered over time from your conversations and from your mail, chats, phone " +
-                    "notifications, bank records and social activity. Nova reads it at the start " +
+                    "notifications, bank records and social activity. Strata reads it at the start " +
                     "of each conversation, and a background job brings it up to date after your " +
-                    "conversations go quiet. It reflects Nova's understanding and can be out of " +
-                    "date. You can edit anything here, or ask Nova to forget something. This " +
+                    "conversations go quiet. It reflects Strata's understanding and can be out of " +
+                    "date. You can edit anything here, or ask Strata to forget something. This " +
                     "note is not part of the file.", 13f, NovaUi.primaryText(this)))
             about.addView(NovaUi.body(this,
                 "# MEMORY.md\n" +
@@ -2092,7 +2440,7 @@ class AiActivity : AppCompatActivity() {
             column.addView(NovaUi.title(this, "Remembered facts", 17f))
             if (mem.isEmpty()) {
                 column.addView(NovaUi.body(this,
-                    "Nothing remembered yet. Ask Nova to remember things, or add one below."))
+                    "Nothing remembered yet. Ask Strata to remember things, or add one below."))
             } else {
                 column.addView(NovaUi.body(this, "${mem.size} fact(s), kept on this phone."))
                 fun groupOf(fact: String): String {
@@ -2314,7 +2662,7 @@ class AiActivity : AppCompatActivity() {
             // How this screen works, field by field, before anything else.
             column.addView(NovaUi.body(this,
                 "Scheduled tasks run by themselves in the background — you write what to do " +
-                    "once, and Nova does it at the time you pick, then notifies you with the result. " +
+                    "once, and Strata does it at the time you pick, then notifies you with the result. " +
                     "You do not need to keep this screen open.", 13f, NovaUi.primaryText(this)))
             column.addView(NovaUi.body(this,
                 "Task — the instruction itself, in plain words. Examples: “Check the weather and tell me " +
@@ -2328,10 +2676,10 @@ class AiActivity : AppCompatActivity() {
                 "Repeat every day — unticked runs once; ticked runs again every day at the same time " +
                     "until you delete it below.", 13f))
             column.addView(NovaUi.body(this,
-                "Run as agent — unticked, Nova answers in chat (weather, news, questions, searches). " +
-                    "Ticked, Nova controls the phone itself: opens apps, taps, types, screenshots — " +
+                "Run as agent — unticked, Strata answers in chat (weather, news, questions, searches). " +
+                    "Ticked, Strata controls the phone itself: opens apps, taps, types, screenshots — " +
                     "use it for jobs that need doing on the phone, not just asking. Agent tasks need " +
-                    "Supernova turned on in Accessibility settings.", 13f))
+                    "Strata turned on in Accessibility settings.", 13f))
             column.addView(NovaUi.body(this,
                 "Results arrive as a notification (and agent results also land in the main chat). " +
                     "Delete removes a task so it never runs again.", 13f))
@@ -2473,7 +2821,7 @@ class AiActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !SupernovaAccessibilityService.isConnected()) {
             NovaUi.confirm(
                 this, "Accessibility needed",
-                "Screenshots and phone control need Supernova turned on in Accessibility " +
+                "Screenshots and phone control need Strata turned on in Accessibility " +
                     "settings. Nothing else changes.",
                 "Open Accessibility settings"
             ) {
@@ -2511,6 +2859,22 @@ class AiActivity : AppCompatActivity() {
     }
 
     companion object {
+        // The marker line a designed avatar rides on in a chat reply.
+        private const val AVATAR_JSON_MARKER = "AVATAR_JSON:"
+        private val AVATAR_JSON_REGEX = Regex("""AVATAR_JSON:\s*(\{.*\})""")
+
+        // How long the avatar stays in its responding state after an answer
+        // lands before settling back to idle.
+        private const val RESPONDING_HOLD_MS = 1200L
+        // The DiceBear suggestion grid: how many faces per batch/row, and
+        // the render size a thumbnail is fetched at.
+        private const val DICE_BATCH_COUNT = 12
+        private const val DICE_GRID_COLS = 4
+        private const val DICE_THUMB_PX = 128
+        private const val DICE_THUMB_DP = 64
+        private const val DICE_THUMB_GAP_DP = 6
+        private const val AVATAR_CARD_THUMB_DP = 56
+
         private val AVATAR_STYLES = listOf(
             "ORB" to "Orb", "ROBOT" to "Robot", "SPARK" to "Spark", "GHOST" to "Ghost",
             "FACE" to "Face", "FACE2" to "Face short", "FACE3" to "Face curly", "FACE4" to "Face bun",
@@ -2587,7 +2951,7 @@ class ScreenRecorder {
     }
 }
 
-// Gallery and wallpaper helpers shared by the Nova screens.
+// Gallery and wallpaper helpers shared by the Strata screens.
 object NovaMedia {
 
     fun saveBitmapToGallery(context: Context, bitmap: Bitmap, name: String): Uri? {
@@ -2595,7 +2959,7 @@ object NovaMedia {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Supernova")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Strata")
             }
         }
         val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
@@ -2610,7 +2974,7 @@ object NovaMedia {
         return saveBitmapToGallery(context, bitmap, name)
     }
 
-    // Downloads a file the assistant linked to, into Download/Supernova.
+    // Downloads a file the assistant linked to, into Download/Strata.
     fun saveUrlToDownloads(context: Context, url: String): String? {
         val name = url.substringAfterLast('/').substringBefore('?')
             .ifBlank { "nova_file_${System.currentTimeMillis()}" }
@@ -2621,7 +2985,7 @@ object NovaMedia {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             put(MediaStore.Downloads.MIME_TYPE, mime)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Downloads.RELATIVE_PATH, "Download/Supernova")
+                put(MediaStore.Downloads.RELATIVE_PATH, "Download/Strata")
             }
         }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -2644,7 +3008,7 @@ object NovaMedia {
             put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Supernova")
+                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Strata")
             }
         }
         val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return

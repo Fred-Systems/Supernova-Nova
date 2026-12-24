@@ -30,16 +30,16 @@ enum class ThemeMode {
 // ThemeOverlay defined in themes.xml.
 @kotlinx.serialization.Serializable(with = AccentColor.Names::class)
 enum class AccentColor(val colorRes: Int, val overlayRes: Int) {
-    BLUE(R.color.accentBlue, R.style.ThemeOverlay_Supernova_Blue),
-    INDIGO(R.color.accentIndigo, R.style.ThemeOverlay_Supernova_Indigo),
-    PURPLE(R.color.accentPurple, R.style.ThemeOverlay_Supernova_Purple),
-    PINK(R.color.accentPink, R.style.ThemeOverlay_Supernova_Pink),
-    RED(R.color.accentRed, R.style.ThemeOverlay_Supernova_Red),
-    ORANGE(R.color.accentOrange, R.style.ThemeOverlay_Supernova_Orange),
-    AMBER(R.color.accentAmber, R.style.ThemeOverlay_Supernova_Amber),
-    GREEN(R.color.accentGreen, R.style.ThemeOverlay_Supernova_Green),
-    TEAL(R.color.accentTeal, R.style.ThemeOverlay_Supernova_Teal),
-    CYAN(R.color.accentCyan, R.style.ThemeOverlay_Supernova_Cyan);
+    BLUE(R.color.accentBlue, R.style.ThemeOverlay_Strata_Blue),
+    INDIGO(R.color.accentIndigo, R.style.ThemeOverlay_Strata_Indigo),
+    PURPLE(R.color.accentPurple, R.style.ThemeOverlay_Strata_Purple),
+    PINK(R.color.accentPink, R.style.ThemeOverlay_Strata_Pink),
+    RED(R.color.accentRed, R.style.ThemeOverlay_Strata_Red),
+    ORANGE(R.color.accentOrange, R.style.ThemeOverlay_Strata_Orange),
+    AMBER(R.color.accentAmber, R.style.ThemeOverlay_Strata_Amber),
+    GREEN(R.color.accentGreen, R.style.ThemeOverlay_Strata_Green),
+    TEAL(R.color.accentTeal, R.style.ThemeOverlay_Strata_Teal),
+    CYAN(R.color.accentCyan, R.style.ThemeOverlay_Strata_Cyan);
 
     // Its name in the store and in a backup, read back leniently.
     object Names : SettingEnumSerializer<AccentColor>("AccentColor", entries, BLUE)
@@ -153,7 +153,7 @@ object ThemeEngine {
             return accentColor(activity, prefs.accentColor)
         }
         val overlay = if (overrideColors(activity, text + CustomAccent.accentColors(activity, custom))) {
-            R.style.ThemeOverlay_Supernova_Custom
+            R.style.ThemeOverlay_Strata_Custom
         } else {
             CustomAccent.nearest(activity, custom).overlayRes
         }
@@ -168,7 +168,7 @@ object ThemeEngine {
     // overridden colour resources stay.
     private fun overrideColors(activity: Activity, colors: Map<Int, Int>): Boolean {
         val applied = CustomAccent.override(activity, colors)
-        if (applied) activity.theme.applyStyle(R.style.Theme_Supernova, true)
+        if (applied) activity.theme.applyStyle(R.style.Theme_Strata, true)
         return applied
     }
 }

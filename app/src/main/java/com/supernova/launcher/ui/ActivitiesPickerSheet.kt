@@ -79,7 +79,7 @@ class ActivitiesPickerSheet private constructor(
         activity.lifecycleScope.launch {
             val apps = withContext(Dispatchers.IO) { ActivityCatalog.load(pm) }
                 .let { all ->
-                    // Nova: locked-out and hidden apps stay out of this picker too.
+                    // Strata: locked-out and hidden apps stay out of this picker too.
                     val context = activity.applicationContext
                     val safeLocked = com.supernova.launcher.features.FeatureStore.safeLocked(context)
                     val allowedPkgs = if (safeLocked) {

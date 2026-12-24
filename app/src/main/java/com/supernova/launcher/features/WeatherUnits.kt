@@ -8,7 +8,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-// Temperature and clock display for every Nova surface. Both default to
+// Temperature and clock display for every Strata surface. Both default to
 // Fahrenheit and a 12-hour clock; each can be changed on its own in
 // Settings (weatherFahrenheit, clock24Hour).
 object WeatherUnits {

@@ -21,7 +21,7 @@ import java.util.concurrent.Executors
 // screen on API 28+ without Device Admin. Nothing else depends on it, and
 // gestures bound to lock fall back to prompting the user to enable it.
 //
-// The Nova agent also drives the phone through this service when the user
+// The Strata agent also drives the phone through this service when the user
 // turns it on in Accessibility settings: read the visible labels, tap,
 // type, swipe and take screenshots, so the user can watch it work live.
 class SupernovaAccessibilityService : AccessibilityService() {
@@ -66,7 +66,7 @@ class SupernovaAccessibilityService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
-    // App limits (Nova): when a limited app comes to the front outside its
+    // App limits (Strata): when a limited app comes to the front outside its
     // allowance, return home right away. Checked on package changes only,
     // with notifications rate-limited per package.
     private var limitLastPackage: String? = null

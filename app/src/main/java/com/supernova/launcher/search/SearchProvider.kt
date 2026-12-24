@@ -55,7 +55,7 @@ sealed class SearchResult {
     data class Web(val query: String, val provider: WebEngine) : SearchResult()
     data class ProviderChips(val query: String) : SearchResult()
 
-    // Nova smart search: an SMS thread. senderName is the contact's name
+    // Strata smart search: an SMS thread. senderName is the contact's name
     // when the address resolves, else the raw number.
     data class Message(
         val threadId: Long,
@@ -64,13 +64,13 @@ sealed class SearchResult {
         val snippet: String
     ) : SearchResult()
 
-    // Nova smart search: a file on the phone (MediaStore).
+    // Strata smart search: a file on the phone (MediaStore).
     data class FileHit(val name: String, val uri: String, val mime: String) : SearchResult()
 
-    // Nova: the typed digits are a number to call, T9-style.
+    // Strata: the typed digits are a number to call, T9-style.
     data class Dial(val number: String) : SearchResult()
 
-    // Nova: ask the built-in AI this query.
+    // Strata: ask the built-in AI this query.
     data class AskAi(val query: String) : SearchResult()
 
     companion object {

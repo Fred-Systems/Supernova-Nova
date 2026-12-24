@@ -316,6 +316,7 @@ object Pref {
     val dockPaddingV = int("dock_padding_v")
     val searchWebProvider = choice("search_web_provider", WebProvider.entries)
     val searchWebCustomUrl = text("search_web_custom_url")
+    val searchBrowser = bool("search_browser")
     val searchContacts = bool("search_contacts")
     val searchShortcuts = bool("search_shortcuts")
     val searchFolders = bool("search_folders")

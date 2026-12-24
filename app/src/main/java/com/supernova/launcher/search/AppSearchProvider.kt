@@ -8,7 +8,7 @@ import com.supernova.launcher.data.LaunchableApp
 class AppSearchProvider(
     private val apps: () -> List<LaunchableApp>,
     private val launchCounts: () -> Map<String, Int> = { emptyMap() },
-    // Nova: T9 keypad phones type digits and find apps ("8388464" -> Testing).
+    // Strata: T9 keypad phones type digits and find apps ("8388464" -> Testing).
     private val t9Enabled: () -> Boolean = { false }
 ) : SearchProvider {
 

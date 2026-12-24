@@ -96,6 +96,27 @@ class WidgetController(
         // widget fills in on bind anyway, so it is let slide, as Launcher3
         // does.
         runLogged("start widget host") { appWidgetHost.startListening() }
+        // Coming back from another app: providers with updatePeriodMillis=0
+        // (most widgets) never push again on their own, and a host view can
+        // sit on its pre-stop frame until something re-adds it. Ask each
+        // cached widget's provider for a fresh update once, so every widget
+        // is alive again on return instead of needing a reset.
+        val byProvider = widgetHostViews.keys
+            .groupBy { appWidgetManager.getAppWidgetInfo(it)?.provider }
+        byProvider.forEach { (provider, ids) ->
+            if (provider != null && ids.isNotEmpty()) {
+                runCatching {
+                    activity.sendBroadcast(
+                        android.content.Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                            .setComponent(provider)
+                            .putExtra(
+                                android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS,
+                                ids.toIntArray()
+                            )
+                    )
+                }
+            }
+        }
     }
 
     fun stopListening() = appWidgetHost.stopListening()
@@ -304,11 +325,31 @@ class WidgetController(
     fun adoptRestoredIdsAndSweep() {
         activity.lifecycleScope.launch {
             adoptHostRestoredIds()
+            // Only once the layout in memory is the loaded one: sweeping
+            // against a not-yet-decoded model would read every placed
+            // widget as an orphan and delete its binding, leaving the
+            // placeholder that asks to be set up again after every return.
+            viewModel.state.first { it.loaded }
             val referenced = viewModel.persistedWidgetIds() ?: return@launch
+            val live = viewModel.state.value
+            val liveIds = live.model.items.mapNotNullTo(HashSet()) { it.appWidgetId } +
+                live.model.feedCards.mapNotNullTo(HashSet()) { it.appWidgetId } +
+                live.prefs.searchBarWidgetId.takeIf { it != 0 }
+            // Providers the layout references at all, even under a stale or
+            // not-yet-adopted id: a binding to one of those is never swept,
+            // however the ids line up this start. An interrupted add of the
+            // same provider can leak one id this way; a leaked id is
+            // harmless next to a deleted widget.
+            val referencedProviders = live.model.items.mapNotNullTo(HashSet()) { it.widgetProvider } +
+                live.model.feedCards.mapNotNullTo(HashSet()) { it.widgetProvider } +
+                live.prefs.searchBarWidgetProvider.takeIf { it.isNotBlank() }
+            val keep = referenced + liveIds
             appWidgetHost.appWidgetIds
-                .filter {
-                    it !in referenced && it != pendingWidget?.widgetId && it !in reboundIds &&
-                        !viewModel.isSearchBarWidgetCommittedHere(it)
+                .filter { id ->
+                    id !in keep && id != pendingWidget?.widgetId && id !in reboundIds &&
+                        !viewModel.isSearchBarWidgetCommittedHere(id) &&
+                        (appWidgetManager.getAppWidgetInfo(id)?.provider?.flattenToString()
+                            !in referencedProviders)
                 }
                 .forEach {
                     appWidgetHost.deleteAppWidgetId(it)
@@ -948,7 +989,7 @@ class WidgetController(
         )
     }
 
-    // Nova built-in widgets ask how much to blend into the wallpaper, on a bar.
+    // Strata built-in widgets ask how much to blend into the wallpaper, on a bar.
     private var pendingBlendAmount: Int = 0
 
     private fun askBlendThen(info: AppWidgetProviderInfo, then: () -> Unit) {
@@ -975,7 +1016,7 @@ class WidgetController(
         })
         render()
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Supernova widget")
+            .setTitle("Strata widget")
             .setMessage(
                 "How much should it blend into the home screen background? " +
                     "0% keeps the card, 100% leaves no background."

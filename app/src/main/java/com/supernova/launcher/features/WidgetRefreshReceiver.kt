@@ -10,7 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-// Redraws every Supernova widget after an app update or a reboot: a host
+// Redraws every Strata widget after an app update or a reboot: a host
 // keeps blank views when the RemoteViews can no longer be applied by itself.
 class WidgetRefreshReceiver : BroadcastReceiver() {
 

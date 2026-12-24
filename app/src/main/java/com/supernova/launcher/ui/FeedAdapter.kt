@@ -303,7 +303,7 @@ class FeedAdapter(
         }
     }
 
-    // Nova's own posts: the picture, the words, and a Discuss button that
+    // Strata's own posts: the picture, the words, and a Discuss button that
     // opens a chat about the post.
     private val expandedPosts = mutableSetOf<Long>()
 
@@ -397,7 +397,7 @@ class FeedAdapter(
                     setPadding(0, dp(6), 0, 0)
                 }
                 actions.addView(android.widget.TextView(context).apply {
-                    text = "Discuss with Nova"
+                    text = "Discuss with Strata"
                     textSize = 13f
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                     setTextColor(accentColor)

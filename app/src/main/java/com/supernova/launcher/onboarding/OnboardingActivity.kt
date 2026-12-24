@@ -714,7 +714,7 @@ class OnboardingActivity : AppCompatActivity() {
                 choose(density.writes(profile))
             }
         }
-        // Nova: ask once whether the drawer sorts apps into categories by
+        // Strata: ask once whether the drawer sorts apps into categories by
         // default. On (the default): every app lands in its category tab
         // automatically, and anything can be moved later. Off: no
         // categories until Smart folders is turned on in Settings.
@@ -968,7 +968,7 @@ class OnboardingActivity : AppCompatActivity() {
                 setPadding(0, dp(8), 0, 0)
             })
         }
-        // Nova: the bundled exported preset, offered on the last step (and
+        // Strata: the bundled exported preset, offered on the last step (and
         // again any time from Settings). Applying it replaces the choices
         // above with that exact saved setup.
         val preset = com.google.android.material.button.MaterialButton(this).apply {

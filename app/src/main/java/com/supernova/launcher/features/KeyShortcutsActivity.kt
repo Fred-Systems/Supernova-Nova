@@ -34,7 +34,7 @@ class KeyShortcutsActivity : AppCompatActivity() {
         "OPEN_SEARCH" to "Open search",
         "OPEN_FEED" to "Open the feed",
         "OPEN_SETTINGS" to "Settings",
-        "ASSISTANT" to "Nova AI",
+        "ASSISTANT" to "Strata AI",
         "LAUNCH_APP" to "Launch an app"
     )
 

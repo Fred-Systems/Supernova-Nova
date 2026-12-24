@@ -190,7 +190,7 @@
 
                     <Button
                         android:id="@+id/variantDefault"
-                        style="@style/Widget.Supernova.Button.Segment"
+                        style="@style/Widget.Strata.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -198,7 +198,7 @@
 
                     <Button
                         android:id="@+id/variantThemed"
-                        style="@style/Widget.Supernova.Button.Segment"
+                        style="@style/Widget.Strata.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -206,7 +206,7 @@
 
                     <Button
                         android:id="@+id/variantOriginal"
-                        style="@style/Widget.Supernova.Button.Segment"
+                        style="@style/Widget.Strata.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -419,7 +419,7 @@
 
         <Button
             android:id="@+id/resetButton"
-            style="@style/Widget.Supernova.Button.Text"
+            style="@style/Widget.Strata.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/reset" />
@@ -431,7 +431,7 @@
 
         <Button
             android:id="@+id/cancelButton"
-            style="@style/Widget.Supernova.Button.Text"
+            style="@style/Widget.Strata.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/cancel" />

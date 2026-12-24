@@ -119,7 +119,7 @@ class UsageStatsActivity : AppCompatActivity() {
     private fun askOptIn(graph: com.supernova.launcher.AppGraph) {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(NovaUi.body(this,
-            "With your permission, Supernova can read Android's usage statistics: minutes per app, " +
+            "With your permission, Strata can read Android's usage statistics: minutes per app, " +
                 "minutes per category, launches and totals, over 1 day to all time. It stays on this phone " +
                 "and powers the smart dock. You can say no and nothing is read."))
         var dlg: android.app.Dialog? = null
@@ -161,7 +161,7 @@ class UsageStatsActivity : AppCompatActivity() {
     private fun load() {
         if (!::listColumn.isInitialized) return
         if (!hasAccess()) {
-            header.text = "Usage access is off. Android keeps the numbers; allow Supernova in Usage access to see them."
+            header.text = "Usage access is off. Android keeps the numbers; allow Strata in Usage access to see them."
             listColumn.removeAllViews()
             listColumn.addView(NovaUi.button(this, "Allow usage access") { openAccessSettings() })
             return

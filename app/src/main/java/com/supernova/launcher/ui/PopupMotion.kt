@@ -90,10 +90,10 @@ object MenuMotion {
     }
 
     private fun exitStyle(left: Boolean, top: Boolean): Int = when {
-        top && left -> R.style.Animation_Supernova_Menu_TopLeft
-        top -> R.style.Animation_Supernova_Menu_TopRight
-        left -> R.style.Animation_Supernova_Menu_BottomLeft
-        else -> R.style.Animation_Supernova_Menu_BottomRight
+        top && left -> R.style.Animation_Strata_Menu_TopLeft
+        top -> R.style.Animation_Strata_Menu_TopRight
+        left -> R.style.Animation_Strata_Menu_BottomLeft
+        else -> R.style.Animation_Strata_Menu_BottomRight
     }
 }
 

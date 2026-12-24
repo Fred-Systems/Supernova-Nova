@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name" translatable="false">Supernova</string>
+    <string name="app_name" translatable="false">Strata</string>
     <!-- The name the system shows (drawers, the default-home chooser, the
          accessibility and notification-access lists); debug builds rename it. -->
-    <string name="app_label" translatable="false">Supernova</string>
+    <string name="app_label" translatable="false">Strata</string>
     <string name="settings">Settings</string>
     <string name="default_launcher">Default launcher</string>
     <string name="add_page">Add page</string>
@@ -70,7 +70,7 @@
     <string name="widget_finish_setup">%1$s\nTap to finish setup</string>
     <string name="export_backup">Export backup</string>
     <string name="import_backup">Import backup</string>
-    <string name="import_backup_subtitle">A Supernova backup, or a backup file from another launcher</string>
+    <string name="import_backup_subtitle">A Strata backup, or a backup file from another launcher</string>
     <string name="backup_exported">Backup exported</string>
     <!-- These four follow each other in one message, so each is a sentence of its own. -->
     <plurals name="backup_imported_count">
@@ -91,8 +91,8 @@
         <item quantity="other">%1$d widgets may need setting up again.</item>
     </plurals>
     <plurals name="backup_left_out">
-        <item quantity="one">Left out %1$d item Supernova has no place for.</item>
-        <item quantity="other">Left out %1$d items Supernova has no place for.</item>
+        <item quantity="one">Left out %1$d item Strata has no place for.</item>
+        <item quantity="other">Left out %1$d items Strata has no place for.</item>
     </plurals>
     <string name="backup_export_failed">Export failed: %1$s</string>
     <string name="backup_import_failed">Import failed: %1$s</string>
@@ -123,11 +123,11 @@
     <string name="badges_need_access_summary">Tap to grant it, so badges can show</string>
     <string name="popup_needs_access_summary">Tap to grant it, so the menu can list notifications</string>
     <string name="notification_access_title">Allow notification access</string>
-    <string name="notification_access_badges">Badges are counted from your notifications, so Supernova needs notification access. They are read on this phone only.</string>
-    <string name="notification_access_popup">The long-press menu lists an app\'s notifications, so Supernova needs notification access. They are read on this phone only.</string>
-    <string name="notification_access_media">The media card shows what is playing from your notifications, so Supernova needs notification access. They are read on this phone only.</string>
+    <string name="notification_access_badges">Badges are counted from your notifications, so Strata needs notification access. They are read on this phone only.</string>
+    <string name="notification_access_popup">The long-press menu lists an app\'s notifications, so Strata needs notification access. They are read on this phone only.</string>
+    <string name="notification_access_media">The media card shows what is playing from your notifications, so Strata needs notification access. They are read on this phone only.</string>
     <string name="permission_in_app_info">Android won\'t ask again. Allow it here, under Permissions</string>
-    <string name="notification_access_restricted">If the notification access switch is greyed out, Android is blocking it because Supernova was not installed from the Play Store. Open App info, tap the \u22ee menu at the top right, choose Allow restricted settings, then open the notification access screen again.</string>
+    <string name="notification_access_restricted">If the notification access switch is greyed out, Android is blocking it because Strata was not installed from the Play Store. Open App info, tap the \u22ee menu at the top right, choose Allow restricted settings, then open the notification access screen again.</string>
     <string name="open_settings">Open settings</string>
     <string name="not_now">Not now</string>
     <string name="continue_label">Continue</string>
@@ -171,8 +171,8 @@
     <string name="nova_corner_ai_button_summary">Show the top-corner AI button (long-press it on the home screen to move or remove it)</string>
     <string name="nova_locked_chip">Locked apps button in edit mode</string>
     <string name="nova_locked_chip_summary">Off: open the restricted area by typing the admin code into any search bar</string>
-    <string name="accessibility_needed_short">Accessibility is off. Supernova needs it for Recent apps, Quick settings, locking the screen, the AI agent and app limits. Turn it on in the next screen (you can turn it off there any time).</string>
-    <string name="accessibility_needed_message">Supernova uses the Accessibility API for: locking the screen, Recent apps and Quick settings gestures; running your physical-key shortcuts; enforcing app limits you set; and the Nova AI agent.\n\nFor the agent: when you start a task, Supernova reads what is on your screen, taps, types and swipes on your behalf, and can take screenshots — always with the live screen shown to you and a stop button, and only while a task you started is running. Screen contents used by a task go only to the AI provider you chose, as part of that task.\n\nOutside agent tasks, Supernova does not read what is on the screen or what you type, and collects no data. If you agree, turn on Supernova on the next screen. You can turn it off there at any time.</string>
+    <string name="accessibility_needed_short">Accessibility is off. Strata needs it for Recent apps, Quick settings, locking the screen, the AI agent and app limits. Turn it on in the next screen (you can turn it off there any time).</string>
+    <string name="accessibility_needed_message">Strata uses the Accessibility API for: locking the screen, Recent apps and Quick settings gestures; running your physical-key shortcuts; enforcing app limits you set; and the Strata AI agent.\n\nFor the agent: when you start a task, Strata reads what is on your screen, taps, types and swipes on your behalf, and can take screenshots — always with the live screen shown to you and a stop button, and only while a task you started is running. Screen contents used by a task go only to the AI provider you chose, as part of that task.\n\nOutside agent tasks, Strata does not read what is on the screen or what you type, and collects no data. If you agree, turn on Strata on the next screen. You can turn it off there at any time.</string>
     <string name="accessibility_agree">Agree</string>
     <string name="accessibility_decline">Decline</string>
     <string name="gestures_need_accessibility">Needs the accessibility service</string>
@@ -210,7 +210,7 @@
         <item quantity="other">%d shortcuts</item>
     </plurals>
     <string name="gestures">Gestures</string>
-    <string name="accessibility_description">Lets Supernova lock the screen, open Recent apps and Quick settings from your gestures. It also powers the Nova AI agent: when you ask the assistant to use your phone, Supernova reads what is on screen, taps, types and swipes on your behalf, and can take screenshots — always with the live screen shown to you and a stop button, and only while a task you started is running. It also enforces app limits you set, returning to the home screen when a limited app opens. Nothing is read, collected or sent anywhere except to the AI provider you choose, and only as part of tasks you ask for. Optional.</string>
+    <string name="accessibility_description">Lets Strata lock the screen, open Recent apps and Quick settings from your gestures. It also powers the Strata AI agent: when you ask the assistant to use your phone, Strata reads what is on screen, taps, types and swipes on your behalf, and can take screenshots — always with the live screen shown to you and a stop button, and only while a task you started is running. It also enforces app limits you set, returning to the home screen when a limited app opens. Nothing is read, collected or sent anywhere except to the AI provider you choose, and only as part of tasks you ask for. Optional.</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="drawer_groups">Drawer groups</string>
     <string name="drawer_style">Drawer style</string>
@@ -401,8 +401,8 @@
     <string name="badge_test_summary">Post a notification to badge the Settings icon</string>
     <string name="badge_test_channel">Test notifications</string>
     <string name="badge_test_title">Test notification</string>
-    <string name="badge_test_text">Supernova Settings has a badge now. Tap to clear it.</string>
-    <string name="badge_test_blocked">Supernova isn\'t allowed to post notifications</string>
+    <string name="badge_test_text">Strata Settings has a badge now. Tap to clear it.</string>
+    <string name="badge_test_blocked">Strata isn\'t allowed to post notifications</string>
     <string name="shortcut_unusable">That shortcut couldn\'t be used</string>
     <string name="pos_top_right">Top right</string>
     <string name="pos_top_left">Top left</string>
@@ -664,13 +664,13 @@
     <string name="about_whats_new_none">No release notes in this build.</string>
     <string name="about_report_issue">Report an issue</string>
     <string name="about_report_issue_summary">Opens a new issue on GitHub</string>
-    <string name="about_device_details">Supernova %1$s, Android %2$s (API %3$d), %4$s</string>
+    <string name="about_device_details">Strata %1$s, Android %2$s (API %3$d), %4$s</string>
     <string name="about_no_browser">No app here opens links</string>
     <string name="about_source">Source code</string>
-    <string name="about_source_url" translatable="false">https://github.com/tanujnotes/Supernova</string>
+    <string name="about_source_url" translatable="false">https://github.com/Fred-Systems/Strata-Launcher</string>
     <string name="about_privacy">Privacy policy</string>
     <string name="about_privacy_summary">No data collected; nothing leaves this phone</string>
-    <string name="about_privacy_url" translatable="false">https://github.com/tanujnotes/Supernova/blob/main/PRIVACY.md</string>
+    <string name="about_privacy_url" translatable="false">https://github.com/Fred-Systems/Strata-Launcher/blob/main/PRIVACY.md</string>
     <string name="crash_log">Crash log</string>
     <string name="crash_log_none">No crashes recorded</string>
     <plurals name="crash_log_count">
@@ -687,9 +687,9 @@
     <string name="crash_log_share_button">Share</string>
     <!-- Button: deletes the crash log. Keep it short. -->
     <string name="crash_log_clear">Clear</string>
-    <string name="crash_log_subject">Supernova crash log</string>
+    <string name="crash_log_subject">Strata crash log</string>
     <string name="crash_log_share_failed">Couldn\'t share the crash log: %1$s</string>
-    <string name="about_license_text">Supernova is free software, released under the GNU Affero General Public License v3.0. You may redistribute and modify it under the terms of that license; it comes with no warranty. The full text ships in the LICENSE file of the source repository.</string>
+    <string name="about_license_text">Strata is free software, released under the GNU Affero General Public License v3.0. You may redistribute and modify it under the terms of that license; it comes with no warranty. The full text ships in the LICENSE file of the source repository.</string>
     <string name="section_home_subtitle">Grid, icons, labels and pages</string>
     <string name="section_dock_subtitle">Icons, background and pages</string>
     <string name="section_drawer_subtitle">Layout, style and groups</string>
@@ -859,7 +859,7 @@
     <!-- Group labels on the grouped settings pages (the root list and Style). -->
     <string name="settings_group_screens">Screens</string>
     <string name="settings_group_customize">Customize</string>
-    <string name="settings_group_app" translatable="false">Supernova</string>
+    <string name="settings_group_app" translatable="false">Strata</string>
     <string name="style_group_theme">Theme</string>
     <string name="style_group_surfaces">Surfaces</string>
     <string name="style_tab">Style</string>
@@ -897,7 +897,7 @@
     <string name="export_png">Export PNG</string>
     <string name="export_png_saved">PNG saved</string>
     <string name="export_png_failed">Couldn\'t save the PNG: %1$s</string>
-    <string name="export_png_lost">Couldn\'t save the PNG: Supernova restarted while the file picker was open</string>
+    <string name="export_png_lost">Couldn\'t save the PNG: Strata restarted while the file picker was open</string>
     <string name="labs_export_icons">Export icons</string>
     <string name="labs_export_icons_summary">Save all app icons and an appfilter.xml to a zip</string>
     <string name="labs_export_icons_failed">Couldn\'t export icons: %1$s</string>
@@ -943,6 +943,9 @@
     <string name="settings_section_search">Search</string>
     <string name="search_hint">Search</string>
     <string name="search_web_provider">Web search engine</string>
+    <string name="search_browser">Browser search</string>
+    <string name="search_browser_summary">“Search with…” rows in search, and pressing Enter searches the web when nothing else matches</string>
+    <string name="search_browser_forced_hidden">Browser search is hidden by the restricted area</string>
     <!-- A choice of Web search engine: one of the user's own. -->
     <string name="search_web_custom">Custom</string>
     <string name="search_web_custom_url">Search URL</string>
@@ -1048,11 +1051,11 @@
     <string name="action_open_feed">Feed page</string>
     <string name="action_voice_search">Voice search</string>
     <string name="action_private_space">Private space</string>
-    <string name="settings_launcher_label">Supernova Settings</string>
+    <string name="settings_launcher_label">Strata Settings</string>
     <string name="lock_method">Screen lock method</string>
     <string name="lock_method_accessibility">Accessibility service</string>
     <string name="lock_method_device_admin">Device admin</string>
-    <string name="lock_admin_explanation">Allows Supernova to lock the screen. It never wipes data or manages passwords.</string>
+    <string name="lock_admin_explanation">Allows Strata to lock the screen. It never wipes data or manages passwords.</string>
     <string name="lock_admin_note">Device admin locks instantly, but biometric unlock is disabled right after; turn admin off before uninstalling.</string>
     <string name="voice_search_unavailable">No voice search app found</string>
     <string name="page_number">Page %1$d</string>
@@ -1126,10 +1129,10 @@
     <string name="feed_way_left">Swiping left</string>
     <string name="feed_way_up">Swiping up from the bottom</string>
     <string name="feed_way_both">Both swipes</string>
-    <string name="nova_search_settings">Search Supernova settings in search</string>
+    <string name="nova_search_settings">Search Strata settings in search</string>
     <string name="nova_search_settings_summary">Typing in search also finds settings rows, which open that setting</string>
     <string name="nova_longpress_settings_chip">Settings in the hold-anywhere menu</string>
-    <string name="nova_longpress_settings_chip_summary">Offer Supernova Settings alongside Add app and Wallpapers when you hold empty space</string>
+    <string name="nova_longpress_settings_chip_summary">Offer Strata Settings alongside Add app and Wallpapers when you hold empty space</string>
     <string name="nova_live_weather_effects">Live weather effects</string>
     <string name="nova_live_weather_effects_summary">Rain, snow and fog move over the weather wallpaper image</string>
     <string name="nova_agent_panel">Show the agent panel in AI chat</string>
@@ -1219,7 +1222,7 @@
     <string name="onboarding_import_lead">Coming from another launcher?</string>
     <!-- Keep the u tags: they underline it as a link. -->
     <string name="onboarding_import_action"><u>Import your settings</u></string>
-    <string name="onboarding_privacy_line">Supernova collects no data. Nothing leaves your phone.</string>
+    <string name="onboarding_privacy_line">Strata collects no data. Nothing leaves your phone.</string>
     <string name="onboarding_privacy_link"><u>Privacy policy</u></string>
     <string name="onboarding_previous">Previous</string>
     <string name="onboarding_skip">Skip</string>
@@ -1278,14 +1281,14 @@
     <string name="reset_failed">Reset failed: %1$s</string>
     <string name="quick_start">Quick start</string>
     <string name="quick_start_subtitle">Run the first-run setup again</string>
-    <string name="restart_supernova">Restart Supernova</string>
-    <!-- The root list sits under the Supernova header (#360); Backup keeps the long form. -->
+    <string name="restart_supernova">Restart Strata</string>
+    <!-- The root list sits under the Strata header (#360); Backup keeps the long form. -->
     <string name="restart_link">Restart</string>
     <string name="restart_supernova_subtitle">Close and reopen the launcher</string>
-    <!-- Settings > Language (#462): Supernova's own language, or the phone's. -->
+    <!-- Settings > Language (#462): Strata's own language, or the phone's. -->
     <string name="app_language">Language</string>
     <string name="app_language_system">System default</string>
-    <string name="restart_launcher_q">Restart Supernova?</string>
+    <string name="restart_launcher_q">Restart Strata?</string>
     <string name="restart_launcher_message">Settings and the home screen close and open again. Nothing is lost.</string>
     <string name="restart">Restart</string>
     <!-- Popup row jumping straight to one app's widgets. -->
@@ -1362,7 +1365,7 @@
     <string name="a11y_shorter">Make shorter</string>
     <string name="a11y_no_room">No free spot there</string>
 
-    <!-- Supernova Nova additions -->
+    <!-- Strata Launcher additions -->
     <string name="nova_section">Features</string>
     <string name="section_features_subtitle">Safe Mode, AI, limits and more</string>
     <string name="nova_ai_title">AI assistant</string>
@@ -1376,7 +1379,7 @@
     <string name="nova_usage_title">Usage statistics</string>
     <string name="nova_usage_summary">Time per app and category, over any range</string>
     <string name="nova_updates_title">Check for updates</string>
-    <string name="nova_updates_summary">Look for a newer Supernova Nova release</string>
+    <string name="nova_updates_summary">Look for a newer Strata Launcher release</string>
     <string name="nova_preset_title">Apply my exported preset</string>
     <string name="nova_preset_summary">The saved 3 by 4 layout at 180% icons, dark theme</string>
     <string name="nova_corner_buttons">Top corner buttons</string>
@@ -1428,7 +1431,7 @@
     <string name="nova_ai_confirm_summary">Ask first before sending, calling or changing things</string>
     <string name="icon_generate_ai">Generate with AI</string>
     <string name="generate">Generate</string>
-    <string name="nova_credit">Supernova Nova by Fred-Systems</string>
+    <string name="nova_credit">Strata Launcher by Fred-Systems</string>
     <string name="wallpaper_ai_generated">AI generated image</string>
     <string name="wallpaper_weather_animated">Weather wallpaper (animated)</string>
     <string name="wallpaper_weather_static">Weather and time wallpaper</string>

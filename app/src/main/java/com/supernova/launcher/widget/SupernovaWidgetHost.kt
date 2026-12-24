@@ -207,7 +207,7 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     // square, not the framework's own default rounding, so the corner
     // setting means the same thing on every phone and every widget (and a
     // widget's own rounded plate is never cut by a smaller clip: the
-    // Nova widgets draw square plates and take their shape from here).
+    // Strata widgets draw square plates and take their shape from here).
     private val pinned: Boolean get() = true
 
     private fun applyCornerClip() {

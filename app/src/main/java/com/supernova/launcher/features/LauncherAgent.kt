@@ -23,6 +23,29 @@ import org.json.JSONObject
 // from the app graph (the same repository and preferences the UI writes).
 object LauncherAgent {
 
+    // Description words to a drawn built-in avatar style, first match wins
+    // (checked in order). The short-hair rule sits above the generic face
+    // rule, as it did as a when-branch.
+    private val BUILTIN_AVATAR_RULES: List<Pair<List<String>, String>> = listOf(
+        listOf("robot", "bot") to "ROBOT",
+        listOf("ghost") to "GHOST",
+        listOf("spark", "star") to "SPARK",
+        listOf("curly") to "FACE3",
+        listOf("bun") to "FACE4",
+        listOf("glasses") to "FACE8",
+        listOf("spiky") to "FACE6",
+        listOf("cat") to "CAT",
+        listOf("owl") to "OWL",
+        listOf("blonde", "blond") to "FACE9",
+        listOf("silver", "grey hair", "gray hair") to "FACE10",
+        listOf("redhead", "red hair", "ginger hair") to "FACE11",
+        listOf("long hair", "wavy") to "FACE7",
+        listOf("handsome", "young") to "FACE5",
+        listOf("short face", "short hair", "short human") to "FACE2",
+        listOf("face", "human", "person") to "FACE",
+        listOf("orb", "circle", "ball") to "ORB"
+    )
+
     suspend fun execute(context: Context, action: String, arg: String, plan: JSONObject): String {
         val app = context.applicationContext
         val graph = (app as SupernovaApp).graph
@@ -292,34 +315,45 @@ object LauncherAgent {
     private fun setAvatar(context: Context, arg: String, plan: JSONObject): String {
         val wanted = (arg + " " + plan.optString("style") + " " + plan.optString("name"))
             .lowercase()
+        val newName = plan.optString("name").trim()
+        val nameSuffix = newName.takeIf { it.isNotBlank() }
+            ?.let { " And my name is now $it." } ?: ""
+        // A DiceBear JSON config from the planner (or a literal style name,
+        // or a DiceBear-flavoured description) becomes the saved DiceBear
+        // avatar; the preview card in chat is how the user confirms in
+        // chat mode, the agent saves directly as its other actions do.
+        val diceConfig = diceBearFromArg(arg)
+            ?: diceBearFromKeywords(context, wanted)
         // A described custom avatar (species/colours/glasses) is built as
         // one, in the background, same as asking in chat.
-        FeatureStore.buildAvatarFromText(context, wanted)?.let { built ->
-            val newName = plan.optString("name").trim()
-            if (newName.isNotBlank()) FeatureStore.setAiName(context, newName)
-            return built + if (newName.isNotBlank()) " And my name is now $newName." else ""
+        val built = if (diceConfig == null) {
+            FeatureStore.buildAvatarFromText(context, wanted)
+        } else {
+            null
         }
-        val style = when {
-            "robot" in wanted || "bot" in wanted -> "ROBOT"
-            "ghost" in wanted -> "GHOST"
-            "spark" in wanted || "star" in wanted -> "SPARK"
-            "curly" in wanted -> "FACE3"
-            "bun" in wanted -> "FACE4"
-            "glasses" in wanted -> "FACE8"
-            "spiky" in wanted -> "FACE6"
-            "cat" in wanted -> "CAT"
-            "owl" in wanted -> "OWL"
-            "blonde" in wanted || "blond" in wanted -> "FACE9"
-            "silver" in wanted || "grey hair" in wanted || "gray hair" in wanted -> "FACE10"
-            "redhead" in wanted || "red hair" in wanted || "ginger hair" in wanted -> "FACE11"
-            "long hair" in wanted || "wavy" in wanted -> "FACE7"
-            "handsome" in wanted || "young" in wanted -> "FACE5"
-            "short" in wanted && ("face" in wanted || "hair" in wanted || "human" in wanted) -> "FACE2"
-            "face" in wanted || "human" in wanted || "person" in wanted -> "FACE"
-            "orb" in wanted || "circle" in wanted || "ball" in wanted -> "ORB"
-            else -> FeatureStore.avatarStyle(context)
+        return when {
+            diceConfig != null -> {
+                FeatureStore.setDiceBearAvatar(context, diceConfig)
+                FeatureStore.setDiceBearDraft(context, diceConfig)
+                if (newName.isNotBlank()) FeatureStore.setAiName(context, newName)
+                "Done — I'm wearing a new DiceBear ${diceConfig.style} avatar" +
+                    " (seed \"${diceConfig.seed}\").$nameSuffix"
+            }
+            built != null -> {
+                if (newName.isNotBlank()) FeatureStore.setAiName(context, newName)
+                built + nameSuffix
+            }
+            else -> setBuiltinAvatar(context, wanted, newName)
         }
+    }
+
+    // The drawn built-in styles, by description word, with its colour.
+    private fun setBuiltinAvatar(context: Context, wanted: String, newName: String): String {
+        val style = BUILTIN_AVATAR_RULES.firstOrNull { (words, _) -> words.any { it in wanted } }?.second
+            ?: FeatureStore.avatarStyle(context)
         FeatureStore.setAvatarStyle(context, style)
+        // A built-in style is the choice now: a saved DiceBear config steps aside.
+        FeatureStore.clearDiceBearAvatar(context)
         val colors = mapOf(
             "pink" to "#EF476F", "rose" to "#EF476F", "blue" to "#3D5AFE",
             "indigo" to "#7C8CFF", "teal" to "#2EC4B6", "green" to "#8AC926",
@@ -329,10 +363,44 @@ object LauncherAgent {
         colors.entries.firstOrNull { it.key in wanted }?.let { (_, hex) ->
             FeatureStore.setAiAvatarColor(context, hex)
         }
-        val newName = plan.optString("name").trim()
         if (newName.isNotBlank()) FeatureStore.setAiName(context, newName)
         return "Avatar set to ${style.lowercase()}" +
             if (newName.isNotBlank()) " and my name is now $newName." else "."
+    }
+
+    // A DiceBear JSON config carried in the action arg (the planner emits
+    // one for avatar requests it can design precisely), validated before
+    // use. Null when the arg is not a usable config.
+    private fun diceBearFromArg(arg: String): DiceBearConfig? {
+        val start = arg.indexOf('{')
+        return if (start < 0) {
+            null
+        } else {
+            runCatching {
+                DiceBearConfig.fromJson(
+                    org.json.JSONObject(arg.substring(start, arg.lastIndexOf('}') + 1))
+                )
+            }.getOrNull()
+        }
+    }
+
+    // A description that is clearly a DiceBear ask (a known style name, or
+    // DiceBear-flavoured words) becomes a config adjusted from the current
+    // design; ordinary described avatars stay with the paths below/above.
+    private fun diceBearFromKeywords(context: Context, wanted: String): DiceBearConfig? {
+        val namedStyle = DiceBear.STYLES.firstOrNull { it in wanted }
+        val diceWords = listOf(
+            "dicebear", "pixel", "cartoon", "futuristic", "emoji", "minimal",
+            "fantasy", "background", "glowing eyes"
+        )
+        if (namedStyle == null && diceWords.none { it in wanted }) return null
+        val base = FeatureStore.diceBearDraft(context) ?: FeatureStore.diceBearConfig(context)
+        val config = DiceBear.fromDescription(wanted, base = base)
+        return if (namedStyle != null && namedStyle != config.style) {
+            config.copy(style = namedStyle)
+        } else {
+            config
+        }
     }
 
     private fun firstFreeCell(

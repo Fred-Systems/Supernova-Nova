@@ -134,7 +134,7 @@ object SettingsCatalogue {
         // Opens a section by title (a built-in card's own settings page,
         // the Desktop search bar page).
         val openSection: (Int) -> Unit = {},
-        // Supernova Nova screens and hooks.
+        // Strata Launcher screens and hooks.
         val openAi: () -> Unit = {},
         val openSafeMode: () -> Unit = {},
         val openPhoneSettings: () -> Unit = {},
@@ -1211,6 +1211,20 @@ object SettingsCatalogue {
             listOf(
                 SettingItem.Preview(PreviewKind.SEARCH),
                 SettingItem.Header(R.string.group_providers),
+                // Browser search itself: off (or force-hidden from the
+                // restricted area, which also hides this row) takes the web
+                // rows and the engine choice with it.
+                SettingItem.Toggle(
+                    R.string.search_browser,
+                    get = { it.searchBrowser },
+                    set = { viewModel.set(Pref.searchBrowser, it) },
+                    subtitle = R.string.search_browser_summary
+                ).hiddenWhen {
+                    dependsOn(
+                        R.string.search_browser_forced_hidden,
+                        com.supernova.launcher.features.FeatureStore.browserSearchForcedHidden(context)
+                    )
+                },
                 // Custom asks for its URL first, and stays as it was on Cancel.
                 rows.choiceText(
                     R.string.search_web_provider, WebProvider.entries,
@@ -1222,6 +1236,8 @@ object SettingsCatalogue {
                     } else {
                         viewModel.set(Pref.searchWebProvider, it)
                     }
+                }.hiddenWhen {
+                    needsOn(R.string.search_browser, !it.searchBrowser)
                 },
                 SettingItem.Row(
                     R.string.search_web_custom_url,
@@ -2267,7 +2283,7 @@ object SettingsCatalogue {
                 )
             )
         ),
-        // Supernova Nova: the AI assistant and agent, Safe Mode, phone
+        // Strata Launcher: the AI assistant and agent, Safe Mode, phone
         // settings, AI and weather wallpapers, usage statistics, smart
         // search sources, updates and the exported preset.
         SettingsSection(
@@ -2563,7 +2579,7 @@ object SettingsCatalogue {
                         val version = runCatching {
                             context.packageManager.getPackageInfo(context.packageName, 0).versionName
                         }.getOrNull().orEmpty()
-                        "Supernova Nova $version"
+                        "Strata Launcher $version"
                     },
                     onClick = {},
                     look = SettingItem.RowLook(R.drawable.ic_menu_info, end = 0, tappable = false)
@@ -2607,7 +2623,7 @@ object SettingsCatalogue {
                 ).describedBy(R.string.labs_clear_icon_cache_summary)
             )
         ),
-        // Every access Supernova can ask for, each with its state; a tap
+        // Every access Strata can ask for, each with its state; a tap
         // grants it or opens the system screen that does.
         SettingsSection(
             R.string.permissions,

@@ -34,7 +34,7 @@
 
     <Button
         android:id="@+id/contactsGrantButton"
-        style="@style/Widget.Supernova.Button.Text"
+        style="@style/Widget.Strata.Button.Text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/feed_grant_access"

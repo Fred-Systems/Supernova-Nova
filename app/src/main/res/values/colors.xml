@@ -69,7 +69,7 @@
     <!-- Text and icons on an accent-filled control (a pill button, a
          checked box). Every curated accent is dark enough for white. -->
     <color name="onAccent">#FFFFFFFF</color>
-    <!-- The custom accent's three colours (ThemeOverlay.Supernova.Custom),
+    <!-- The custom accent's three colours (ThemeOverlay.Strata.Custom),
          overwritten at runtime; these values only show if that fails. -->
     <color name="accentCustom">#2E89FF</color>
     <color name="accentCustomText">#2E89FF</color>
@@ -78,7 +78,7 @@
     <color name="textInputStroke">#4D808080</color>
     <!-- The app icons' background, the logo's warm paper. -->
     <color name="launcherIconBackground">#F4F0E9</color>
-    <!-- Nova app icons: indigo AI sparkle, deep-teal Safe shield. -->
+    <!-- Strata app icons: indigo AI sparkle, deep-teal Safe shield. -->
     <color name="novaAiBackground">#3D5AFE</color>
     <color name="novaSafeBackground">#0E7C66</color>
     <!-- First run: the page (the wallpaper shows only in the preview), its

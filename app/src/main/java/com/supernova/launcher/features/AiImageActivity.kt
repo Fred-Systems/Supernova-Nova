@@ -111,7 +111,9 @@ class AiImageActivity : AppCompatActivity() {
             })
         }
         promptCard.addView(NovaUi.body(this,
-            "Free service pace: the free image service (Pollinations Classic, no key) allows one image every 45 seconds per IP — if it is busy, Nova waits out the slot and retries, which can take a minute. With your own provider and key selected below, there is no such wait.", 12f))
+            "Free service pace: the free image service (Pollinations Classic, no key) allows one image " +
+                "every 45 seconds per IP — if it is busy, Strata waits out the slot and retries, which " +
+                "can take a minute. With your own provider and key selected below, there is no such wait.", 12f))
         promptCard.addView(NovaUi.button(this, "Generate image") {
             val prompt = promptInput.text.toString().trim()
             if (prompt.isBlank()) toast("Describe the image first.") else generate(prompt)
@@ -354,7 +356,7 @@ class AiImageActivity : AppCompatActivity() {
                 "nova_wallpaper_${System.currentTimeMillis()}.jpg"
             )
             withContext(Dispatchers.Main) {
-                toast(if (uri != null) "Saved to gallery (Pictures/Supernova)." else "Could not save to gallery.")
+                toast(if (uri != null) "Saved to gallery (Pictures/Strata)." else "Could not save to gallery.")
             }
         }
     }

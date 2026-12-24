@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.supernova.launcher.SettingsActivity
 
 // The built-in phone settings app: every Android system settings screen in
-// one honest list, Supernova's own screens at the top. It lists no apps, so
+// one honest list, Strata's own screens at the top. It lists no apps, so
 // apps hidden in the launcher never appear here either.
 class PhoneSettingsActivity : AppCompatActivity() {
 
@@ -78,13 +78,13 @@ class PhoneSettingsActivity : AppCompatActivity() {
 
     private fun rows(): List<Row> {
         // Only Android subpages and our own Apps list: nothing that opens
-        // the full Settings app, and none of the Nova screens (those live
+        // the full Settings app, and none of the Strata screens (those live
         // in Features).
         return listOf(
             Row("Apps", "All your apps — long-press for app settings", null,
                 Intent(this, PhoneAppsActivity::class.java),
                 icon = com.supernova.launcher.R.drawable.ic_settings_icons),
-            Row("Updates", "Newer Supernova Nova releases", null,
+            Row("Updates", "Newer Strata Launcher releases", null,
                 Intent(this, UpdatesActivity::class.java),
                 icon = com.supernova.launcher.R.drawable.ic_feat_updates),
             Row("Wi-Fi", "Networks and connections", "android.settings.WIFI_SETTINGS",

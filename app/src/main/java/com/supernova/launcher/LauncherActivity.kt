@@ -1251,8 +1251,8 @@ class LauncherActivity :
         super.onStop()
     }
 
-    // Nova corner buttons (see activity_launcher.xml): Safe Mode top-start,
-    // AI top-end. Hidden by the Nova toggle for a clean screen, and each
+    // Strata corner buttons (see activity_launcher.xml): Safe Mode top-start,
+    // AI top-end. Hidden by the Strata toggle for a clean screen, and each
     // hidden while its feature is locked behind the Safe code. Long-press one
     // to drag it anywhere on the screen (it stays there), or to remove it;
     // Add widget and Settings put it back.
@@ -1544,7 +1544,7 @@ class LauncherActivity :
         }
         viewModel.applyHabitDockIfEnabled()
         remindDefaultHomeIfLost()
-        // Daily random built-in wallpaper (Nova), when turned on. Skipped
+        // Daily random built-in wallpaper (Strata), when turned on. Skipped
         // while the live weather wallpaper is up: a still would end it.
         if (com.supernova.launcher.features.FeatureStore.dailyRandom(this) &&
             !com.supernova.launcher.features.FeatureStore.liveWallpaperOn(this) &&
@@ -1575,7 +1575,7 @@ class LauncherActivity :
                 }
             }
         }
-        // Daily weather wallpaper rotation (Nova), when turned on.
+        // Daily weather wallpaper rotation (Strata), when turned on.
         if (viewModel.state.value.prefs.dailyWallpaper) {
             lifecycleScope.launch {
                 com.supernova.launcher.features.DynamicWallpaper.applyIfDailyDue(this@LauncherActivity)
@@ -1584,7 +1584,7 @@ class LauncherActivity :
         // Every open re-picks the weather wallpaper image (silently):
         // the time bucket at once, then fresh weather if it is stale.
         refreshWeatherWallpaperOnOpen()
-        // AI feed posts (Nova): about one a day in the background while the
+        // AI feed posts (Strata): about one a day in the background while the
         // feature is on, written to the user's topic or interests and news.
         if (viewModel.state.value.prefs.aiFeedEnabled) {
             val lastPost = com.supernova.launcher.features.FeatureStore.posts(this).firstOrNull()
@@ -1644,7 +1644,7 @@ class LauncherActivity :
 
     override fun onPostResume() {
         super.onPostResume()
-        Log.i("Supernova", "startup_ms=${SystemClock.elapsedRealtime() - launchStartMs}")
+        Log.i("Strata", "startup_ms=${SystemClock.elapsedRealtime() - launchStartMs}")
     }
 
     // Every press, before it finds its view.
@@ -3618,7 +3618,7 @@ class LauncherActivity :
         val statusBarManagerClass = runCatching {
             Class.forName("android.app.StatusBarManager")
         }.getOrElse { error ->
-            Log.w("Supernova", "Unable to resolve StatusBarManager", error)
+            Log.w("Strata", "Unable to resolve StatusBarManager", error)
             return
         }
 
@@ -3641,7 +3641,7 @@ class LauncherActivity :
             }
         }
 
-        Log.w("Supernova", "Unable to expand notification shade from launcher", lastError)
+        Log.w("Strata", "Unable to expand notification shade from launcher", lastError)
     }
 
     private fun hideDrawer(instant: Boolean = false) {
@@ -3858,7 +3858,7 @@ class LauncherActivity :
             )
             return
         }
-        // Nova guards: admin-locked apps never open (or ask for the admin
+        // Strata guards: admin-locked apps never open (or ask for the admin
         // code first when locked apps stay visible), and neither do apps
         // past their limits (focus schedule, daily/weekly allowance, bedtime).
         val appKey = viewModel.hiddenKey(app)
@@ -4697,7 +4697,7 @@ class LauncherActivity :
     }
 
     private fun longPressNewShortcut(view: View, shortcut: DragPayload.DrawerShortcut) {
-        // A Supernova Settings search hit has nothing to drag or place.
+        // A Strata Settings search hit has nothing to drag or place.
         if (shortcut.shortcutId.startsWith(
                 com.supernova.launcher.search.NovaSettingsSearchProvider.PREFIX
             )
@@ -4762,7 +4762,7 @@ class LauncherActivity :
                     menu.addRow(getString(R.string.padding), R.drawable.ic_menu_padding) {
                         widgets.showPaddingDialog(item, anchor)
                     }
-                    // Text size (Nova widgets): letters only, widget keeps
+                    // Text size (Strata widgets): letters only, widget keeps
                     // its size.
                     if (item.widgetProvider?.startsWith(packageName) == true && item.appWidgetId != null) {
                         val widgetId = item.appWidgetId!!
@@ -6475,7 +6475,7 @@ class LauncherActivity :
         dialog.show()
     }
 
-    // Nova popup rows for an app: admin Lock (asks for the admin code the
+    // Strata popup rows for an app: admin Lock (asks for the admin code the
     // first time) and App limits (the limits screen for this app).
     private fun addNovaAppLockRows(menu: SupernovaPopupMenu, app: LaunchableApp) {
         // Hidden while the restricted area is hidden, whatever the toggle
@@ -6681,7 +6681,7 @@ class LauncherActivity :
         }
     }
 
-    // The picked image opens in Supernova's own crop screen, which asks
+    // The picked image opens in Strata's own crop screen, which asks
     // whether it goes on the home screen, the lock screen or both. With the
     // wallpaper scrolling it is told where the home page sits across it, so
     // the home page shows what is framed.

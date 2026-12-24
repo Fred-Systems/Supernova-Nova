@@ -335,8 +335,8 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-    // Nova: SMS search permission; denial flips the toggle back off.
-    // Nova: media permissions for file search; denial flips the toggle off.
+    // Strata: SMS search permission; denial flips the toggle back off.
+    // Strata: media permissions for file search; denial flips the toggle off.
     private val requestFilesPermission =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             if (results.values.none { it }) {
@@ -676,7 +676,7 @@ class SettingsActivity : AppCompatActivity() {
                 )
             },
             openSection = { title -> navigateTo(title, 0) },
-            // Nova screens.
+            // Strata screens.
             openAi = {
                 startActivity(Intent(this, com.supernova.launcher.features.AiActivity::class.java))
             },
@@ -1030,7 +1030,7 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    // Nova: apply the bundled exported preset (the saved 3 by 4 layout at
+    // Strata: apply the bundled exported preset (the saved 3 by 4 layout at
     // 180% icons, dark, squircle) through the normal backup restore, so it
     // replaces the layout and settings exactly like a picked backup.
     private fun confirmApplyExportedPreset() {
@@ -1057,7 +1057,7 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    // Nova: the AI feed post topic, free text.
+    // Strata: the AI feed post topic, free text.
     private fun promptAiFeedTopic() {
         val input = com.google.android.material.textfield.TextInputEditText(this).apply {
             setText(viewModel.state.value.prefs.aiFeedTopic)
@@ -1270,7 +1270,7 @@ class SettingsActivity : AppCompatActivity() {
             onClick = ::confirmRestart
         )
 
-    // Supernova's language, apart from the phone's (#462, AppLanguage):
+    // Strata's language, apart from the phone's (#462, AppLanguage):
     // the phone's, or one of those the app ships, each named in itself.
     // Android 13 and later have this in the phone's own app settings.
     private fun languageLink(): SettingItem.SectionLink =
@@ -1285,7 +1285,7 @@ class SettingsActivity : AppCompatActivity() {
         val languages = AppLanguage.LANGUAGES
         val current = AppLanguage.current()
         val labels = listOf(getString(R.string.app_language_system)) + languages.map { it.name }
-        // A language set from outside (adb) that Supernova doesn't ship
+        // A language set from outside (adb) that Strata doesn't ship
         // ticks nothing.
         val selected = if (current == null) 0 else AppLanguage.indexOf(current).let { if (it < 0) -1 else it + 1 }
         showChoice(R.string.app_language, labels, selected) { which ->
@@ -2239,7 +2239,7 @@ class SettingsActivity : AppCompatActivity() {
     // FileProvider exposes.
     private fun shareCrashLog() {
         runLogged("share crash log") {
-            val header = "Supernova ${SupernovaApp.versionLabel(this)}\n" +
+            val header = "Strata ${SupernovaApp.versionLabel(this)}\n" +
                 "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), " +
                 "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n"
             val dir = java.io.File(cacheDir, "share").apply { mkdirs() }

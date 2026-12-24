@@ -40,7 +40,7 @@
 
         <Button
             android:id="@+id/gridPortrait"
-            style="@style/Widget.Supernova.Button.Segment"
+            style="@style/Widget.Strata.Button.Segment"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -48,7 +48,7 @@
 
         <Button
             android:id="@+id/gridLandscape"
-            style="@style/Widget.Supernova.Button.Segment"
+            style="@style/Widget.Strata.Button.Segment"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

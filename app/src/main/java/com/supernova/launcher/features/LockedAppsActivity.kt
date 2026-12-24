@@ -146,12 +146,13 @@ class LockedAppsActivity : AppCompatActivity() {
         val hiddenArea = prefs.latest?.restrictedHidden ?: false
         val lockHidden = FeatureStore.hideLockOption(this)
         val settingsLocked = FeatureStore.settingsLockedUnderCode(this)
+        val browserForcedHidden = FeatureStore.browserSearchForcedHidden(this)
         NovaUi.menu(
             this, "Restricted area",
             listOf(
                 if (visible) "Hide locked apps from the home screen"
                 else "Keep locked apps visible on the home screen",
-                "Open Supernova Settings",
+                "Open Strata Settings",
                 if (hiddenArea) "Show the restricted area in Settings again"
                 else "Hide the restricted area from Settings",
                 if (lockHidden) "Show the Lock app option in every app's menu again"
@@ -163,6 +164,8 @@ class LockedAppsActivity : AppCompatActivity() {
                 },
                 if (settingsLocked) "Let Settings open without the code again"
                 else "Lock Settings under the restricted code",
+                if (browserForcedHidden) "Let browser search show again"
+                else "Force-hide browser search everywhere",
                 if (FeatureStore.widgetSafeSecondRevealsRestricted(this)) {
                     "Widget search in Safe Mode: second code entry shows restricted widgets"
                 } else {
@@ -210,10 +213,22 @@ class LockedAppsActivity : AppCompatActivity() {
                     toast(
                         when {
                             !now -> "Settings opens without the code again."
-                            !a11y -> "Settings will ask for the code. Turn on Supernova's " +
+                            !a11y -> "Settings will ask for the code. Turn on Strata's " +
                                 "accessibility service so it is caught from other launchers too."
                             else -> "Settings asks for the restricted code from now on " +
                                 "(Safe Mode asks its own code as usual)."
+                        }
+                    )
+                }
+                BROWSER_SEARCH_OPTION -> {
+                    val now = !browserForcedHidden
+                    FeatureStore.setBrowserSearchForcedHidden(this, now)
+                    toast(
+                        if (now) {
+                            "Browser search is hidden everywhere, and its setting with it. " +
+                                "This option brings it back."
+                        } else {
+                            "Browser search can be turned on again in Settings > Search."
                         }
                     )
                 }
@@ -393,5 +408,7 @@ class LockedAppsActivity : AppCompatActivity() {
         const val EXTRA_UNLOCKED = "nova_locked_unlocked"
         // The Options row that locks the phone's Settings behind the code.
         private const val SETTINGS_LOCK_OPTION = 5
+        // The Options row that force-hides browser search everywhere.
+        private const val BROWSER_SEARCH_OPTION = 6
     }
 }

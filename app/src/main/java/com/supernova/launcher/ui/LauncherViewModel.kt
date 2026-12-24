@@ -341,7 +341,7 @@ class LauncherViewModel(
         // this first pass only covers a store that has none yet.
         viewModelScope.launch {
             val ready = state.first { it.loaded && it.apps.isNotEmpty() }
-            // Also convert pre-Nova smart folders (FOLDER type) to the
+            // Also convert pre-Strata smart folders (FOLDER type) to the
             // tab categories once — and clear the old dismissed list, so
             // every category the phone has apps for shows its tab.
             val groups = drawerGroups()
@@ -379,6 +379,23 @@ class LauncherViewModel(
                 com.supernova.launcher.features.FeatureStore
                     .migrateFlatWidgetCornerOverrides(getApplication())
                 if (ready.prefs.widgetCornerRadius == 0) {
+                    preferences.set(
+                        Pref.widgetCornerRadius,
+                        com.supernova.launcher.features.FeatureStore.DEFAULT_WIDGET_CORNER_DP
+                    )
+                }
+            }
+            // The default moved from 16dp to the traditional 28dp: a stored
+            // 16 (the old default) follows it once, global and per-widget.
+            // A pick made since - square, pill, anything else - stays.
+            val cornerKey2 = "widget_corners_rounded_v2"
+            if (!com.supernova.launcher.features.FeatureStore.rawFlag(getApplication(), cornerKey2)) {
+                com.supernova.launcher.features.FeatureStore.setRawFlag(getApplication(), cornerKey2, true)
+                com.supernova.launcher.features.FeatureStore
+                    .migrateWidgetCorner16(getApplication())
+                if (ready.prefs.widgetCornerRadius ==
+                    com.supernova.launcher.features.FeatureStore.LEGACY_WIDGET_CORNER_DP
+                ) {
                     preferences.set(
                         Pref.widgetCornerRadius,
                         com.supernova.launcher.features.FeatureStore.DEFAULT_WIDGET_CORNER_DP
@@ -711,7 +728,7 @@ class LauncherViewModel(
     private var language: String? = null
 
     // Called as onDisplayDensity is, for a language change, the phone's or
-    // Supernova's own: apps are listed again under their names in it, and
+    // Strata's own: apps are listed again under their names in it, and
     // the smart folders take theirs.
     fun onLanguage(tags: String) {
         val changed = language != null && language != tags
@@ -1254,7 +1271,7 @@ class LauncherViewModel(
     // Every list but the private space's own tab and search leaves its apps
     // out: they can't go home, into folders or onto gestures, which would
     // still show or open them once the space is locked.
-    // Safe Mode (Nova): while locked, only the apps the user allowed inside
+    // Safe Mode (Strata): while locked, only the apps the user allowed inside
     // show anywhere. The memo is bypassed then, since the lock moves often.
     // The built-in Safe camera/gallery always belong in Safe Mode.
     private fun safeExtraKeys(context: android.content.Context): Set<String> = setOf(
@@ -1327,7 +1344,7 @@ class LauncherViewModel(
                 ItemType.WIDGET -> {
                     val pkg = item.widgetProvider?.substringBefore('/')
                     // Inside Safe Mode a widget shows when its provider is
-                    // one of Supernova's own built-ins or an app allowed
+                    // one of Strata's own built-ins or an app allowed
                     // inside — the same rule the widget picker offers —
                     // plus whatever the Safe code entered in widget search
                     // revealed (stage 1: every non-locked app, stage 2:
@@ -1567,14 +1584,14 @@ class LauncherViewModel(
     // in.
     fun recentApps(limit: Int): List<LaunchableApp> = DrawerOrder.recentRow(visibleApps(), usage(), limit)
 
-    // Nova lock/safe changes live outside the prefs; re-writing a setting
+    // Strata lock/safe changes live outside the prefs; re-writing a setting
     // re-emits state so the shown model and lists re-read them at once.
     fun refreshNovaFilters() = persist {
         preferences.set(Pref.hiddenApps, state.value.prefs.hiddenApps)
     }
 
     fun noteLaunch(app: LaunchableApp) {
-        // Habit history (Nova): when and on which weekday each app opens,
+        // Habit history (Strata): when and on which weekday each app opens,
         // for the predicted dock. Local only, like the launch counts.
         com.supernova.launcher.features.FeatureStore.recordLaunch(
             getApplication(), hiddenKey(app)
@@ -2031,7 +2048,7 @@ class LauncherViewModel(
     // The home screen a fresh install starts with (see
     // DefaultLayoutBuilder): on a phone, the device's phone, messages, maps,
     // browser and camera apps in the dock with the search bar under them,
-    // and a few apps and Supernova Settings on the first page; on a tablet,
+    // and a few apps and Strata Settings on the first page; on a tablet,
     // the default tablet dock. The first-run wizard plants it as it opens. Planted once per install, and only over a layout that
     // is still empty: an import brought its own arrangement. The drawer's
     // first smart folders come with it, the small ones only.
@@ -2099,7 +2116,7 @@ class LauncherViewModel(
     // before this view model's state has loaded them.
     // Off the main thread: the decode, an install check per item and the
     // snapshot write are no work for it.
-    // A backup file the user picked: Supernova's own, or another launcher's,
+    // A backup file the user picked: Strata's own, or another launcher's,
     // whose home screen is brought over.
     // Read first, import after: the user confirms in between, told whether the
     // file replaces settings too or only the home screen.

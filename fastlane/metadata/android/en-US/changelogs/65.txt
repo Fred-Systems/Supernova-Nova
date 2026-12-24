@@ -1,0 +1,23 @@
+Strata Launcher v0.4.29
+
+A new name: Strata
+- Supernova Nova is now Strata Launcher, and its assistant is Strata AI. Same launcher, same signing key, new home: releases now come from Fred-Systems/Strata-Launcher, and the in-app updater follows the new home (it looks for Strata-*.apk). Strata installs fresh beside the old app; your old backup imports as before.
+
+Search
+- New Browser search setting (Settings > Search): turn the "Search with..." web rows (and pressing Enter to search the web) off entirely. The restricted area can also force it hidden everywhere and hide its setting — only the restricted code brings it back.
+- The search window now opens as a floating window by default (was full-screen immersive); switch any time in Settings > Search > Window mode.
+
+Widgets
+- Corners are traditionally rounded now: the default is the smooth 28dp system widget radius, Nova widget plates are drawn square so the corner you set is exactly the curve you see, and 0 is truly square.
+- Widgets come straight back alive after leaving and returning: no more re-adding after a while away, and a start-up sweep can no longer mistake placed widgets for orphans.
+- The apps area fits crowded grids: up to 8 across, icons scale into their cells, and bitmaps shrink as the count grows so big areas stay smooth.
+
+Strata AI avatar
+- DiceBear is the default avatar: a random face is generated for new users, and the picker opens with a batch of DiceBear suggestions ("More suggestions" for another batch).
+- Create one by describing it — in the picker, in chat, or through the agent ("a pixel-art robot with blue eyes"): the assistant designs it, you preview it, and Save wears it. Follow-ups like "make the background blue" adjust the same design.
+- The original drawn faces live on under Avatar Options, next to the custom builder.
+- The avatar is alive: it breathes while idle, pays attention while thinking, focuses during tool steps, works through agent tasks, presents each answer, hops when a task completes and shakes its head on errors — always from the agent's real state. Hide it any time in AI settings.
+
+Agent
+- The agent no longer finishes early: a first "done" is verified against the live screen before the task closes, multi-part goals must be visibly complete, unusable replies retry instead of ending the task, and the step budget goes from 16 to 24.
+- A small floating Stop button (on by default) sits over everything while the agent drives the phone: drag it anywhere, tap it to stop. Turn it off in AI settings.

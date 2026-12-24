@@ -49,7 +49,7 @@ object AgentEngine {
 
     fun isCommittal(action: String): Boolean = action in COMMITTAL
 
-    private const val MAX_STEPS = 16
+    private const val MAX_STEPS = 24
 
     suspend fun runTask(
         context: Context,
@@ -68,7 +68,7 @@ object AgentEngine {
         }.getOrDefault(true)
         if (!SupernovaAccessibilityService.isConnected()) {
             val msg = "I need the accessibility service to drive the screen. " +
-                "Turn on Supernova in Settings > Accessibility, then ask again. " +
+                "Turn on Strata in Settings > Accessibility, then ask again. " +
                 "I can still open apps, call, message and search the web without it."
             onStep(StepUpdate(msg, screenshotIfAny(), done = true, summary = msg))
             return Result.failure(IllegalStateException(msg))
@@ -83,6 +83,8 @@ object AgentEngine {
 
         var goal = instruction
         var lastSay = "Starting."
+        var doneChecks = 0
+        var verifyingDone = false
         onStep(StepUpdate("Looking at the screen...", screenshotIfAny()))
         try {
             for (step in 1..MAX_STEPS) {
@@ -128,9 +130,21 @@ object AgentEngine {
                         lastSay = LauncherAgent.execute(app, action, arg, plan)
                     }
                     "done" -> {
-                        val summary = plan.optString("summary").ifBlank { say }
-                        onStep(StepUpdate(summary, screenshotIfAny(), done = true, summary = summary))
-                        return Result.success(summary)
+                        // Never finish on the model's say-so alone: look at
+                        // the screen once more and let it confirm (or carry
+                        // on) before the task closes. A first "done" is a
+                        // claim to verify, not an ending.
+                        if (doneChecks == 0) {
+                            doneChecks++
+                            lastSay = "Checking the result on screen before finishing..."
+                            onStep(StepUpdate(lastSay, screenshotIfAny()))
+                            delay(900)
+                            verifyingDone = true
+                        } else {
+                            val summary = plan.optString("summary").ifBlank { say }
+                            onStep(StepUpdate(summary, screenshotIfAny(), done = true, summary = summary))
+                            return Result.success(summary)
+                        }
                     }
                     "open_app" -> openAppByName(app, arg)
                     "tap_text" -> SupernovaAccessibilityService.tapText(arg)
@@ -159,12 +173,18 @@ object AgentEngine {
                     "wait" -> delay(900)
                     "download" -> {
                         val name = NovaMedia.saveUrlToDownloads(app, arg.trim())
-                        if (name != null) "Downloaded $name to Download/Supernova" else "Download failed"
+                        if (name != null) "Downloaded $name to Download/Strata" else "Download failed"
                     }
                     else -> delay(600)
                 }
                 delay(1100)
-                onStep(StepUpdate(say, screenshotIfAny()))
+                // A verifying "done" already reported its status above; the
+                // trailing step update would only repeat the stale say.
+                if (verifyingDone) {
+                    verifyingDone = false
+                } else {
+                    onStep(StepUpdate(say, screenshotIfAny()))
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -187,11 +207,11 @@ object AgentEngine {
     ): JSONObject {
         val screen = SupernovaAccessibilityService.visibleTexts(50).joinToString("; ")
         val pkg = SupernovaAccessibilityService.currentPackage().orEmpty()
-        val appName = FeatureStore.aiName(context).ifBlank { "Nova" }
+        val appName = FeatureStore.aiName(context).ifBlank { "Strata" }
         val system = """
             You are $appName running a phone-control agent. Reply with ONE JSON object only, no prose, no markdown:
             {"action":"open_app|tap_text|tap_xy|type|swipe|back|home|call|message|wait|launcher_create_category|launcher_add_to_category|launcher_remove_from_category|launcher_delete_category|launcher_auto_categorize|launcher_create_folder|launcher_add_home|launcher_add_dock|launcher_remove_home|launcher_hide_app|launcher_show_app|launcher_set_setting|launcher_set_avatar|download|done","arg":"text for the action","x":0.5,"y":0.5,"text":"message body for message action","say":"short status for the user","summary":"final summary if done"}
-            Rules: open_app arg is the app name. tap_text arg is visible label text to tap. type arg is the text to type into the focused field. swipe arg is up/down/left/right. call arg is a phone number or contact name. message arg is a phone number or contact name and text is the message. download arg is a file URL to save into Download/Supernova. Launcher customization: launcher_create_category arg is the category name. launcher_add_to_category / launcher_remove_from_category arg is "Category|App1,App2". launcher_delete_category arg is the category name. launcher_auto_categorize sorts every app into categories by what it is. launcher_create_folder arg is "FolderName|App1,App2" and puts that folder on the home screen. launcher_add_home arg is an app name. launcher_add_dock arg is "AppName" or "AppName|slot". launcher_remove_home arg is an app name. launcher_hide_app / launcher_show_app arg is an app name. launcher_set_avatar arg describes the wanted avatar (e.g. robot, ghost, spark, orb, with a colour word like pink robot) and plan name may carry a new name for the assistant. launcher_set_setting arg is "key=value" with keys theme (dark/light/system), grid_cols, grid_rows, icon_scale, dock_count, drawer_columns, show_labels (true/false), accent_color, drawer_tab_content (label/icon/label_and_icon), icon_shape. done when the goal is fully achieved. Never use emojis.
+            Rules: open_app arg is the app name. tap_text arg is visible label text to tap. type arg is the text to type into the focused field. swipe arg is up/down/left/right. call arg is a phone number or contact name. message arg is a phone number or contact name and text is the message. download arg is a file URL to save into Download/Strata. Launcher customization: launcher_create_category arg is the category name. launcher_add_to_category / launcher_remove_from_category arg is "Category|App1,App2". launcher_delete_category arg is the category name. launcher_auto_categorize sorts every app into categories by what it is. launcher_create_folder arg is "FolderName|App1,App2" and puts that folder on the home screen. launcher_add_home arg is an app name. launcher_add_dock arg is "AppName" or "AppName|slot". launcher_remove_home arg is an app name. launcher_hide_app / launcher_show_app arg is an app name. launcher_set_avatar arg describes the wanted avatar (e.g. robot, ghost, spark, orb, with a colour word like pink robot) and plan name may carry a new name for the assistant; for a designed DiceBear avatar, arg may instead be a JSON config like {"style":"pixel-art","seed":"Strata","options":{"backgroundColor":"60a5fa"}} with a DiceBear style (adventurer, big-smile, bottts, dylan, fun-emoji, lorelei, micah, miniavs, notionists, open-peeps, personas, pixel-art, avataaars, thumbs) and only options that style supports (backgroundColor hex without #, eyes, hair, hairColor, skinColor, glasses, radius). launcher_set_setting arg is "key=value" with keys theme (dark/light/system), grid_cols, grid_rows, icon_scale, dock_count, drawer_columns, show_labels (true/false), accent_color, drawer_tab_content (label/icon/label_and_icon), icon_shape. done ONLY when the goal is fully achieved and the screen in front of you shows it achieved: if the goal has several parts, every part must be visibly done; if you have not yet seen the result of your last action, use wait (or another small action) and look again instead of done. Never done as a first reply unless the goal is already visibly complete. Never use emojis.
         """.trimIndent()
         val prompt = buildString {
             append("Goal: ").append(goal).append("\n")
@@ -204,10 +224,18 @@ object AgentEngine {
         val start = raw.indexOf('{')
         val end = raw.lastIndexOf('}')
         if (start < 0 || end <= start) {
-            return JSONObject().put("action", "done").put("summary", raw.take(300))
+            // Not a plan at all: wait and look again rather than finishing
+            // the task on a reply nobody acted on.
+            return JSONObject()
+                .put("action", "wait")
+                .put("say", "That reply wasn't a usable plan; looking at the screen again.")
         }
         return runCatching { JSONObject(raw.substring(start, end + 1)) }
-            .getOrDefault(JSONObject().put("action", "done").put("summary", raw.take(300)))
+            .getOrDefault(
+                JSONObject()
+                    .put("action", "wait")
+                    .put("say", "That reply wasn't a usable plan; looking at the screen again.")
+            )
     }
 
     private fun describe(action: String, arg: String): String = when (action) {

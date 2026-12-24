@@ -21,7 +21,7 @@ val Context.supernovaStore by preferencesDataStore(
 
 object StoreKeys {
     val model: Preferences.Key<String> = stringPreferencesKey("launcher_model")
-    // The two sides of Safe Mode's separate layout (Nova): the regular
+    // The two sides of Safe Mode's separate layout (Strata): the regular
     // layout stashed while locked, and Safe Mode's own layout. Device-local
     // state like homePromptShown: never part of a backup.
     val regularModel: Preferences.Key<String> = stringPreferencesKey("launcher_model_regular")

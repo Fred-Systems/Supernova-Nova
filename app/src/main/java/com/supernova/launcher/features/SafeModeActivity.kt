@@ -249,15 +249,15 @@ class SafeModeActivity : AppCompatActivity() {
         root.addView(NovaUi.body(this,
             "With this on, tapping Settings while Safe Mode is locked asks for the Safe Mode code first — " +
                 "every visit asks again. Once Settings is open, every setting inside works as usual."))
-        // The status-bar route to Settings is only seen while Supernova's
+        // The status-bar route to Settings is only seen while Strata's
         // accessibility service is on; without it that route stays open.
         if (FeatureStore.safeLockSettings(this@SafeModeActivity) &&
             (!com.supernova.launcher.SupernovaAccessibilityService.isEnabled(this@SafeModeActivity) ||
                 !com.supernova.launcher.SupernovaAccessibilityService.isConnected())
         ) {
             root.addView(NovaUi.body(this,
-                "Your Settings lock is on, but Supernova's accessibility service is not working, so the " +
-                    "status-bar gear can still open Settings without the code. Turn Supernova off and on " +
+                "Your Settings lock is on, but Strata's accessibility service is not working, so the " +
+                    "status-bar gear can still open Settings without the code. Turn Strata off and on " +
                     "there to lock Settings around the whole phone.", 13f,
                 NovaUi.primaryText(this@SafeModeActivity)))
             root.addView(NovaUi.button(this, "Open Accessibility settings") {

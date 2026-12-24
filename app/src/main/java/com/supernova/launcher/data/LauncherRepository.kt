@@ -92,7 +92,7 @@ class LauncherRepository(private val context: Context) {
         }
     }
 
-    // Safe Mode's own layout (Nova): locking stashes the regular layout and
+    // Safe Mode's own layout (Strata): locking stashes the regular layout and
     // swaps in Safe Mode's (built from the allowed apps the first time);
     // unlocking stashes Safe Mode's and brings the regular one back. Changes
     // made in one mode never touch the other's layout.
@@ -1129,7 +1129,7 @@ class LauncherRepository(private val context: Context) {
         val restored: Int,
         val droppedMissingApps: Int,
         val widgetsNeedingRebind: Int,
-        // Another launcher's items Supernova has no place for.
+        // Another launcher's items Strata has no place for.
         val leftOut: Int = 0
     ) {
         // What an import tells the user, a sentence for each count:
@@ -1176,7 +1176,7 @@ class LauncherRepository(private val context: Context) {
 
     // Another launcher's home screen in place of this one: its icons, folders
     // and widgets where they were, the grids sized to hold them. Everything
-    // else stays Supernova's: the other settings, per-app looks, feed cards.
+    // else stays Strata's: the other settings, per-app looks, feed cards.
     internal suspend fun importLayout(
         layout: com.supernova.launcher.data.imports.ForeignLayout,
         currentPrefs: LauncherPrefs,

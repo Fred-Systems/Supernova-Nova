@@ -257,8 +257,8 @@ class HomeEditController(
                 exit()
                 host.openAppPicker()
             }
-            // Hold-anywhere also offers Supernova Settings itself (the
-            // toggle lives in Nova settings; on by default).
+            // Hold-anywhere also offers Strata Settings itself (the
+            // toggle lives in Strata settings; on by default).
             inflated.editChipNovaSettings.onTapWhen(::isOpen) {
                 exit()
                 host.openSettings()
@@ -267,7 +267,7 @@ class HomeEditController(
         // Chip offers are re-decided on every entry: the Wallpapers chip
         // stays offered inside Safe Mode too (its dialog there only
         // offers built-in, weather-based and live weather wallpapers),
-        // while Locked apps and the Supernova Settings chip stay out.
+        // while Locked apps and the Strata Settings chip stay out.
         val safeLockedNow = com.supernova.launcher.features.FeatureStore.safeLocked(activity)
         ov.editChipWallpapers.visibility = View.VISIBLE
         // The locked-apps chip also goes while the restricted area is

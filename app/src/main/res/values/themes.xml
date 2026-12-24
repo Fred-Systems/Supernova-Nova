@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.Supernova" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.Strata" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="viewInflaterClass">com.supernova.launcher.ui.PressViewInflater</item>
         <item name="colorPrimary">@color/accent</item>
         <item name="colorControlHighlight">@color/rippleHighlight</item>
@@ -10,16 +10,16 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Supernova.Dialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.Supernova.Dialog</item>
-        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Supernova.BottomSheet</item>
-        <item name="materialTimePickerTheme">@style/ThemeOverlay.Supernova.TimePicker</item>
-        <item name="materialButtonStyle">@style/Widget.Supernova.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.Supernova.Button.Text</item>
-        <item name="checkboxStyle">@style/Widget.Supernova.CheckBox</item>
-        <item name="radioButtonStyle">@style/Widget.Supernova.RadioButton</item>
-        <item name="switchStyle">@style/Widget.Supernova.Switch</item>
-        <item name="textInputStyle">@style/Widget.Supernova.TextInput</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Strata.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Strata.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Strata.BottomSheet</item>
+        <item name="materialTimePickerTheme">@style/ThemeOverlay.Strata.TimePicker</item>
+        <item name="materialButtonStyle">@style/Widget.Strata.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.Strata.Button.Text</item>
+        <item name="checkboxStyle">@style/Widget.Strata.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Strata.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Strata.Switch</item>
+        <item name="textInputStyle">@style/Widget.Strata.TextInput</item>
         <item name="android:textColorPrimary">@color/textPrimary</item>
         <item name="android:textColorSecondary">@color/textSecondary</item>
         <item name="colorOnSurface">@color/textPrimary</item>
@@ -31,12 +31,12 @@
 
     <!-- The wallpaper crop screen: black behind the image while it loads,
          and no wallpaper drawn under a screen the image covers. -->
-    <style name="Theme.Supernova.WallpaperCrop">
+    <style name="Theme.Strata.WallpaperCrop">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowShowWallpaper">false</item>
     </style>
 
-    <style name="Theme.Supernova.Transparent" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+    <style name="Theme.Strata.Transparent" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
         <item name="viewInflaterClass">com.supernova.launcher.ui.PressViewInflater</item>
         <item name="colorPrimary">@color/accent</item>
         <item name="colorControlHighlight">@color/rippleHighlight</item>
@@ -44,16 +44,16 @@
         <item name="colorAccentOnRaised">@color/accentBlueText</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Supernova.Dialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.Supernova.Dialog</item>
-        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Supernova.BottomSheet</item>
-        <item name="materialTimePickerTheme">@style/ThemeOverlay.Supernova.TimePicker</item>
-        <item name="materialButtonStyle">@style/Widget.Supernova.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.Supernova.Button.Text</item>
-        <item name="checkboxStyle">@style/Widget.Supernova.CheckBox</item>
-        <item name="radioButtonStyle">@style/Widget.Supernova.RadioButton</item>
-        <item name="switchStyle">@style/Widget.Supernova.Switch</item>
-        <item name="textInputStyle">@style/Widget.Supernova.TextInput</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Strata.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Strata.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Strata.BottomSheet</item>
+        <item name="materialTimePickerTheme">@style/ThemeOverlay.Strata.TimePicker</item>
+        <item name="materialButtonStyle">@style/Widget.Strata.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.Strata.Button.Text</item>
+        <item name="checkboxStyle">@style/Widget.Strata.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Strata.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Strata.Switch</item>
+        <item name="textInputStyle">@style/Widget.Strata.TextInput</item>
         <item name="android:textColorPrimary">@color/textPrimary</item>
         <item name="android:textColorSecondary">@color/textSecondary</item>
         <item name="colorOnSurface">@color/textPrimary</item>
@@ -65,28 +65,28 @@
 
     <!-- A menu's close, by the corner it goes into (MenuMotion). Its open is
          animated in its own views. -->
-    <style name="Animation.Supernova.Menu.TopLeft" parent="">
+    <style name="Animation.Strata.Menu.TopLeft" parent="">
         <item name="android:windowExitAnimation">@anim/menu_out_top_left</item>
     </style>
-    <style name="Animation.Supernova.Menu.TopRight" parent="">
+    <style name="Animation.Strata.Menu.TopRight" parent="">
         <item name="android:windowExitAnimation">@anim/menu_out_top_right</item>
     </style>
-    <style name="Animation.Supernova.Menu.BottomLeft" parent="">
+    <style name="Animation.Strata.Menu.BottomLeft" parent="">
         <item name="android:windowExitAnimation">@anim/menu_out_bottom_left</item>
     </style>
-    <style name="Animation.Supernova.Menu.BottomRight" parent="">
+    <style name="Animation.Strata.Menu.BottomRight" parent="">
         <item name="android:windowExitAnimation">@anim/menu_out_bottom_right</item>
     </style>
 
     <!-- The bottom sheets' own open and close. -->
-    <style name="Animation.Supernova.BottomSheet" parent="Animation.MaterialComponents.BottomSheetDialog">
+    <style name="Animation.Strata.BottomSheet" parent="Animation.MaterialComponents.BottomSheetDialog">
         <item name="android:windowEnterAnimation">@anim/sheet_in</item>
         <item name="android:windowExitAnimation">@anim/sheet_out</item>
     </style>
 
     <!-- Drawer group tabs: title case at label weight, not Material's
          all-caps micro-type. -->
-    <style name="TextAppearance.Supernova.DrawerTab" parent="TextAppearance.MaterialComponents.Button">
+    <style name="TextAppearance.Strata.DrawerTab" parent="TextAppearance.MaterialComponents.Button">
         <item name="android:textSize">@dimen/text_secondary</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -100,75 +100,75 @@
         <item name="android:gravity">center</item>
         <item name="android:paddingHorizontal">@dimen/space_ms</item>
         <item name="android:background">?attr/selectableItemBackground</item>
-        <item name="android:textAppearance">@style/TextAppearance.Supernova.DrawerTab</item>
+        <item name="android:textAppearance">@style/TextAppearance.Strata.DrawerTab</item>
         <item name="android:textColor">@color/textPrimary</item>
     </style>
 
 
-    <style name="ThemeOverlay.Supernova.Blue" parent="">
+    <style name="ThemeOverlay.Strata.Blue" parent="">
         <item name="colorPrimary">@color/accentBlue</item>
         <item name="colorSecondary">@color/accentBlue</item>
         <item name="colorAccent">@color/accentBlue</item>
         <item name="colorAccentOnRaised">@color/accentBlueText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Indigo" parent="">
+    <style name="ThemeOverlay.Strata.Indigo" parent="">
         <item name="colorPrimary">@color/accentIndigo</item>
         <item name="colorSecondary">@color/accentIndigo</item>
         <item name="colorAccent">@color/accentIndigo</item>
         <item name="colorAccentOnRaised">@color/accentIndigoText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Purple" parent="">
+    <style name="ThemeOverlay.Strata.Purple" parent="">
         <item name="colorPrimary">@color/accentPurple</item>
         <item name="colorSecondary">@color/accentPurple</item>
         <item name="colorAccent">@color/accentPurple</item>
         <item name="colorAccentOnRaised">@color/accentPurpleText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Pink" parent="">
+    <style name="ThemeOverlay.Strata.Pink" parent="">
         <item name="colorPrimary">@color/accentPink</item>
         <item name="colorSecondary">@color/accentPink</item>
         <item name="colorAccent">@color/accentPink</item>
         <item name="colorAccentOnRaised">@color/accentPinkText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Red" parent="">
+    <style name="ThemeOverlay.Strata.Red" parent="">
         <item name="colorPrimary">@color/accentRed</item>
         <item name="colorSecondary">@color/accentRed</item>
         <item name="colorAccent">@color/accentRed</item>
         <item name="colorAccentOnRaised">@color/accentRedText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Orange" parent="">
+    <style name="ThemeOverlay.Strata.Orange" parent="">
         <item name="colorPrimary">@color/accentOrange</item>
         <item name="colorSecondary">@color/accentOrange</item>
         <item name="colorAccent">@color/accentOrange</item>
         <item name="colorAccentOnRaised">@color/accentOrangeText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Amber" parent="">
+    <style name="ThemeOverlay.Strata.Amber" parent="">
         <item name="colorPrimary">@color/accentAmber</item>
         <item name="colorSecondary">@color/accentAmber</item>
         <item name="colorAccent">@color/accentAmber</item>
         <item name="colorAccentOnRaised">@color/accentAmberText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Green" parent="">
+    <style name="ThemeOverlay.Strata.Green" parent="">
         <item name="colorPrimary">@color/accentGreen</item>
         <item name="colorSecondary">@color/accentGreen</item>
         <item name="colorAccent">@color/accentGreen</item>
         <item name="colorAccentOnRaised">@color/accentGreenText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Teal" parent="">
+    <style name="ThemeOverlay.Strata.Teal" parent="">
         <item name="colorPrimary">@color/accentTeal</item>
         <item name="colorSecondary">@color/accentTeal</item>
         <item name="colorAccent">@color/accentTeal</item>
         <item name="colorAccentOnRaised">@color/accentTealText</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.Cyan" parent="">
+    <style name="ThemeOverlay.Strata.Cyan" parent="">
         <item name="colorPrimary">@color/accentCyan</item>
         <item name="colorSecondary">@color/accentCyan</item>
         <item name="colorAccent">@color/accentCyan</item>
@@ -177,7 +177,7 @@
 
     <!-- Any colour (the Settings style's Accent): placeholders that
          ThemeEngine.applySettingsAccent rewrites at runtime on Android 11+. -->
-    <style name="ThemeOverlay.Supernova.Custom" parent="">
+    <style name="ThemeOverlay.Strata.Custom" parent="">
         <item name="colorPrimary">@color/accentCustom</item>
         <item name="colorSecondary">@color/accentCustom</item>
         <item name="colorAccent">@color/accentCustom</item>
@@ -198,7 +198,7 @@
     <!-- per-call styling.                                            -->
     <!-- ============================================================ -->
 
-    <style name="ThemeOverlay.Supernova.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="ThemeOverlay.Strata.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="colorSurface">@color/raised</item>
         <item name="colorOnSurface">@color/textPrimary</item>
         <item name="colorPrimary">?attr/colorAccent</item>
@@ -210,12 +210,12 @@
         <item name="android:textColorAlertDialogListItem">@color/textPrimary</item>
         <item name="elevationOverlayEnabled">false</item>
         <!-- 28dp corners, the same radius the popup and the sheets use. -->
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Supernova.Dialog</item>
-        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.Supernova.DialogTitle</item>
-        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.Supernova.DialogBody</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.Supernova.Button.Dialog</item>
-        <item name="buttonBarNegativeButtonStyle">@style/Widget.Supernova.Button.Dialog</item>
-        <item name="buttonBarNeutralButtonStyle">@style/Widget.Supernova.Button.Dialog</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Strata.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.Strata.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.Strata.DialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Strata.Button.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Strata.Button.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Strata.Button.Dialog</item>
         <!-- The stock AppCompat dialog window, for the few paths that
              still resolve alertDialogTheme (e.g. a builder on a plain
              ContextThemeWrapper): same plate, same corners. -->
@@ -223,37 +223,37 @@
         <item name="android:backgroundDimAmount">0.5</item>
         <item name="listPreferredItemPaddingLeft">24dp</item>
         <item name="listPreferredItemPaddingRight">24dp</item>
-        <item name="checkboxStyle">@style/Widget.Supernova.CheckBox</item>
-        <item name="radioButtonStyle">@style/Widget.Supernova.RadioButton</item>
-        <item name="materialButtonStyle">@style/Widget.Supernova.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.Supernova.Button.Text</item>
-        <item name="textInputStyle">@style/Widget.Supernova.TextInput</item>
+        <item name="checkboxStyle">@style/Widget.Strata.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Strata.RadioButton</item>
+        <item name="materialButtonStyle">@style/Widget.Strata.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.Strata.Button.Text</item>
+        <item name="textInputStyle">@style/Widget.Strata.TextInput</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.TimePicker" parent="ThemeOverlay.MaterialComponents.TimePicker">
+    <style name="ThemeOverlay.Strata.TimePicker" parent="ThemeOverlay.MaterialComponents.TimePicker">
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/textPrimary</item>
         <item name="colorPrimary">?attr/colorAccent</item>
         <item name="colorOnPrimary">@color/onAccent</item>
         <item name="colorSecondary">?attr/colorAccent</item>
         <item name="elevationOverlayEnabled">false</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearanceOverlay.Supernova.Dialog</item>
-        <item name="materialButtonStyle">@style/Widget.Supernova.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.Supernova.Button.Text</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearanceOverlay.Strata.Dialog</item>
+        <item name="materialButtonStyle">@style/Widget.Strata.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.Strata.Button.Text</item>
     </style>
 
-    <style name="ShapeAppearanceOverlay.Supernova.Dialog" parent="">
+    <style name="ShapeAppearanceOverlay.Strata.Dialog" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">28dp</item>
     </style>
 
-    <style name="TextAppearance.Supernova.DialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="TextAppearance.Strata.DialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
         <item name="android:textColor">@color/textPrimary</item>
         <item name="android:textSize">@dimen/text_headline</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <style name="TextAppearance.Supernova.DialogBody" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="TextAppearance.Strata.DialogBody" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
         <item name="android:textColor">@color/textSecondary</item>
         <item name="android:textSize">@dimen/text_body</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
@@ -262,9 +262,9 @@
     <!-- Bottom sheets: the plate, its top corners, and a navigation bar
          painted to match so the sheet runs under it instead of stopping at
          a black strip. -->
-    <style name="ThemeOverlay.Supernova.BottomSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
-        <item name="bottomSheetStyle">@style/Widget.Supernova.BottomSheet</item>
-        <item name="android:windowAnimationStyle">@style/Animation.Supernova.BottomSheet</item>
+    <style name="ThemeOverlay.Strata.BottomSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Strata.BottomSheet</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Strata.BottomSheet</item>
         <item name="colorSurface">@color/raised</item>
         <item name="colorOnSurface">@color/textPrimary</item>
         <item name="colorPrimary">?attr/colorAccent</item>
@@ -276,37 +276,37 @@
         <item name="android:navigationBarColor">@color/raised</item>
         <item name="android:windowLightNavigationBar">@bool/lightSystemBars</item>
         <item name="android:backgroundDimAmount">0.5</item>
-        <item name="materialButtonStyle">@style/Widget.Supernova.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.Supernova.Button.Text</item>
-        <item name="checkboxStyle">@style/Widget.Supernova.CheckBox</item>
-        <item name="radioButtonStyle">@style/Widget.Supernova.RadioButton</item>
-        <item name="switchStyle">@style/Widget.Supernova.Switch</item>
-        <item name="textInputStyle">@style/Widget.Supernova.TextInput</item>
+        <item name="materialButtonStyle">@style/Widget.Strata.Button</item>
+        <item name="borderlessButtonStyle">@style/Widget.Strata.Button.Text</item>
+        <item name="checkboxStyle">@style/Widget.Strata.CheckBox</item>
+        <item name="radioButtonStyle">@style/Widget.Strata.RadioButton</item>
+        <item name="switchStyle">@style/Widget.Strata.Switch</item>
+        <item name="textInputStyle">@style/Widget.Strata.TextInput</item>
     </style>
 
     <!-- The launcher and Settings draw the dim behind their dialogs and
          sheets themselves (ui/DialogDims), so these ask Android for none:
          Android's dim would take the launcher window's wallpaper blur
          over for a moment. Applied to those two activities only. -->
-    <style name="ThemeOverlay.Supernova.Dialog.DrawnDim">
+    <style name="ThemeOverlay.Strata.Dialog.DrawnDim">
         <item name="android:backgroundDimEnabled">false</item>
         <item name="drawnDialogDim">true</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.BottomSheet.DrawnDim">
+    <style name="ThemeOverlay.Strata.BottomSheet.DrawnDim">
         <item name="android:backgroundDimEnabled">false</item>
         <item name="drawnDialogDim">true</item>
     </style>
 
-    <style name="ThemeOverlay.Supernova.DrawnDialogDims" parent="">
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Supernova.Dialog.DrawnDim</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.Supernova.Dialog.DrawnDim</item>
-        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Supernova.BottomSheet.DrawnDim</item>
+    <style name="ThemeOverlay.Strata.DrawnDialogDims" parent="">
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Strata.Dialog.DrawnDim</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Strata.Dialog.DrawnDim</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Strata.BottomSheet.DrawnDim</item>
     </style>
 
-    <style name="Widget.Supernova.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+    <style name="Widget.Strata.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
         <item name="backgroundTint">@color/raised</item>
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Supernova.BottomSheet</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Strata.BottomSheet</item>
         <item name="android:elevation">0dp</item>
         <!-- Sheets open fully; a sheet that peeks at half height and needs a
              second drag to read is a step, not a shortcut. -->
@@ -317,7 +317,7 @@
         <item name="shouldRemoveExpandedCorners">false</item>
     </style>
 
-    <style name="ShapeAppearanceOverlay.Supernova.BottomSheet" parent="">
+    <style name="ShapeAppearanceOverlay.Strata.BottomSheet" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">28dp</item>
         <item name="cornerSizeTopRight">28dp</item>
@@ -328,7 +328,7 @@
     <!-- Buttons: pills in the accent, and text buttons in the accent, in
          sentence case. Material's all-caps default reads as shouting next
          to sentence-case rows. -->
-    <style name="Widget.Supernova.Button" parent="Widget.MaterialComponents.Button">
+    <style name="Widget.Strata.Button" parent="Widget.MaterialComponents.Button">
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">@dimen/text_body</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -341,7 +341,7 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <style name="Widget.Supernova.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
+    <style name="Widget.Strata.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">@dimen/text_body</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -354,7 +354,7 @@
 
     <!-- A quiet tonal button: the surface tint with the text in the accent.
          For secondary actions that still deserve a shape (Reset, Delete). -->
-    <style name="Widget.Supernova.Button.Tonal" parent="Widget.Supernova.Button">
+    <style name="Widget.Strata.Button.Tonal" parent="Widget.Strata.Button">
         <item name="backgroundTint">@color/settingsPillBg</item>
         <item name="android:textColor">@color/textPrimary</item>
         <item name="iconTint">@color/textPrimary</item>
@@ -362,7 +362,7 @@
 
     <!-- One segment of a toggle group: a hairline pill that fills with a
          tint of the accent when chosen. -->
-    <style name="Widget.Supernova.Button.Segment" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="Widget.Strata.Button.Segment" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">@dimen/text_secondary</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -382,7 +382,7 @@
 
     <!-- A single-choice chip: the segment's look (hairline pill, accent tint
          and outline when chosen), for choices that wrap onto more lines. -->
-    <style name="Widget.Supernova.Chip.Choice" parent="Widget.MaterialComponents.Chip.Choice">
+    <style name="Widget.Strata.Chip.Choice" parent="Widget.MaterialComponents.Chip.Choice">
         <item name="chipSurfaceColor">@android:color/transparent</item>
         <item name="chipBackgroundColor">@color/segment_background</item>
         <item name="chipStrokeColor">@color/chip_choice_stroke</item>
@@ -390,17 +390,17 @@
         <item name="chipMinHeight">36dp</item>
         <item name="checkedIconVisible">false</item>
         <item name="rippleColor">@color/rippleHighlight</item>
-        <item name="android:textAppearance">@style/TextAppearance.Supernova.Chip</item>
+        <item name="android:textAppearance">@style/TextAppearance.Strata.Chip</item>
         <item name="android:textColor">@color/segment_text</item>
     </style>
 
-    <style name="TextAppearance.Supernova.Chip" parent="TextAppearance.MaterialComponents.Chip">
+    <style name="TextAppearance.Strata.Chip" parent="TextAppearance.MaterialComponents.Chip">
         <item name="android:textSize">@dimen/text_secondary</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/segment_text</item>
     </style>
 
-    <style name="Widget.Supernova.Button.Dialog" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+    <style name="Widget.Strata.Button.Dialog" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">?attr/colorAccentOnRaised</item>
         <item name="android:textSize">@dimen/text_body</item>
@@ -414,7 +414,7 @@
          state, so the checked one is the one that stands out. -->
     <!-- A rounded box (checkbox_box) that carries its own colours, so
          nothing tints over it. -->
-    <style name="Widget.Supernova.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox">
+    <style name="Widget.Strata.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox">
         <item name="android:button">@drawable/checkbox_box</item>
         <item name="buttonCompat">@drawable/checkbox_box</item>
         <item name="buttonIcon">@null</item>
@@ -423,7 +423,7 @@
         <item name="android:textColor">@color/textPrimary</item>
     </style>
 
-    <style name="Widget.Supernova.RadioButton" parent="Widget.MaterialComponents.CompoundButton.RadioButton">
+    <style name="Widget.Strata.RadioButton" parent="Widget.MaterialComponents.CompoundButton.RadioButton">
         <item name="buttonTint">@color/selection_control_tint</item>
         <item name="android:textColor">@color/textPrimary</item>
     </style>
@@ -431,7 +431,7 @@
     <!-- The settings pages' lists and bars: the Settings style's Text drives
          the theme's text, control and ripple colours there (#281). Equal to
          the theme's own until Text is set. -->
-    <style name="ThemeOverlay.Supernova.SettingsPage" parent="">
+    <style name="ThemeOverlay.Strata.SettingsPage" parent="">
         <item name="android:textColorPrimary">@color/settingsText</item>
         <item name="android:textColorSecondary">@color/settingsTextSecondary</item>
         <item name="colorOnSurface">@color/settingsText</item>
@@ -442,12 +442,12 @@
         <item name="android:colorControlHighlight">@color/settingsPageHighlight</item>
     </style>
 
-    <style name="Widget.Supernova.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
+    <style name="Widget.Strata.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
         <item name="android:textColor">@color/textPrimary</item>
     </style>
 
     <!-- Text fields: outlined, rounded to match the plates they sit on. -->
-    <style name="Widget.Supernova.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense">
+    <style name="Widget.Strata.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense">
         <item name="boxCornerRadiusTopStart">14dp</item>
         <item name="boxCornerRadiusTopEnd">14dp</item>
         <item name="boxCornerRadiusBottomStart">14dp</item>
@@ -459,7 +459,7 @@
 
     <!-- A settings tab: its icon and label side by side, on an accent pill
          while it is the current one. -->
-    <style name="Widget.Supernova.SettingsTab" parent="">
+    <style name="Widget.Strata.SettingsTab" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">40dp</item>
         <item name="android:background">@drawable/bg_settings_tab</item>

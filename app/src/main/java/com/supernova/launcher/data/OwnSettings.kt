@@ -11,8 +11,8 @@ import android.os.UserHandle
 import com.supernova.launcher.R
 import com.supernova.launcher.SettingsActivity
 
-// Supernova's Settings entry, listed only in Supernova itself. Other
-// launchers and pickers see one launcher entry for the app, Supernova; a
+// Strata's Settings entry, listed only in Strata itself. Other
+// launchers and pickers see one launcher entry for the app, Strata; a
 // picker that kept one entry per app showed only Settings (#518). The entry
 // keeps the activity-alias's name it had as a launcher entry, so icons,
 // drawer groups and hidden-app choices made then still find it. No launcher

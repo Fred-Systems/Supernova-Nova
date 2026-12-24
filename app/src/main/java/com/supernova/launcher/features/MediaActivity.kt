@@ -19,9 +19,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-// Everything Nova saved on the device, in one place: AI pictures and
-// screenshots (Pictures/Supernova), screen recordings (Movies/Supernova),
-// downloads the assistant saved (Download/Supernova), AI wallpaper options
+// Everything Strata saved on the device, in one place: AI pictures and
+// screenshots (Pictures/Strata), screen recordings (Movies/Strata),
+// downloads the assistant saved (Download/Strata), AI wallpaper options
 // and what the Safe camera took. Tap a picture or video to view it here;
 // files open in the app's own viewer.
 class MediaActivity : AppCompatActivity() {
@@ -110,7 +110,7 @@ class MediaActivity : AppCompatActivity() {
         return runCatching {
             contentResolver.query(
                 base, projection + pathColumn,
-                "$pathColumn LIKE ?", arrayOf("%Supernova%"),
+                "$pathColumn LIKE ?", arrayOf("%Strata%"),
                 "${MediaStore.MediaColumns.DATE_ADDED} DESC"
             )?.use { cursor ->
                 val idIdx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
@@ -137,7 +137,7 @@ class MediaActivity : AppCompatActivity() {
             MediaStore.Downloads.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
             "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
-            arrayOf("%Supernova%"),
+            arrayOf("%Strata%"),
             "${MediaStore.Downloads.DATE_ADDED} DESC"
         )?.use { cursor ->
             val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)

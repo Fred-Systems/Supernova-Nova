@@ -17,7 +17,7 @@ import com.supernova.launcher.ui.theme.AccentColor
 // one per launcher it knows about, firing an action at that launcher with the
 // pack named in an extra; ADW, Apex and others each defined their own, and pack
 // templates carry all of them, so this answers to the lot rather than asking
-// pack authors for Supernova-specific code.
+// pack authors for Strata-specific code.
 //
 // The pack is not always in an extra: a dashboard that only knows how to fire
 // a bare action still identifies itself as the caller, so the calling package
@@ -102,9 +102,10 @@ class ApplyIconPackActivity : AppCompatActivity() {
     }
 
     companion object {
-        // Extras the common pack dashboards put the package in. Supernova's own
+        // Extras the common pack dashboards put the package in. Strata's own
         // comes first; the rest are what the templates already send.
         private val PACK_EXTRAS = listOf(
+            "com.fredsystems.strata.extra.ICON_THEME_PACKAGE",
             "com.supernova.launcher.extra.ICON_THEME_PACKAGE",
             "com.anddoes.launcher.THEME_PACKAGE_NAME",
             "org.adw.launcher.theme.NAME",

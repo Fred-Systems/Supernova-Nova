@@ -383,7 +383,7 @@ object AiClient {
         conn.connectTimeout = 20_000
         conn.readTimeout = 120_000
         conn.setRequestProperty("Accept", "application/json, text/plain, */*")
-        conn.setRequestProperty("User-Agent", "SupernovaNova/1.0")
+        conn.setRequestProperty("User-Agent", "Strata/1.0")
         headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
         return conn
     }

@@ -1,11 +1,11 @@
-<p>Supernova Nova is a deeply customizable home screen with a built-in AI assistant and phone-control agent. No ads, no tracking, no account. The launcher itself works offline; AI, weather and news features use the internet only when you use them, with keys and providers you choose.</p>
+<p>Strata Launcher is a deeply customizable home screen with a built-in AI assistant and phone-control agent. No ads, no tracking, no account. The launcher itself works offline; AI, weather and news features use the internet only when you use them, with keys and providers you choose.</p>
 
 <p><b>Home screen, dock and drawer</b></p>
 <ul>
 <li>Adjustable grid, icon size, labels and margins; a multi-page dock; folders with custom previews</li>
 <li>Widgets with resizing, padding and overlap; several pages with scroll effects</li>
 <li>App drawer with tabs and folders, a Work tab, hidden apps, a fast scroller and slide-between-tabs</li>
-<li>A movable search bar, and search that also finds contacts, SMS, files, calculations, folders — and Supernova's own settings</li>
+<li>A movable search bar, and search that also finds contacts, SMS, files, calculations, folders — and Strata's own settings</li>
 </ul>
 
 <p><b>Feed</b></p>
@@ -18,10 +18,10 @@
 <li>App limits by schedule, daily or weekly allowance and bedtime</li>
 </ul>
 
-<p><b>Nova AI</b></p>
+<p><b>Strata AI</b></p>
 <ul>
 <li>Chat with many providers (free options included) or your own API key; per-provider thinking levels, attachments, formatted replies with pictures, choices and file saves</li>
-<li>Agent mode: ask for a task and Nova uses the phone live on screen — with a stop button, a live panel you can scroll past, and confirmations for sending, calling and deleting</li>
+<li>Agent mode: ask for a task and Strata uses the phone live on screen — with a stop button, a live panel you can scroll past, and confirmations for sending, calling and deleting</li>
 <li>Memory and soul files you can read and edit; scheduled tasks; AI-written feed posts</li>
 <li>AI wallpapers, a Media area (pictures, videos, downloads, AI wallpapers, Safe camera), and physical-key (T9) shortcuts</li>
 </ul>

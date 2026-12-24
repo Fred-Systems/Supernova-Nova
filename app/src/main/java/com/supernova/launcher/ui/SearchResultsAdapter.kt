@@ -69,7 +69,7 @@ class SearchResultsAdapter(
         val onRecent: (String) -> Unit = {},
         val onRemoveRecent: (String) -> Unit = {},
         val onClearRecents: () -> Unit = {},
-        // Nova smart search rows.
+        // Strata smart search rows.
         val onMessage: (SearchResult.Message) -> Unit = {},
         val onFile: (SearchResult.FileHit) -> Unit = {},
         val onDial: (String) -> Unit = {},
@@ -698,7 +698,7 @@ class SearchResultsAdapter(
 
         fun bindAskAi(ask: SearchResult.AskAi) {
             reset()
-            // The Nova tile in its own colours (untinted, like a folder's
+            // The Strata tile in its own colours (untinted, like a folder's
             // own icon) so it reads in light and dark modes alike.
             binding.resultIcon.setImageResource(R.drawable.ic_nova_ai_tile)
             binding.resultLabel.text = "Ask AI: ${ask.query}"

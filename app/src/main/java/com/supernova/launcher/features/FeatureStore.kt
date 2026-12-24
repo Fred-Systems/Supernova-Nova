@@ -14,15 +14,16 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 
-// Everything the Nova layer keeps outside LauncherPrefs: secrets (provider
+// Everything the Strata layer keeps outside LauncherPrefs: secrets (provider
 // keys, the Safe Mode code), conversation and memory state, scheduled tasks,
 // feed posts and habit history. Deliberately device-local and never part of
 // a backup export, so a shared backup cannot carry keys or the Safe code.
 object FeatureStore {
 
-    // The app's default widget corner radius: rounded, and still slideable
-    // to flat. Matches LauncherPrefs' own default for the setting.
-    const val DEFAULT_WIDGET_CORNER_DP = 16
+    // The app's default widget corner radius: traditionally rounded (the
+    // system widget corner radius most widget cards are drawn with), and
+    // still slideable to square. Matches LauncherPrefs' own default.
+    const val DEFAULT_WIDGET_CORNER_DP = 28
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences("nova_features", Context.MODE_PRIVATE)
@@ -51,7 +52,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
     // -- Identity ------------------------------------------------------------
 
     val NAME_SUGGESTIONS = listOf(
-        "Nova", "Supernova", "Aria", "Echo", "Orion", "Lyra", "Sage", "Vega",
+        "Strata", "Strata", "Aria", "Echo", "Orion", "Lyra", "Sage", "Vega",
         "Luna", "Milo", "Ivy", "Atlas", "Cleo", "Felix", "June", "Kai",
         "Maeve", "Noah", "Olive", "Theo", "Wren", "Zara", "Adam", "Maya",
         "Sol", "Nia", "Remy", "Tara"
@@ -86,6 +87,58 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun setAvatarStyle(context: Context, style: String) =
         prefs(context).edit().putString("ai_avatar_style", style.uppercase()).apply()
 
+    // Whether any avatar was ever explicitly chosen (a built-in style tap,
+    // the builder, or a saved DiceBear config). Absent on a fresh install:
+    // then the DiceBear default below applies, and built-in styles stay an
+    // alternative in Avatar Options.
+    fun hasExplicitAvatarChoice(context: Context): Boolean =
+        prefs(context).contains("ai_avatar_style") || diceBearConfig(context) != null
+
+    // The saved DiceBear avatar (style + seed + options), or null while the
+    // built-in styles are the choice.
+    fun diceBearConfig(context: Context): DiceBearConfig? {
+        val raw = prefs(context).getString("ai_avatar_dicebear", "").orEmpty()
+        if (raw.isBlank()) return null
+        return runCatching { DiceBearConfig.fromJson(JSONObject(raw)) }.getOrNull()
+    }
+
+    fun setDiceBearAvatar(context: Context, config: DiceBearConfig) {
+        prefs(context).edit().putString("ai_avatar_dicebear", config.toJson().toString()).apply()
+    }
+
+    fun clearDiceBearAvatar(context: Context) {
+        prefs(context).edit().remove("ai_avatar_dicebear").apply()
+    }
+
+    // The DiceBear design currently being previewed in chat (not yet saved):
+    // follow-up requests ("change the background to blue") adjust from it.
+    fun diceBearDraft(context: Context): DiceBearConfig? {
+        val raw = prefs(context).getString("ai_avatar_dicebear_draft", "").orEmpty()
+        if (raw.isBlank()) return null
+        return runCatching { DiceBearConfig.fromJson(JSONObject(raw)) }.getOrNull()
+    }
+
+    fun setDiceBearDraft(context: Context, config: DiceBearConfig) {
+        prefs(context).edit().putString("ai_avatar_dicebear_draft", config.toJson().toString()).apply()
+    }
+
+    // The new-user default: a random DiceBear avatar, generated once and
+    // saved so the same face greets the user from then on. Existing users
+    // with any explicit choice never reach this (see AgentAvatarView).
+    fun diceBearDefault(context: Context): DiceBearConfig {
+        diceBearConfig(context)?.let { return it }
+        val config = DiceBear.randomConfig(seed = DiceBear.defaultSeed(context))
+        setDiceBearAvatar(context, config)
+        return config
+    }
+
+    // Avatar visibility (AI settings, on by default): hidden removes the
+    // avatar from the header and message rows without touching the chat.
+    fun avatarVisible(context: Context): Boolean =
+        prefs(context).getBoolean("ai_avatar_visible", true)
+    fun setAvatarVisible(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("ai_avatar_visible", on).apply()
+
     // The CUSTOM avatar built in the avatar builder (or described to the
     // assistant): species, skin / fur and hair colours, hair style and
     // glasses, as one JSON string.
@@ -103,6 +156,9 @@ If you change this file, tell the user. It's your soul, and they should know."""
             .put("fur", hex(params.fur))
         prefs(context).edit().putString("ai_avatar_custom", obj.toString()).apply()
         setAvatarStyle(context, "CUSTOM")
+        // The builder's avatar is the choice now: a saved DiceBear config
+        // steps aside (its saved config is dropped, not just shadowed).
+        clearDiceBearAvatar(context)
     }
 
     fun customAvatarParams(context: Context): NovaAvatarView.AvatarParams? {
@@ -557,7 +613,18 @@ If you change this file, tell the user. It's your soul, and they should know."""
         clearSettingsUnlock(context)
     }
 
-    // -- Small Nova toggles kept here, off LauncherPrefs (it is at the JVM
+    // -- Browser search force-hidden by the restricted area -------------------
+    // Off by default, set in the restricted area's Options. While on, web
+    // search rows and the Enter-to-web fallthrough are gone everywhere and
+    // the Browser search setting row is hidden, so it can only come back
+    // from the restricted area (with its code).
+    fun browserSearchForcedHidden(context: Context): Boolean =
+        prefs(context).getBoolean("browser_search_forced_hidden", false)
+    fun setBrowserSearchForcedHidden(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("browser_search_forced_hidden", on).apply()
+    }
+
+    // -- Small Strata toggles kept here, off LauncherPrefs (it is at the JVM
     // constructor-argument limit). Defaults: everything on except hiding
     // the restricted area.
     fun searchNovaSettings(context: Context): Boolean =
@@ -576,7 +643,13 @@ If you change this file, tell the user. It's your soul, and they should know."""
         prefs(context).getBoolean("agent_panel_enabled", true)
     fun setAgentPanelEnabled(context: Context, on: Boolean) =
         prefs(context).edit().putBoolean("agent_panel_enabled", on).apply()
-    // Hide the per-app "Lock app" option everywhere (offered in Nova
+    // The floating stop button while the agent works (on by default): a
+    // small draggable button over everything; tapping it stops the task.
+    fun agentFloatingStopEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("agent_floating_stop", true)
+    fun setAgentFloatingStopEnabled(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("agent_floating_stop", on).apply()
+    // Hide the per-app "Lock app" option everywhere (offered in Strata
     // settings and in the restricted area's Options).
     fun hideLockOption(context: Context): Boolean =
         prefs(context).getBoolean("hide_lock_option", false)
@@ -964,6 +1037,25 @@ If you change this file, tell the user. It's your soul, and they should know."""
         if (changed) editor.apply()
     }
 
+    // The previous default corner radius (16dp), kept for the one-time move
+    // to the traditional 28dp default in LauncherViewModel's start-up.
+    const val LEGACY_WIDGET_CORNER_DP = 16
+
+    // One-time: per-widget corner picks of the old 16dp default follow the
+    // new traditional default (28dp); every other pick stays as chosen.
+    fun migrateWidgetCorner16(context: Context) {
+        val p = prefs(context)
+        val editor = p.edit()
+        var changed = false
+        p.all.forEach { (key, value) ->
+            if (key.startsWith("widget_corner_") && value == LEGACY_WIDGET_CORNER_DP) {
+                editor.putInt(key, DEFAULT_WIDGET_CORNER_DP)
+                changed = true
+            }
+        }
+        if (changed) editor.apply()
+    }
+
     private fun preSafeWallpaperFile(context: Context): java.io.File =
         java.io.File(context.filesDir, "pre_safe_wallpaper.jpg")
 
@@ -1175,7 +1267,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
             val bytes = runCatching {
                 val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
                 conn.connectTimeout = 15_000; conn.readTimeout = 25_000
-                conn.setRequestProperty("User-Agent", "Supernova-Nova")
+                conn.setRequestProperty("User-Agent", "Strata-Launcher")
                 try {
                     conn.inputStream.use { it.readBytes() }
                 } finally {
@@ -1346,7 +1438,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun removeZmanAlarm(context: Context, id: String) =
         saveZmanAlarms(context, zmanAlarms(context).filterNot { it.id == id })
 
-    // Whether a placed Nova widget blends into the wallpaper (no card).
+    // Whether a placed Strata widget blends into the wallpaper (no card).
     fun widgetBlend(context: Context, widgetId: Int): Boolean =
         widgetBlendAmount(context, widgetId) > 0 ||
             prefs(context).getBoolean("widget_blend_$widgetId", false)
@@ -1446,7 +1538,7 @@ If you change this file, tell the user. It's your soul, and they should know."""
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Supernova AI", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL, "Strata AI", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "AI replies, agent results and scheduled tasks" }
             )
         }

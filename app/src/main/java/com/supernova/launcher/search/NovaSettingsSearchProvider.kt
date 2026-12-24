@@ -5,7 +5,7 @@ import com.supernova.launcher.data.LauncherPrefs
 import com.supernova.launcher.ui.LauncherViewModel
 import com.supernova.launcher.ui.settings.SettingsSearchIndex
 
-// Nova: typing in the launcher search also finds Supernova's own settings
+// Strata: typing in the launcher search also finds Strata's own settings
 // rows, over the same index the Settings screen searches with. A hit is a
 // shortcut-shaped result whose id names the settings section; tapping it
 // opens Settings at that section (handled in LauncherActivity).
@@ -44,7 +44,7 @@ class NovaSettingsSearchProvider(
                 label = entry.itemLabel,
                 userSerial = 0L,
                 icon = null,
-                appName = "Supernova Settings · ${entry.sectionLabel}"
+                appName = "Strata Settings · ${entry.sectionLabel}"
             )
         }
     }

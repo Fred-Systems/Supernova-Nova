@@ -97,8 +97,16 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
         // blank).
         val iconScale = runCatching { context.appGraph.preferences.latest?.iconScale }
             .getOrNull() ?: 1f
+        // More apps, smaller icons: the grid (up to 8 across) and the view's
+        // fitCenter scaling do the fitting, and the bitmap cap keeps one
+        // update under the binder limit however many apps are picked.
+        val iconCapPx = when {
+            apps.size > MANY_APPS_HIGH -> SMALL_ICON_PX
+            apps.size > MANY_APPS_LOW -> MEDIUM_ICON_PX
+            else -> MAX_ICON_PX
+        }
         val iconPx = (cellDp * density * ICON_CELL_FRACTION * iconScale).toInt()
-            .coerceIn(MIN_ICON_PX, MAX_ICON_PX)
+            .coerceIn(MIN_ICON_PX, iconCapPx)
         val chunks = apps.chunked(cols)
         chunks.forEachIndexed { rowIndex, rowApps ->
             val row = RemoteViews(context.packageName, R.layout.widget_apps_area_row)
@@ -197,10 +205,16 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
         private const val ICON_CELL_FRACTION = 0.62f
         private const val MIN_ICON_PX = 24
         private const val MAX_ICON_PX = 144
+        // Past these counts the per-icon bitmap shrinks, so a crowded area
+        // still fits one binder parcel (icons scale to their cells anyway).
+        private const val MANY_APPS_LOW = 24
+        private const val MANY_APPS_HIGH = 36
+        private const val MEDIUM_ICON_PX = 96
+        private const val SMALL_ICON_PX = 72
         // The flattest area aspect the grid is worked out for, and its most
         // columns.
         private const val MIN_AREA_ASPECT = 0.05f
-        private const val MAX_AREA_COLS = 6
+        private const val MAX_AREA_COLS = 8
         // A widget's size when the system hasn't said yet.
         private const val DEFAULT_AREA_DP = 240
         private const val MIN_AREA_DP = 80

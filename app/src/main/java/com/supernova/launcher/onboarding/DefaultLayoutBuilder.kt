@@ -19,7 +19,7 @@ import java.util.UUID
 // (default_workspace layouts, in Launcher3's layout format). On a phone:
 // phone, messages, maps, browser and camera in the dock, and on the first page
 // the email app, the gallery and the app store along the bottom row with
-// Supernova Settings in the top-right corner (default_workspace_5x5). On a
+// Strata Settings in the top-right corner (default_workspace_5x5). On a
 // tablet, which has no phone: email, calendar, gallery, app store, browser
 // and camera in the dock and nothing on the page (default_workspace_6x5).
 // Each place tries its sources in order and takes the first that resolves to
@@ -46,7 +46,7 @@ object DefaultLayoutBuilder {
         // The default SMS app, Android's SMS role.
         data object DefaultSms : Source
 
-        // Supernova Settings' drawer entry. Supernova has a second one, the
+        // Strata Settings' drawer entry. Strata has a second one, the
         // launcher itself, so it is asked for by name.
         data object Self : Source
 
@@ -152,8 +152,8 @@ object DefaultLayoutBuilder {
                 userSerial = app.userSerial
             )
         }
-        // Nova first page: the home clock widget across the top two rows,
-        // with the Nova AI and Safe Mode icons just under it. Anything the
+        // Strata first page: the home clock widget across the top two rows,
+        // with the Strata AI and Safe Mode icons just under it. Anything the
         // recipe put in those rows (the Settings corner icon) gives way.
         val widgetRows = minOf(2, rows)
         if (widgetRows <= 0 || cols <= 0) return placed

@@ -3,7 +3,7 @@ package com.supernova.launcher.data.imports
 // How folder icons look, as a backup's preferences state it (#534): the
 // preview's layout, the plate's shape, its outline, and its colour, the
 // folder window's or one of its own. Null where the backup says nothing,
-// which keeps the setting Supernova has.
+// which keeps the setting Strata has.
 internal data class ForeignFolderLook(
     // A FolderPreviewStyle name.
     val style: String? = null,
@@ -49,7 +49,7 @@ internal object FolderLookPrefs {
         "LINE" to "LINE"
     )
 
-    // Its own shape names that Supernova has too, and those it draws
+    // Its own shape names that Strata has too, and those it draws
     // another way: the icons' own shape, or the nearest one.
     private val SHAPES = setOf(
         "CIRCLE", "SQUIRCLE", "ROUNDED_SQUARE", "SQUARE", "TEARDROP", "HEXAGON", "PEBBLE",

@@ -9,7 +9,7 @@ import android.provider.MediaStore
 import android.provider.Telephony
 import com.supernova.launcher.runLogged
 
-// Nova smart-search sources: SMS threads (sender shown by contact name, not
+// Strata smart-search sources: SMS threads (sender shown by contact name, not
 // number), on-device files, dial-what-you-type, and the Ask AI row. Each is
 // gated by its own pref (and, where it matters, a runtime permission) in
 // SearchController's enable map.

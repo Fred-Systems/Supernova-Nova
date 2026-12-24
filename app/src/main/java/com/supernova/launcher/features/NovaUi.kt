@@ -16,7 +16,7 @@ import com.supernova.launcher.R
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Shared building blocks for the Nova screens, drawn in the launcher's own
+// Shared building blocks for the Strata screens, drawn in the launcher's own
 // surfaces: the sheet card, the search pill, and its text sizes.
 object NovaUi {
 
@@ -58,7 +58,7 @@ object NovaUi {
 
     // Buttons are plain TextViews with drawn backgrounds: AppCompat and
     // Material buttons throw "requires Theme.AppCompat/MaterialComponents"
-    // when created inside dialog windows, which killed every Nova dialog.
+    // when created inside dialog windows, which killed every Strata dialog.
     fun button(context: Context, text: String, onClick: () -> Unit): TextView =
         TextView(context).apply {
             this.text = text
@@ -141,7 +141,7 @@ object NovaUi {
         setOnClickListener { onClick() }
     }
 
-    // The gradient title block the modern Nova screens open with.
+    // The gradient title block the modern Strata screens open with.
     fun headerCard(context: Context, titleText: String, subtitle: String): LinearLayout =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -256,7 +256,7 @@ object NovaUi {
         }
 
     // -- Dialogs ---------------------------------------------------------------
-    // Plain framework Dialogs holding views Nova draws itself: no AppCompat
+    // Plain framework Dialogs holding views Strata draws itself: no AppCompat
     // or Material widget is created, so no dialog can fail on a theme
     // attribute ("requires your app theme to be Theme.AppCompat"). A dialog
     // that cannot show says so instead of taking the screen down.
@@ -379,7 +379,7 @@ object NovaUi {
 // Plain Canvas, no images to ship.
 class NovaAvatarView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
-    var name: String = "Nova"
+    var name: String = "Strata"
         set(value) { field = value; invalidate() }
     var accentColor: Int = 0xFF7C8CFF.toInt()
         set(value) { field = value; invalidate() }

@@ -35,8 +35,8 @@
         android:layout_height="match_parent"
         android:layout_marginBottom="94dp" />
 
-    <!-- Nova top-corner buttons: Safe Mode (start) and the AI assistant
-         (end). Shown and hidden from the Nova settings; a feature hidden
+    <!-- Strata top-corner buttons: Safe Mode (start) and the AI assistant
+         (end). Shown and hidden from the Strata settings; a feature hidden
          behind the Safe code loses its button too. -->
     <TextView
         android:id="@+id/cornerSafeButton"
@@ -269,7 +269,7 @@
             app:tabPaddingEnd="12dp"
             app:tabPaddingStart="12dp"
             app:tabSelectedTextColor="@color/textPrimary"
-            app:tabTextAppearance="@style/TextAppearance.Supernova.DrawerTab"
+            app:tabTextAppearance="@style/TextAppearance.Strata.DrawerTab"
             app:tabTextColor="@color/textSecondary" />
 
         <!-- The private space tab's controls; DrawerController shows it

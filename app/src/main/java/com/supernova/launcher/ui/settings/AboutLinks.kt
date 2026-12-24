@@ -34,7 +34,7 @@ object AboutLinks {
             "&device=" + android.net.Uri.encode(device)
     }
 
-    // One line a report needs: Supernova's version, Android's version and
+    // One line a report needs: Strata's version, Android's version and
     // the phone's maker and model.
     fun deviceDetails(context: Context): String = context.getString(
         R.string.about_device_details,
@@ -48,7 +48,7 @@ object AboutLinks {
     // rather than from Report an issue. Android 13+ confirms a copy itself.
     fun copyDeviceDetails(context: Context) {
         context.getSystemService(android.content.ClipboardManager::class.java)
-            ?.setPrimaryClip(android.content.ClipData.newPlainText("Supernova", deviceDetails(context)))
+            ?.setPrimaryClip(android.content.ClipData.newPlainText("Strata", deviceDetails(context)))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
         }

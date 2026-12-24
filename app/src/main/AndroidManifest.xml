@@ -2,7 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
-    <!-- The Activities picker (widget sheet > Supernova > Activities) lists
+    <!-- The Activities picker (widget sheet > Strata > Activities) lists
          every installed package, as a launcher's does: the activity people
          pick is often in one with no drawer icon (a system settings screen),
          which no <queries> entry can name ahead of time. -->
@@ -30,7 +30,7 @@
          silently unless the caller holds this (install-time) permission. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Only for Settings > Icons & labels > Test notification badge, which
-         posts one notification from Supernova itself; asked for from that
+         posts one notification from Strata itself; asked for from that
          row. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Feed page (Phase 7). Runtime-gated and requested contextually (feed
@@ -38,7 +38,7 @@
          READ_CALENDAR backs the upcoming-events card. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
-    <!-- Supernova Nova additions. Network for AI providers, free image
+    <!-- Strata Launcher additions. Network for AI providers, free image
          generation, weather and updates; location for weather, Zmanim and
          dynamic wallpapers; SMS read for message search (runtime-gated in
          Settings, which also shows the sender's name from Contacts);
@@ -123,7 +123,7 @@
         android:label="@string/app_label"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Supernova">
+        android:theme="@style/Theme.Strata">
 
         <!-- First-run wizard. Mirrors SettingsActivity's declaration, plus:
              excluded from recents (it's a transient overlay on the launcher),
@@ -225,9 +225,9 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.settings" />
 
-        <!-- The "Supernova Settings" entry in Supernova's own drawer
+        <!-- The "Strata Settings" entry in Strata's own drawer
              (OwnSettings), hideable via Hide apps. No LAUNCHER filter: other
-             launchers and pickers see one entry for the app, Supernova itself,
+             launchers and pickers see one entry for the app, Strata itself,
              where a picker that kept one entry per app showed only Settings
              (#518). The alias stays, under its name, so icons, groups and
              hidden-app choices made when it was a launcher entry still find it.
@@ -281,9 +281,9 @@
             android:launchMode="singleTop"
             android:noHistory="true"
             android:taskAffinity="${applicationId}.applyiconpack"
-            android:theme="@style/Theme.Supernova.Transparent">
+            android:theme="@style/Theme.Strata.Transparent">
             <intent-filter>
-                <action android:name="com.supernova.launcher.APPLY_ICON_THEME" />
+                <action android:name="com.fredsystems.strata.APPLY_ICON_THEME" />
                 <action android:name="com.anddoes.launcher.SET_THEME" />
                 <action android:name="org.adw.launcher.SET_THEME" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -299,16 +299,16 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.Supernova.WallpaperCrop" />
+            android:theme="@style/Theme.Strata.WallpaperCrop" />
 
-        <!-- Supernova Nova screens. The aliases below are the hideable app
+        <!-- Strata Launcher screens. The aliases below are the hideable app
              icons (AI, Safe Mode, Phone Settings) other launchers and
-             pickers can place; in Supernova itself they can be hidden like
+             pickers can place; in Strata itself they can be hidden like
              any app. -->
         <activity
             android:name=".features.AiActivity"
             android:exported="false"
-            android:label="Nova AI"
+            android:label="Strata AI"
             android:launchMode="singleTop"
             android:taskAffinity="${applicationId}.ai" />
 
@@ -317,7 +317,7 @@
             android:targetActivity=".features.AiActivity"
             android:exported="true"
             android:icon="@mipmap/ic_nova_ai"
-            android:label="Nova AI">
+            android:label="Strata AI">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -775,7 +775,7 @@
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Supernova.Transparent">
+            android:theme="@style/Theme.Strata.Transparent">
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIRM_PIN" />

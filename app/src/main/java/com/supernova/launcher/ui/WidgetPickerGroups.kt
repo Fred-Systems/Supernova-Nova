@@ -128,7 +128,7 @@ object WidgetPickerGroups {
         grid: CellGrid,
         query: Query = Query(),
         icons: WidgetPickerIcons = WidgetPickerIcons(),
-        // Nova: packages of hidden apps (and, while Safe Mode is locked, of
+        // Strata: packages of hidden apps (and, while Safe Mode is locked, of
         // every app not allowed inside). Locked and hidden apps never show
         // in the widget picker. The launcher's own package always shows,
         // for its built-in widgets.
@@ -311,7 +311,7 @@ object WidgetPickerGroups {
         )
     }.sortedWith(com.supernova.launcher.data.LabelOrder.by { it.label })
 
-    // The launcher's own row, listed first: Supernova Nova's built-in
+    // The launcher's own row, listed first: Strata Launcher's built-in
     // widgets (with previews) ahead of everything else, then every
     // launcher action plus the Activities picker, as shortcuts.
     fun launcherGroup(
@@ -330,7 +330,7 @@ object WidgetPickerGroups {
                 .filter { it.provider.packageName == context.packageName }
                 .filter(WidgetFeatures::listable)
         }.getOrDefault(emptyList())
-        // The Nova home clock leads, then the rest by label.
+        // The Strata home clock leads, then the rest by label.
         val orderedInfos = ownInfos.sortedWith(
             compareBy<AppWidgetProviderInfo> {
                 when (it.provider.className.substringAfterLast('.')) {

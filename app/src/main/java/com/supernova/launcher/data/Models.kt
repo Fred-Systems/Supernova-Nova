@@ -460,7 +460,7 @@ data class LauncherPrefs(
     val paletteSeed: String = "",
     val styleConfig: String = "",
     // Corner clip radius for widget host views in dp; 0 = no clip.
-    val widgetCornerRadius: Int = 16,
+    val widgetCornerRadius: Int = 28,
     val showScrims: Boolean = false,
     val wallpaperZoom: Boolean = true,
     // New installs go on the home screen. On by default.
@@ -493,14 +493,19 @@ data class LauncherPrefs(
     val searchWebProvider: WebProvider = WebProvider.GOOGLE,
     // The search URL for the Custom engine, %s where the query goes.
     val searchWebCustomUrl: String = "",
+    // Web ("browser") search rows and the Enter fallthrough to the web.
+    // On by default; the restricted area can force it off app-wide
+    // (FeatureStore.browserSearchForcedHidden), which also hides its
+    // setting.
+    val searchBrowser: Boolean = true,
     val searchContacts: Boolean = false,
     val searchShortcuts: Boolean = true,
     // Folder names (workspace and drawer groups) as search results. Off by
     // default.
     val searchFolders: Boolean = false,
-    // Search window presentation: IMMERSIVE (full-screen, the original) or
-    // WINDOW (floating rounded card).
-    val searchWindowMode: SearchWindowMode = SearchWindowMode.IMMERSIVE,
+    // Search window presentation: WINDOW (floating rounded card, the
+    // default) or IMMERSIVE (full-screen, the original).
+    val searchWindowMode: SearchWindowMode = SearchWindowMode.WINDOW,
     // App results as one horizontal strip instead of vertical rows. On by
     // default.
     val searchAppsOneRow: Boolean = true,
@@ -629,7 +634,7 @@ data class LauncherPrefs(
     val labsExportPng: Boolean = false,
     // The grid pickers offer GridLimits' big sizes.
     val labsBigGrid: Boolean = false,
-    // Supernova Nova additions. The top-corner AI / Safe Mode buttons on the
+    // Strata Launcher additions. The top-corner AI / Safe Mode buttons on the
     // home screen; hide them for a clean screen (the features stay reachable
     // from Settings and their own app icons).
     val showCornerButtons: Boolean = true,
@@ -699,7 +704,7 @@ data class LauncherPrefs(
     // BOTH; close LEFT (default), UP (from the bottom edge only) or BOTH.
     val feedOpenWay: String = "RIGHT",
     val feedCloseWay: String = "LEFT",
-    // Restricted area hidden from Supernova Settings (code in search opens it).
+    // Restricted area hidden from Strata Settings (code in search opens it).
     val restrictedHidden: Boolean = false
     // (searchNovaSettings, longPressSettingsChip, liveWeatherEffects and
     // agentPanelEnabled live in FeatureStore: this class is at the JVM

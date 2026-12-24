@@ -1,1 +1,1 @@
-A deeply customizable launcher with Safe Mode, an AI agent, feed, widgets and weather wallpapers.
+Safe Mode profile, AI phone agent, weather wallpapers, Zmanim, smart search

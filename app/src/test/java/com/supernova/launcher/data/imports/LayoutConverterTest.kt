@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Another launcher's home screen turned into Supernova's items and settings.
+// Another launcher's home screen turned into Strata's items and settings.
 class LayoutConverterTest {
 
     private var nextId = 0

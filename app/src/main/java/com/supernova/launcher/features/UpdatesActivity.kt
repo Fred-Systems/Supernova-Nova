@@ -25,6 +25,7 @@ class UpdatesActivity : AppCompatActivity() {
     private lateinit var status: android.widget.TextView
     private var downloadUrl: String = ""
     private var releaseName: String = ""
+    private var releaseTag: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,7 +48,7 @@ class UpdatesActivity : AppCompatActivity() {
             val result = runCatching {
                 val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.setRequestProperty("User-Agent", "SupernovaNova-Updater")
+                conn.setRequestProperty("User-Agent", "Strata-Updater")
                 conn.connectTimeout = 15_000; conn.readTimeout = 20_000
                 try {
                     val text = conn.inputStream.bufferedReader().use { it.readText() }
@@ -56,17 +57,7 @@ class UpdatesActivity : AppCompatActivity() {
                     val name = json.optString("name").ifBlank { tag }
                     val body = json.optString("body")
                     val assets = json.optJSONArray("assets")
-                    var apkUrl = ""
-                    if (assets != null) {
-                        for (i in 0 until assets.length()) {
-                            val asset = assets.getJSONObject(i)
-                            val assetName = asset.optString("name")
-                            if (assetName.endsWith(".apk")) {
-                                apkUrl = asset.optString("browser_download_url")
-                                break
-                            }
-                        }
-                    }
+                    val apkUrl = pickApkUrl(assets)
                     Triple(tag, name, body) to apkUrl
                 } finally { conn.disconnect() }
             }
@@ -78,6 +69,7 @@ class UpdatesActivity : AppCompatActivity() {
                 val (tag, name, body) = info
                 downloadUrl = apkUrl
                 releaseName = name
+                releaseTag = tag
                 column.removeAllViews()
                 column.addView(NovaUi.body(this@UpdatesActivity, "Latest: $name ($tag)"))
                 if (body.isNotBlank()) column.addView(NovaUi.body(this@UpdatesActivity, body))
@@ -98,10 +90,30 @@ class UpdatesActivity : AppCompatActivity() {
         }
     }
 
+    // The release APK's download URL: the Strata-*.apk asset when the
+    // release carries one (a stray APK never wins over it), else the first
+    // APK asset, else "".
+    private fun pickApkUrl(assets: org.json.JSONArray?): String {
+        if (assets == null) return ""
+        var first = ""
+        var preferred = ""
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            val assetName = asset.optString("name")
+            if (!assetName.endsWith(".apk")) continue
+            if (first.isBlank()) first = asset.optString("browser_download_url")
+            if (preferred.isBlank() && assetName.startsWith("Strata-", ignoreCase = true)) {
+                preferred = asset.optString("browser_download_url")
+            }
+        }
+        return preferred.ifBlank { first }
+    }
+
     // Keeps the release APK as a file (to share or copy), without installing.
     private fun saveApk() {
         if (downloadUrl.isBlank()) { toast("No download link for this release."); return }
-        val name = "Supernova-Nova-${releaseName.replace(Regex("[^A-Za-z0-9._-]+"), "-")}.apk"
+        val tag = releaseTag.ifBlank { releaseName }
+        val name = "Strata-${tag.replace(Regex("[^A-Za-z0-9._-]+"), "-")}.apk"
         runCatching {
             saveApkLauncher.launch(name)
         }.onFailure { toast("No file manager to save the APK with.") }
@@ -117,7 +129,7 @@ class UpdatesActivity : AppCompatActivity() {
                 val conn = URL(downloadUrl).openConnection() as HttpURLConnection
                 conn.connectTimeout = 20_000
                 conn.readTimeout = 300_000
-                conn.setRequestProperty("User-Agent", "SupernovaNova-Updater")
+                conn.setRequestProperty("User-Agent", "Strata-Updater")
                 try {
                     contentResolver.openOutputStream(uri)?.use { out ->
                         conn.inputStream.use { input -> input.copyTo(out) }
@@ -140,7 +152,7 @@ class UpdatesActivity : AppCompatActivity() {
             val result = runCatching {
                 val conn = URL(downloadUrl).openConnection() as HttpURLConnection
                 conn.connectTimeout = 20_000; conn.readTimeout = 300_000
-                conn.setRequestProperty("User-Agent", "SupernovaNova-Updater")
+                conn.setRequestProperty("User-Agent", "Strata-Updater")
                 try {
                     val file = File(cacheDir, "share/nova_update.apk").apply { parentFile?.mkdirs() }
                     conn.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
@@ -176,7 +188,7 @@ class UpdatesActivity : AppCompatActivity() {
         ) {
             NovaUi.confirm(
                 this, "Allow installs",
-                "Android needs your permission to install updates from Supernova. " +
+                "Android needs your permission to install updates from Strata. " +
                     "Turn on \"Allow from this source\" on the next screen, then tap Install again.",
                 "Open the setting"
             ) {
@@ -186,7 +198,7 @@ class UpdatesActivity : AppCompatActivity() {
                             .setData(android.net.Uri.parse("package:$packageName"))
                     )
                 }.onFailure {
-                    toast("Open Settings > Apps > Supernova > Install unknown apps.")
+                    toast("Open Settings > Apps > Strata > Install unknown apps.")
                 }
             }
             return
@@ -217,6 +229,6 @@ class UpdatesActivity : AppCompatActivity() {
 
     companion object {
         // This fork's releases. Kept in one place so a rename is one edit.
-        const val REPO = "Fred-Systems/Supernova-Nova"
+        const val REPO = "Fred-Systems/Strata-Launcher"
     }
 }

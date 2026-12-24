@@ -6,7 +6,7 @@ import android.widget.Toast
 
 // Changing the codes that guard the restricted area (admin) and Safe Mode:
 // the current code, then a new one twice. Offered inside each area and from
-// Supernova settings.
+// Strata settings.
 object Codes {
 
     enum class Kind(val title: String) {

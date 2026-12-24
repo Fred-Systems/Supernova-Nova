@@ -21,7 +21,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 // What each first-run step offers, and the settings each choice writes. Every
-// choice is a bundle of settings Supernova already has, so Settings shows and
+// choice is a bundle of settings Strata already has, so Settings shows and
 // changes all of it afterwards.
 internal object OnboardingChoices {
 
@@ -89,7 +89,7 @@ internal object OnboardingChoices {
         ROOMY(R.string.onboarding_density_roomy, step = -1, iconScale = 1.25f),
         BALANCED(R.string.onboarding_density_balanced, step = 0, iconScale = 1.2f),
         PACKED(R.string.onboarding_density_packed, step = 1, iconScale = 1.15f),
-        // Nova: the exported preset's grid, 3 rows by 4 columns with icons
+        // Strata: the exported preset's grid, 3 rows by 4 columns with icons
         // at 180%. Fixed numbers, not the device profile's.
         BIG34(R.string.nova_onboarding_dense, step = 0, iconScale = 1.8f);
 

@@ -12,7 +12,7 @@ import com.supernova.launcher.R
 import com.supernova.launcher.data.LauncherPrefs
 
 // Any accent colour, not just the curated ten (#233): the Settings style's
-// Accent recolours the settings screens through ThemeOverlay.Supernova.Custom.
+// Accent recolours the settings screens through ThemeOverlay.Strata.Custom.
 object CustomAccent {
 
     // The accent a view's theme carries (the curated or the custom one).

@@ -406,6 +406,12 @@ class SearchController(
         return ui
     }
 
+    // Browser (web) search as it stands right now: its setting on, and not
+    // force-hidden from the restricted area.
+    private fun browserSearchEnabled(context: android.content.Context): Boolean =
+        viewModel.state.value.prefs.searchBrowser &&
+            !com.supernova.launcher.features.FeatureStore.browserSearchForcedHidden(context)
+
     private fun buildOrchestrator(hasCards: Boolean): SearchOrchestrator {
         val context = binding.root.context
         val immediate = listOf(
@@ -417,7 +423,8 @@ class SearchController(
             com.supernova.launcher.search.CardSearchProvider { viewModel.feedCards() },
             WebSearchProvider(
                 provider = { com.supernova.launcher.search.WebEngine.of(viewModel.state.value.prefs) },
-                chips = { SearchChip.decode(viewModel.state.value.prefs.searchChips) }
+                chips = { SearchChip.decode(viewModel.state.value.prefs.searchChips) },
+                enabled = { browserSearchEnabled(context) }
             )
         )
         val async = listOf(
@@ -687,8 +694,12 @@ class SearchController(
                 surface.dismiss()
             }
             else -> {
-                val engine = com.supernova.launcher.search.WebEngine.of(viewModel.state.value.prefs)
-                if (onOpenUri(engine.searchUrl(query), null)) surface.dismiss()
+                // No openable first result: Enter falls through to the web,
+                // unless browser search is off (or force-hidden).
+                if (browserSearchEnabled(binding.root.context)) {
+                    val engine = com.supernova.launcher.search.WebEngine.of(viewModel.state.value.prefs)
+                    if (onOpenUri(engine.searchUrl(query), null)) surface.dismiss()
+                }
             }
         }
     }
@@ -747,7 +758,7 @@ class SearchController(
         onRecent = ::runRecentQuery,
         onRemoveRecent = ::removeRecentQuery,
         onClearRecents = ::clearRecentQueries,
-        // Nova smart search actions.
+        // Strata smart search actions.
         onMessage = { message ->
             runLogged("open message thread") {
                 val context = binding.root.context
