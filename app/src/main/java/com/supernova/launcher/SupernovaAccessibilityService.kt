@@ -99,9 +99,11 @@ class SupernovaAccessibilityService : AccessibilityService() {
             com.supernova.launcher.features.FeatureStore.clearSettingsUnlock(this)
         }
         if (pkg == packageName || pkg == "com.android.systemui") return
-        // Safe Mode's Settings lock, for the status-bar route the launcher
-        // cannot see: the Settings app's main screen asks for the Safe code;
-        // a specific settings panel (any other activity) opens straight away.
+        // The Settings lock, for the routes the launcher cannot see (the
+        // status bar, another launcher): the Settings app's main screen asks
+        // for a code - Safe Mode's own inside Safe Mode, the restricted one
+        // outside it (the restricted area's Options) - and a specific
+        // settings panel (any other activity) opens straight away.
         val cls = event.className?.toString().orEmpty()
         val simpleName = cls.substringAfterLast('.')
         val isSettingsHome = simpleName == "Settings" || simpleName == "SettingsActivity" ||

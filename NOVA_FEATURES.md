@@ -28,6 +28,11 @@ the new screens use the same sheet, pill and card drawables.
   is a way out.
 - Leaving needs the code again. Entry points: the top-corner SAFE button,
   the "Safe Mode" app icon, and Settings > Nova > Safe Mode.
+- Settings can be locked behind a code: Safe setup's own option inside
+  Safe Mode, and the restricted area's Options can lock it outside Safe
+  Mode too (the restricted code). With Supernova's accessibility service
+  on, the lock catches Settings from any launcher; inside Safe Mode it
+  always asks for the Safe Mode code, never a different one.
 - The AI and AI wallpapers can each be hidden behind the same code
   (toggles in Safe Mode setup); unhiding needs the code.
 
@@ -85,6 +90,24 @@ the new screens use the same sheet, pill and card drawables.
   of day (sunny, cloudy, rain, rainy night, snow, storm, fog, sunset,
   clear night...), with an optional fresh one every day. Saved under
   wallpaper options too.
+
+## Widgets and corners
+
+- Every Nova widget (apps area, carousel, clock, weather, zmanim,
+  status bar, quick tiles, notifications, world clock, home clock) gets
+  its corner shape from the widget corner setting: Rounded (16dp) by
+  default, Square and Pill presets, and a slider from 0 to 40dp. Each
+  widget can have its own, from its menu (Corners).
+- The apps area widget holds an app grid you can shape by touch: hold an
+  app for its menu (App info, Edit, Remove, Widget settings) and drag it
+  to rearrange, out to the home screen, or into another apps area; drag
+  an app from the home screen or the drawer onto the widget to put it in.
+
+## Home role
+
+- If another launcher takes the home role over, the launcher says so when
+  it is next on screen (Set as home), and a notification after a reboot or
+  an app update offers it back.
 
 ## Smart search
 

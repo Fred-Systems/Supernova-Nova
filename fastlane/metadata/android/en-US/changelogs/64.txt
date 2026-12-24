@@ -1,0 +1,25 @@
+Supernova Nova v0.4.28
+
+Widget corners, for real this time
+- Rounded (16dp) is the default, and the Nova widgets' own plates are square now: the corner you see is exactly the slider's value. The plate's fixed 20dp curve used to be cut by a smaller clip, which is what made the corners look flat and odd.
+- Square and Pill presets sit beside the slider, and 0 really is square: the system's own rounding no longer sneaks back onto a widget.
+- The per-widget pick and the global setting share one 0-40 range.
+
+Apps area widget
+- Hold an app inside it: its menu opens (App info, Edit, Remove, Widget settings), and moving your finger drags it - out to the home screen, or into another apps area.
+- Drag an app from the home screen, the drawer or another area onto it: the app joins the grid (a home-screen icon moves in with it).
+- Holding the widget itself still opens the widget menu, which now offers Widget settings for every Nova widget.
+- Setup saves when you go back too (the add used to be thrown away with "Couldn't add the widget" even though the picks stayed), icons are capped so one update stays under the system's binder limit (a big area with many apps could go blank), a failed update no longer breaks anything, and the widget is redrawn after a reboot or an app update like the other Nova widgets.
+
+Safe Mode
+- Shortcuts added from the widget sheet inside Safe Mode show again: launcher actions and activity shortcuts carry no package of their own and were being filtered off the home screen; they now follow the same allowed-apps rule as everything else.
+
+Restricted area
+- New Options row: Lock Settings under the restricted code. Outside Safe Mode, opening the phone's Settings asks for the restricted code (with Supernova's accessibility service on it is caught from any launcher); inside Safe Mode it asks for the Safe Mode code as usual.
+
+Wallpaper blur
+- The lock screen's blur no longer comes back on by itself after you untick it (the wrong tick was being saved).
+- Each place has its own blur slider right under its row: home, lock and drawer keep separate levels, through every wallpaper source.
+
+Default launcher
+- If another launcher takes over the home role (an OEM's cleanup, an update), Supernova says so when it is next on screen, with a "Set as home" action, and after a reboot or an app update a notification offers it back - instead of the phone quietly opening the other launcher.

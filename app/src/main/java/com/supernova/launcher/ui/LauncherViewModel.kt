@@ -1304,12 +1304,23 @@ class LauncherViewModel(
                 }
                 ItemType.SHORTCUT -> {
                     // Launcher-action and activity shortcuts may carry no
-                    // package: they are never admin-locked away here.
+                    // package: a launcher action is our own screen, and an
+                    // activity shortcut's package is read from its intent,
+                    // so both still obey Safe Mode (only allowed apps).
                     val pkg = item.packageName
                     when {
-                        pkg == null -> !safeLocked
-                        pkg in lockedPkgs -> false
-                        safeLocked -> keyOf(item) in allowed || pkg in allowedPkgs
+                        pkg != null && pkg in lockedPkgs -> false
+                        safeLocked -> if (pkg != null) {
+                            keyOf(item) in allowed || pkg in allowedPkgs
+                        } else if (com.supernova.launcher.gesture.ActionShortcut
+                                .decode(item.intentUri) != null
+                        ) {
+                            true
+                        } else {
+                            intentTargetPackage(item.intentUri)?.let {
+                                it == context.packageName || it in allowedPkgs
+                            } ?: false
+                        }
                         else -> true
                     }
                 }
@@ -1339,6 +1350,25 @@ class LauncherViewModel(
             }
         }
         return if (items.size == model.items.size) model else model.copy(items = items)
+    }
+
+    // The package an intent-URI shortcut opens, read from the encoding
+    // Intent.toUri(URI_INTENT_SCHEME) writes ("intent:#Intent;component=
+    // pkg/cls;...;end"): its component's package, else an explicit package.
+    // Null when the intent names none.
+    private fun intentTargetPackage(intentUri: String?): String? {
+        if (intentUri == null || !intentUri.startsWith("intent:")) return null
+        var found: String? = null
+        for (part in intentUri.substringAfter('#', intentUri).split(';')) {
+            if (found != null) break
+            found = when {
+                part.startsWith("component=") ->
+                    part.removePrefix("component=").substringBefore('/')
+                part.startsWith("package=") -> part.removePrefix("package=")
+                else -> null
+            }
+        }
+        return found
     }
 
     fun visibleApps(): List<LaunchableApp> {

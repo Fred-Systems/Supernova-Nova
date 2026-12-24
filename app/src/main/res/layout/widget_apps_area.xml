@@ -21,6 +21,5 @@
         android:gravity="center"
         android:text="Pick apps for this area"
         android:textColor="#E6FFFFFF"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        android:textSize="13sp" />
 </FrameLayout>

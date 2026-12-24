@@ -127,7 +127,7 @@ object Pref {
     private const val DOCK_COUNT_MIN = 3
     private const val DESKTOP_PADDING_MAX = 48
     private const val WIDGET_PADDING_MAX = 24
-    private const val WIDGET_RADIUS_MAX = 32
+    private const val WIDGET_RADIUS_MAX = 40
     private const val DOCK_BG_RADIUS_MAX = 24
     private const val LABEL_SIZE_MIN = 9
     private const val LABEL_SIZE_MAX = 18

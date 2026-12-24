@@ -74,6 +74,15 @@ class WidgetController(
 
         // The picker's shortcut rows (create, action, activities).
         fun pickShortcutTarget(target: ShortcutTarget)
+
+        // A held app inside an apps-area widget: its menu, armed for a drag
+        // out to the home screen or into another apps area.
+        fun onAppsAreaAppHold(
+            widgetId: Int,
+            app: com.supernova.launcher.features.CarouselApp,
+            index: Int,
+            cell: View
+        )
     }
 
     private val appWidgetManager: AppWidgetManager = AppWidgetManager.getInstance(activity)
@@ -700,6 +709,10 @@ class WidgetController(
         // update inflated on the main thread, and the updates queued while
         // away all landed in onStart, on the Home press.
         hostView.setExecutor(WIDGET_INFLATION)
+        // Apps-area widgets hand a held app to the launcher (menu + drag);
+        // hosts elsewhere keep the widget's own rearrange.
+        (hostView as? com.supernova.launcher.widget.SupernovaWidgetHostView)?.appsAreaHold =
+            host::onAppsAreaAppHold
         applyWidgetCornerRadius(hostView)
         return hostView
     }
@@ -778,14 +791,14 @@ class WidgetController(
         }
         Steppers.hold(row.stepDown, { nudge(-1) })
         Steppers.hold(row.stepUp, { nudge(1) })
-        // Quick shapes beside the slider: rounded is the default, flat
-        // one tap away.
+        // Quick shapes beside the slider. Rounded is the app's default (and
+        // what a widget with no pick follows); the bar still fine-tunes it.
         val presets = android.widget.LinearLayout(activity).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
         }
         listOf(
-            0 to "Flat",
             com.supernova.launcher.features.FeatureStore.DEFAULT_WIDGET_CORNER_DP to "Rounded",
+            0 to "Square",
             MAX_CORNER_DP to "Pill"
         ).forEach { (dp, label) ->
             presets.addView(com.supernova.launcher.features.NovaUi.smallButton(activity, label) {
@@ -794,7 +807,7 @@ class WidgetController(
             })
         }
         row.root.addView(presets)
-        row.settingNote.text = "Rounded by default. Slide to 0 (or tap Flat) for square corners."
+        row.settingNote.text = "Rounded by default; the slider fine-tunes it. Square and Pill are one tap away."
         row.settingNote.visibility = View.VISIBLE
         render()
         var committed = false
@@ -1115,8 +1128,14 @@ class WidgetController(
     }
 
     // Takes the widget id, so a feed widget card's menu offers it too (#417).
+    // Our own widgets offer their setup again on every Android version (the
+    // widgetFeatures flag is only read from API 31, but their configure
+    // screens always exist).
     fun isReconfigurable(widgetId: Int?): Boolean =
-        widgetId?.let(appWidgetManager::getAppWidgetInfo)?.let(WidgetFeatures::reconfigurable) == true
+        widgetId?.let(appWidgetManager::getAppWidgetInfo)?.let { info ->
+            WidgetFeatures.reconfigurable(info) ||
+                (info.provider?.packageName == activity.packageName && info.configure != null)
+        } == true
 
     fun openWidgetSettings(widgetId: Int?) {
         widgetId ?: return

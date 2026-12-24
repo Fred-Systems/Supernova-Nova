@@ -846,7 +846,8 @@ class LiveDragController(
     // What the add sheet hands out (a widget, a shortcut row) goes to the
     // home screen only, as does a placed widget.
     private fun dockable(payload: DragPayload): Boolean =
-        !isWidgetPayload(payload) && payload !is DragPayload.NewShortcut
+        !isWidgetPayload(payload) && payload !is DragPayload.NewShortcut &&
+            payload !is DragPayload.AppsAreaApp
 
     // What the drag layer carries: an icon drawn at the size it is seen (the
     // picture starts exactly over it), a widget's own frame, or a picker
@@ -895,6 +896,7 @@ class LiveDragController(
                 iconPicture(anchor.findViewById(R.id.icon), minSize)
             }
         }
+        is DragPayload.AppsAreaApp -> iconPicture(dragIconView(anchor))
         is DragPayload.NewWidget -> {
             val prefs = viewModel.state.value.prefs
             val (cellWidth, cellHeight) = host.currentCellSizePx()
@@ -1471,7 +1473,7 @@ class LiveDragController(
             is DragPayload.ExistingItem -> itemById(payload.itemId)
                 ?.takeIf { it.itemType == ItemType.WIDGET }?.let { it.spanX to it.spanY }
             is DragPayload.DrawerApp, is DragPayload.DrawerShortcut, is DragPayload.DrawerFolder,
-            is DragPayload.NewShortcut -> null
+            is DragPayload.NewShortcut, is DragPayload.AppsAreaApp -> null
         }
         if (widget != null) {
             // A placed widget keeps its own padding; a new one has the setting's.
@@ -1748,6 +1750,7 @@ class LiveDragController(
             .firstOrNull { it.id == payload.itemId }
             ?.takeIf { it.itemType == ItemType.APP || it.itemType == ItemType.SHORTCUT }
             ?.toLaunchableApp()
+        is DragPayload.AppsAreaApp -> payload.app
         is DragPayload.NewWidget, is DragPayload.NewShortcut -> null
     }
 

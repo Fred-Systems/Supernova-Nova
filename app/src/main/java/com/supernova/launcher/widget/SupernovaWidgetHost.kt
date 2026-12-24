@@ -203,8 +203,12 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     }
 
     // The launcher owns the shape: a radius it was given, or the square
-    // of a full-page widget. Otherwise the framework keeps its own.
-    private val pinned: Boolean get() = cornerRadiusPx > 0f || squareCorners || cardInset.inUse
+    // of a full-page widget. Always - a widget with no radius set is
+    // square, not the framework's own default rounding, so the corner
+    // setting means the same thing on every phone and every widget (and a
+    // widget's own rounded plate is never cut by a smaller clip: the
+    // Nova widgets draw square plates and take their shape from here).
+    private val pinned: Boolean get() = true
 
     private fun applyCornerClip() {
         if (pinned) {
@@ -342,6 +346,17 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private fun cellIndexAt(rawX: Float, rawY: Float, cells: List<View>): Int =
         cells.indexOfFirst { it.hasPointOnScreen(rawX, rawY) }
 
+    // The launcher's side of an apps-area app: a hold on one opens its menu
+    // and arms a drag (out to the home screen, or back into the grid), and
+    // the widget itself no longer moves the app around by touch. Null in
+    // hosts with no launcher behind them (then the widget's own drag runs).
+    var appsAreaHold: ((widgetId: Int, app: com.supernova.launcher.features.CarouselApp,
+        index: Int, cell: View) -> Unit)? = null
+
+    // A hold the launcher took: the rest of that stream stays the host's, so
+    // the cell's own tap never fires under the menu.
+    private var appsHoldTaken = false
+
     private val appsPickup = Runnable {
         if (appsStealing) return@Runnable
         val slop = touchSlop * 2
@@ -351,6 +366,18 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
         val cells = appsAreaCells()
         val index = cellIndexAt(appsDownRawX, appsDownRawY, cells)
         val cell = cells.getOrNull(index) ?: return@Runnable
+        // The launcher takes it: its menu shows at once, and moving the
+        // finger turns that into a real drag (its dispatch sees the events
+        // before the widget's children do). The stream is spent either way:
+        // the cell's own tap must not fire under the menu on the lift.
+        appsAreaHold?.let { hold ->
+            val app = com.supernova.launcher.features.AppsAreaWidgetProvider
+                .displayedApps(context, appWidgetId).getOrNull(index) ?: return@Runnable
+            removeCallbacks(longPressCheck)
+            appsHoldTaken = true
+            hold(appWidgetId, app, index, cell)
+            return@Runnable
+        }
         appsDragCell = cell
         appsDragFrom = index
         appsStealing = true
@@ -416,6 +443,7 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
                     return true
                 }
                 longPressFired = false
+                appsHoldTaken = false
                 contentOwnsTouch = hasScrollableContent()
                 downX = ev.x
                 downY = ev.y
@@ -453,7 +481,7 @@ class SupernovaWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 carVelocity = null
             }
         }
-        return longPressFired || carStealing || appsStealing
+        return longPressFired || carStealing || appsStealing || appsHoldTaken
     }
 
     // The apps-area pieces of the touch stream: a hold starts the lift,

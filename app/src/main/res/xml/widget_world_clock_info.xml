@@ -10,4 +10,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:configure="com.supernova.launcher.features.WorldClockConfigActivity"
+    android:widgetFeatures="reconfigurable"
     android:description="@string/widget_world_clock_desc" />

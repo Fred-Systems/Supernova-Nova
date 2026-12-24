@@ -147,8 +147,13 @@ class WallpaperCropActivity : AppCompatActivity() {
                         val raw = cut(whole, crop, frameHeight)
                         val blurThis = (flags and WallpaperManager.FLAG_LOCK != 0 && choice.lockBlur) ||
                             (flags and WallpaperManager.FLAG_SYSTEM != 0 && choice.homeBlur)
+                        val blurLevel = if (flags and WallpaperManager.FLAG_LOCK != 0) {
+                            choice.lockBlurAmount
+                        } else {
+                            choice.homeBlurAmount
+                        }
                         val bitmap = if (blurThis) {
-                            com.supernova.launcher.features.WallpaperTargets.blurBitmap(raw, choice.blurAmount)
+                            com.supernova.launcher.features.WallpaperTargets.blurBitmap(raw, blurLevel)
                         } else raw
                         manager.setBitmap(bitmap, null, true, flags)
                         if (bitmap !== whole && bitmap !== raw) bitmap.recycle()
@@ -158,7 +163,8 @@ class WallpaperCropActivity : AppCompatActivity() {
                         // The drawer sheet's own background image.
                         val rawDrawer = cut(whole, framed, frameHeight)
                         val drawerBitmap = if (choice.drawerBlur) {
-                            com.supernova.launcher.features.WallpaperTargets.blurBitmap(rawDrawer, choice.blurAmount)
+                            com.supernova.launcher.features.WallpaperTargets
+                                .blurBitmap(rawDrawer, choice.drawerBlurAmount)
                         } else rawDrawer
                         com.supernova.launcher.features.FeatureStore.setDrawerWallpaper(
                             this@WallpaperCropActivity, drawerBitmap

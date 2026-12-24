@@ -145,6 +145,7 @@ class LockedAppsActivity : AppCompatActivity() {
         val visible = prefs.latest?.lockedAppsVisible ?: false
         val hiddenArea = prefs.latest?.restrictedHidden ?: false
         val lockHidden = FeatureStore.hideLockOption(this)
+        val settingsLocked = FeatureStore.settingsLockedUnderCode(this)
         NovaUi.menu(
             this, "Restricted area",
             listOf(
@@ -160,6 +161,8 @@ class LockedAppsActivity : AppCompatActivity() {
                 } else {
                     "Search with the shared code: lock into Safe Mode"
                 },
+                if (settingsLocked) "Let Settings open without the code again"
+                else "Lock Settings under the restricted code",
                 if (FeatureStore.widgetSafeSecondRevealsRestricted(this)) {
                     "Widget search in Safe Mode: second code entry shows restricted widgets"
                 } else {
@@ -198,6 +201,20 @@ class LockedAppsActivity : AppCompatActivity() {
                     toast(
                         if (now) "In regular search, the shared code opens this area."
                         else "In regular search, the shared code locks into Safe Mode."
+                    )
+                }
+                SETTINGS_LOCK_OPTION -> {
+                    val now = !settingsLocked
+                    FeatureStore.setSettingsLockedUnderCode(this, now)
+                    val a11y = com.supernova.launcher.SupernovaAccessibilityService.isEnabled(this)
+                    toast(
+                        when {
+                            !now -> "Settings opens without the code again."
+                            !a11y -> "Settings will ask for the code. Turn on Supernova's " +
+                                "accessibility service so it is caught from other launchers too."
+                            else -> "Settings asks for the restricted code from now on " +
+                                "(Safe Mode asks its own code as usual)."
+                        }
                     )
                 }
                 else -> {
@@ -374,5 +391,7 @@ class LockedAppsActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_UNLOCKED = "nova_locked_unlocked"
+        // The Options row that locks the phone's Settings behind the code.
+        private const val SETTINGS_LOCK_OPTION = 5
     }
 }

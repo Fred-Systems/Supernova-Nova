@@ -24,7 +24,8 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             QuickTilesWidgetProvider::class.java,
             WorldClockWidgetProvider::class.java,
             CarouselWidgetProvider::class.java,
-            ClockWidgetProvider::class.java
+            ClockWidgetProvider::class.java,
+            AppsAreaWidgetProvider::class.java
         ).forEach { provider ->
             val ids = manager.getAppWidgetIds(ComponentName(context, provider))
             if (ids.isEmpty()) return@forEach
@@ -47,6 +48,9 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             if (ids.isNotEmpty()) runCatching { manager.notifyAppWidgetViewDataChanged(ids, listId) }
         }
         // Boot/update: re-pick the weather wallpaper image when auto is on.
+        // The home role can also have been lost while the phone was off (or
+        // through this very update): a notification offers it back.
+        com.supernova.launcher.HomeRole.notifyIfLost(context)
         val pending = goAsync()
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             try {

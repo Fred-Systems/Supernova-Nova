@@ -19,6 +19,7 @@ import com.supernova.launcher.data.NestedFolders
 import com.supernova.launcher.data.WorkspaceGeometry
 import com.supernova.launcher.data.isLargeIcon
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 // A drawer shortcut as the item it becomes on the home screen: the app it
@@ -83,8 +84,16 @@ class WorkspaceDrops(
         rawCellX: Float,
         rawCellY: Float
     ): Boolean {
+        // The page the drop is on, read before the preview is cleared.
+        val canvas = reorderCanvas
         cancelReorderPreview(animate = false)
+        showAreaHover(null)
         if (viewModel.state.value.prefs.desktopLocked) return false
+        // Over an apps-area widget: an app goes into that grid instead of
+        // beside it (a widget stays a widget - it falls through).
+        appsAreaHostAt(canvas, rawCellX, rawCellY)?.let { (host, item) ->
+            if (handleAppsAreaDrop(host, item, payload, rawCellX, rawCellY)) return true
+        }
         val model = viewModel.state.value.model
         val prefs = viewModel.state.value.prefs
         when (payload) {
@@ -219,7 +228,152 @@ class WorkspaceDrops(
                 )
                 return true
             }
+            is DragPayload.AppsAreaApp -> {
+                // Out of the widget onto the page: an icon there, and out of
+                // the grid it came from.
+                val target = iconRectAt(workspaceX, workspaceY, prefs.gridCols, prefs.gridRows)
+                val moves = WorkspaceGeometry.solveReorder(
+                    model, page, target, prefs.gridCols, prefs.gridRows, emptySet()
+                )
+                if (moves == null && !pageHasRoom(model, page, target, 1, 1, emptySet())) {
+                    Toast.makeText(context, R.string.no_room_on_page, Toast.LENGTH_SHORT).show()
+                    return false
+                }
+                viewModel.addAppToWorkspace(
+                    payload.app, page, cellX, cellY, workspaceX, workspaceY,
+                    moves.orEmpty(), mergeFolders = false
+                )
+                com.supernova.launcher.features.AppsAreaWidgetProvider
+                    .removeApp(context, payload.widgetId, areaApp(payload.app))
+                return true
+            }
         }
+    }
+
+    // ---- Apps-area widget drops -------------------------------------------
+
+    // The apps-area widget host under a point on the page being dragged
+    // over (the canvas is known from the hover): the host view and its item.
+    private fun appsAreaHostAt(
+        canvas: ViewGroup?,
+        rawCellX: Float,
+        rawCellY: Float
+    ): Pair<com.supernova.launcher.widget.SupernovaWidgetHostView, LauncherItem>? {
+        val page = canvas ?: return null
+        val prefs = viewModel.state.value.prefs
+        val px = rawCellX * page.width / max(1, prefs.gridCols)
+        val py = rawCellY * page.height / max(1, prefs.gridRows)
+        return (0 until page.childCount).firstNotNullOfOrNull { i ->
+            val child = page.getChildAt(i)
+            val host = child as? com.supernova.launcher.widget.SupernovaWidgetHostView
+                ?: return@firstNotNullOfOrNull null
+            if (!child.hasPointOnCanvas(px, py)) return@firstNotNullOfOrNull null
+            val id = child.getTag(R.id.tag_item_id) as? String
+            val item = id?.let { itemId ->
+                viewModel.state.value.model.items.firstOrNull { it.id == itemId }
+            }
+            if (item != null && isAppsAreaItem(item)) host to item else null
+        }
+    }
+
+    // A point in canvas pixels inside this view's box.
+    private fun View.hasPointOnCanvas(x: Float, y: Float): Boolean =
+        x >= left && x < right && y >= top && y < bottom
+
+    private fun isAppsAreaItem(item: LauncherItem): Boolean =
+        item.itemType == ItemType.WIDGET && item.appWidgetId != null &&
+            item.widgetProvider?.startsWith(context.packageName) == true &&
+            item.widgetProvider?.endsWith("AppsAreaWidgetProvider") == true
+
+    // What a drop could put into an apps area: an app (from the drawer,
+    // the home screen or another area). Widgets, folders and shortcut rows
+    // don't go in.
+    private fun canEnterArea(payload: DragPayload): Boolean = when (payload) {
+        is DragPayload.AppsAreaApp, is DragPayload.DrawerApp -> true
+        is DragPayload.ExistingItem -> viewModel.state.value.model.items
+            .firstOrNull { it.id == payload.itemId }
+            ?.let { it.itemType == ItemType.APP || it.itemType == ItemType.SHORTCUT } == true
+        else -> false
+    }
+
+    private fun areaApp(app: LaunchableApp) =
+        com.supernova.launcher.features.CarouselApp(app.packageName, app.className, app.label)
+
+    // The cell index in the area's grid a point lands on: the same columns
+    // and rows the provider lays the apps out on, with short last rows
+    // (centred there) clamped onto a real app.
+    private fun appsAreaIndexAt(host: View, widgetId: Int, rawCellX: Float, rawCellY: Float): Int {
+        val apps = com.supernova.launcher.features.AppsAreaWidgetProvider.displayedApps(context, widgetId)
+        if (apps.isEmpty()) return -1
+        val canvas = reorderCanvas
+        val prefs = viewModel.state.value.prefs
+        val width = max(MIN_SIZE_PX, host.width)
+        val height = max(MIN_SIZE_PX, host.height)
+        val px = rawCellX * (canvas?.width ?: width) / max(1, prefs.gridCols)
+        val py = rawCellY * (canvas?.height ?: height) / max(1, prefs.gridRows)
+        val fx = ((px - host.left) / width).coerceIn(0f, BELOW_ONE)
+        val fy = ((py - host.top) / height).coerceIn(0f, BELOW_ONE)
+        val (cols, rows) = com.supernova.launcher.features.AppsAreaWidgetProvider
+            .gridFor(apps.size, width.toFloat() / height)
+        val col = (fx * cols).toInt().coerceIn(0, cols - 1)
+        val row = (fy * rows).toInt().coerceIn(0, rows - 1)
+        return (row * cols + col).coerceIn(0, apps.size - 1)
+    }
+
+    // A drop on an apps-area widget: true when it was taken.
+    private fun handleAppsAreaDrop(
+        host: View,
+        item: LauncherItem,
+        payload: DragPayload,
+        rawCellX: Float,
+        rawCellY: Float
+    ): Boolean {
+        val widgetId = item.appWidgetId ?: return false
+        return when (payload) {
+            is DragPayload.AppsAreaApp -> {
+                if (payload.widgetId == widgetId) {
+                    val to = appsAreaIndexAt(host, widgetId, rawCellX, rawCellY)
+                    if (to >= 0 && to != payload.fromIndex) {
+                        com.supernova.launcher.features.AppsAreaWidgetProvider
+                            .moveDisplayedApp(context, widgetId, payload.fromIndex, to)
+                    }
+                } else {
+                    // Another area's app: out of that one, into this one.
+                    com.supernova.launcher.features.AppsAreaWidgetProvider
+                        .addApp(context, widgetId, areaApp(payload.app))
+                    com.supernova.launcher.features.AppsAreaWidgetProvider
+                        .removeApp(context, payload.widgetId, areaApp(payload.app))
+                }
+                true
+            }
+            is DragPayload.DrawerApp -> {
+                com.supernova.launcher.features.AppsAreaWidgetProvider
+                    .addApp(context, widgetId, areaApp(payload.app))
+                true
+            }
+            is DragPayload.ExistingItem -> {
+                val moving = viewModel.state.value.model.items.firstOrNull { it.id == payload.itemId }
+                val app = moving
+                    ?.takeIf { it.itemType == ItemType.APP || it.itemType == ItemType.SHORTCUT }
+                    ?.toLaunchableApp()
+                if (app != null) {
+                    com.supernova.launcher.features.AppsAreaWidgetProvider
+                        .addApp(context, widgetId, areaApp(app))
+                    viewModel.removeItem(payload.itemId)
+                }
+                app != null
+            }
+            else -> false
+        }
+    }
+
+    // A soft swell on the apps area the drag would drop into, and back.
+    private var areaHoverView: View? = null
+    private fun showAreaHover(view: View?) {
+        if (areaHoverView === view) return
+        areaHoverView?.let { it.animate().scaleX(1f).scaleY(1f).setDuration(AREA_HOVER_MS).start() }
+        areaHoverView = view
+        view?.let { it.animate().scaleX(AREA_HOVER_SCALE).scaleY(AREA_HOVER_SCALE).setDuration(AREA_HOVER_MS).start() }
     }
 
     // Where a placed widget dropped here lands, in cells, keeping its size:
@@ -323,8 +477,9 @@ class WorkspaceDrops(
                 if (item.isLargeIcon) return false
                 excludeId = item.id
             }
-            // Nor does a sheet's widget or shortcut row, still to be made.
-            is DragPayload.NewWidget, is DragPayload.NewShortcut -> return false
+            // Nor does a sheet's widget or shortcut row, still to be made,
+            // nor an app out of an apps area.
+            is DragPayload.NewWidget, is DragPayload.NewShortcut, is DragPayload.AppsAreaApp -> return false
         }
         return folderTargetId(page, rawCellX, rawCellY, excludeId) != null
     }
@@ -387,6 +542,8 @@ class WorkspaceDrops(
                 }
             }
             is DragPayload.NewWidget -> widgetRect(payload.spanX, payload.spanY) to emptySet()
+            // An app out of an apps area hovers like the icon it becomes.
+            is DragPayload.AppsAreaApp -> snappedIconRect() to emptySet()
         }
     }
 
@@ -402,6 +559,20 @@ class WorkspaceDrops(
         rawCellY: Float
     ) {
         if (viewModel.state.value.prefs.desktopLocked) return
+        // Over an apps area with something that goes in: the area swells and
+        // no neighbour is shifted (the drop lands in the grid, not between
+        // cells).
+        val area = appsAreaHostAt(canvas, rawCellX, rawCellY)
+        if (area != null && canEnterArea(payload)) {
+            pendingReorder?.let(reorderHandler::removeCallbacks)
+            pendingReorder = null
+            reorderHoverKey = null
+            if (reorderCanvas !== canvas) previewReorder(emptyMap())
+            reorderCanvas = canvas
+            showAreaHover(area.first)
+            return
+        }
+        showAreaHover(null)
         val (target, exclude) = hoverTargetRect(payload, cellX, cellY, rawCellX, rawCellY) ?: return
         val folder = folderHover(payload, page, rawCellX, rawCellY)
         val key = ReorderHoverKey(canvas, page, target.left, target.top, folder)
@@ -490,5 +661,15 @@ class WorkspaceDrops(
 
         // What an icon dropped on its middle joins, or makes a folder with.
         val FOLDER_TARGETS = setOf(ItemType.APP, ItemType.SHORTCUT, ItemType.FOLDER)
+
+        // How far and how fast an apps area swells under a drag that could
+        // drop into it.
+        const val AREA_HOVER_SCALE = 1.04f
+        const val AREA_HOVER_MS = 120L
+
+        // Sizes that can't be zero (a view before its first layout, and the
+        // fraction ceiling that keeps a point off the next cell).
+        const val MIN_SIZE_PX = 1
+        const val BELOW_ONE = 0.9999f
     }
 }

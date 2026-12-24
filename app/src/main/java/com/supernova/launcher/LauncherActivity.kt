@@ -1077,6 +1077,34 @@ class LauncherActivity :
         }
     }
 
+    // The home role was lost while we weren't looking (an OEM's cleanup of
+    // unused apps, an update, another launcher asking): say so when the
+    // launcher is next on screen, rather than let the phone quietly keep
+    // opening someone else's home. The first ask is the dialog above; this
+    // is the quiet card, at most every few minutes.
+    private var lastHomeLostPromptAt = 0L
+
+    private fun remindDefaultHomeIfLost() {
+        if (!HomeRole.isNeeded(this)) {
+            // Home again: a lost-home notification has nothing left to say.
+            HomeRole.clearLostNotification(this)
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        val request = HomeRole.requestIntent(this)
+        if (now - lastHomeLostPromptAt < HOME_LOST_PROMPT_MS || request == null) return
+        lastHomeLostPromptAt = now
+        lifecycleScope.launch {
+            // Not before the layout is up and the first-run dialog had its
+            // turn (it writes homePromptShown when it asks).
+            if (!viewModel.state.value.loaded || !viewModel.homePromptShown()) return@launch
+            Snackbar
+                .make(binding.root, "Another launcher is set as home", Snackbar.LENGTH_LONG)
+                .setAction("Set as home") { requestHomeRoleLauncher.launch(request) }
+                .show()
+        }
+    }
+
     // The colors last acted on. A live wallpaper can report its colors over
     // and over unchanged, and each report rebound every page, in the
     // background too (#500); all that follows reads only these colors.
@@ -1515,6 +1543,7 @@ class LauncherActivity :
             }
         }
         viewModel.applyHabitDockIfEnabled()
+        remindDefaultHomeIfLost()
         // Daily random built-in wallpaper (Nova), when turned on. Skipped
         // while the live weather wallpaper is up: a still would end it.
         if (com.supernova.launcher.features.FeatureStore.dailyRandom(this) &&
@@ -4786,9 +4815,8 @@ class LauncherActivity :
                             .widgetCornerOverride(this, cornerWidgetId)
                         val cornerLabel = when (cornerNow) {
                             0 -> "Square"
-                            8 -> "Slightly rounded"
-                            18 -> "Rounded"
-                            28 -> "Very round"
+                            com.supernova.launcher.features.FeatureStore.DEFAULT_WIDGET_CORNER_DP -> "Rounded"
+                            40 -> "Pill"
                             -1 -> "Follow settings"
                             else -> "${cornerNow}dp"
                         }
@@ -6154,8 +6182,9 @@ class LauncherActivity :
                     else -> Unit
                 }
             }
-            // Widgets don't dock, nor do the add sheet's shortcut rows.
-            is DragPayload.NewWidget, is DragPayload.NewShortcut -> return false
+            // Widgets don't dock, nor do the add sheet's shortcut rows, nor
+            // an app lifted out of an apps area.
+            is DragPayload.NewWidget, is DragPayload.NewShortcut, is DragPayload.AppsAreaApp -> return false
         }
         return true
     }
@@ -6624,7 +6653,7 @@ class LauncherActivity :
                     this@LauncherActivity, still, metrics.widthPixels, metrics.heightPixels
                 )?.let { bmp ->
                     val drawerBmp = if (choice.drawerBlur) {
-                        com.supernova.launcher.features.WallpaperTargets.blurBitmap(bmp, choice.blurAmount)
+                        com.supernova.launcher.features.WallpaperTargets.blurBitmap(bmp, choice.drawerBlurAmount)
                     } else bmp
                     com.supernova.launcher.features.FeatureStore
                         .setDrawerWallpaper(this@LauncherActivity, drawerBmp)
@@ -6634,7 +6663,7 @@ class LauncherActivity :
             withContext(Dispatchers.Main) {
                 val ok = (choice.home || choice.lock) &&
                     com.supernova.launcher.features.WallpaperTargets.applyLiveWeather(
-                        this@LauncherActivity, if (choice.homeBlur || choice.lockBlur) choice.blurAmount else 0
+                        this@LauncherActivity, choice.liveBlurAmount()
                     )
                 Toast.makeText(
                     this@LauncherActivity,
@@ -7032,6 +7061,56 @@ class LauncherActivity :
         drag.arm(view, DragPayload.ExistingItem(item.id)) { showWorkspaceItemMenu(view, item) }
     }
 
+    // A held app inside an apps-area widget: its menu shows at once (like an
+    // item's), and moving the finger turns it into a drag - out to the home
+    // screen, or into another apps area.
+    override fun onAppsAreaAppHold(
+        widgetId: Int,
+        app: com.supernova.launcher.features.CarouselApp,
+        index: Int,
+        cell: View
+    ) {
+        val launchable = com.supernova.launcher.data.LaunchableApp(
+            app.packageName, app.className, app.label
+        )
+        drag.arm(cell, DragPayload.AppsAreaApp(widgetId, launchable, index)) {
+            appsAreaAppMenu(widgetId, app, cell)
+        }
+    }
+
+    // What a held app in the apps area offers: its own edits, and the widget
+    // it sits in.
+    private fun appsAreaAppMenu(
+        widgetId: Int,
+        app: com.supernova.launcher.features.CarouselApp,
+        anchor: View
+    ): SupernovaPopupMenu {
+        val menu = newItemPopup(forItem = true)
+        val launchable = com.supernova.launcher.data.LaunchableApp(
+            app.packageName, app.className, app.label
+        )
+        menu.addRow(getString(R.string.app_info), R.drawable.ic_menu_info, MenuPlace.APP_INFO) {
+            viewModel.appCatalog().openAppInfo(app.packageName, app.className, 0L)
+        }
+        menu.addRow(getString(R.string.edit), R.drawable.ic_menu_edit) {
+            AppEditSheet.show(this, lifecycleScope, viewModel, launchable, ::pickPhoto)
+        }
+        menu.addRow(getString(R.string.remove), R.drawable.ic_menu_remove_item, MenuPlace.REMOVE) {
+            com.supernova.launcher.features.AppsAreaWidgetProvider
+                .removeApp(this, widgetId, app)
+        }
+        menu.addRow(getString(R.string.widget_settings), R.drawable.ic_menu_widgets) {
+            runCatching {
+                startActivity(
+                    Intent(this, com.supernova.launcher.features.AppsAreaConfigActivity::class.java)
+                        .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                )
+            }
+        }
+        menu.show(anchor, menuTouchX)
+        return menu
+    }
+
     override fun onSearchBarWidgetLongPress(anchor: View) = showSearchBarMenu(anchor)
 
     // A page's canvas has a new size, so the cell a desktop icon is fitted
@@ -7123,6 +7202,8 @@ class LauncherActivity :
 
     companion object {
         private const val LISTENER_REBIND_CHECK_MS = 5000L
+        // How often the "another launcher is home" card may show, at most.
+        private const val HOME_LOST_PROMPT_MS = 10 * 60 * 1000L
         private const val STATE_PAGE = "workspace_page"
 
         // Every live launcher activity, for closeOtherLaunchers. Main thread

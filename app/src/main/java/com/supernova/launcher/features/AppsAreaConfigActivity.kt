@@ -174,4 +174,12 @@ class AppsAreaConfigActivity : AppCompatActivity() {
         Toast.makeText(this, "Apps area saved. ${chosen.size} app(s).", Toast.LENGTH_SHORT).show()
         finish()
     }
+
+    // Back is a save too: the ticks were already saved as they were made, and
+    // backing out used to cancel the add (the launcher said "couldn't add the
+    // widget" and threw it away) even though the picks stayed.
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        save()
+    }
 }

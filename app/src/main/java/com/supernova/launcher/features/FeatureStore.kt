@@ -546,6 +546,17 @@ If you change this file, tell the user. It's your soul, and they should know."""
     fun settingsUnlockedRecently(context: Context): Boolean =
         System.currentTimeMillis() - prefs(context).getLong("settings_unlocked_at", 0L) < 10 * 60 * 1000L
 
+    // -- Settings locked under the restricted code, outside Safe Mode -------
+    // Off by default, set in the restricted area's Options. The same gate
+    // activity asks for the restricted (admin) code in regular mode and the
+    // Safe code inside Safe Mode, so the code never changes under the user.
+    fun settingsLockedUnderCode(context: Context): Boolean =
+        prefs(context).getBoolean("settings_locked_under_code", false)
+    fun setSettingsLockedUnderCode(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("settings_locked_under_code", on).apply()
+        clearSettingsUnlock(context)
+    }
+
     // -- Small Nova toggles kept here, off LauncherPrefs (it is at the JVM
     // constructor-argument limit). Defaults: everything on except hiding
     // the restricted area.
@@ -606,18 +617,32 @@ If you change this file, tell the user. It's your soul, and they should know."""
     // Where the weather wallpaper goes, and which areas blur it: the last
     // choice from the targets dialog, reused by every later auto apply.
     // Packed as home,lock,drawer,homeBlur,lockBlur,drawerBlur (1/0), then
-    // the blur amount (older packed values without it read as 85).
+    // the shared blur amount and each area's own level. Older packed
+    // values without the amount read as 85, and ones without per-area
+    // levels give every area the shared amount.
     fun weatherWpChoice(context: Context): WallpaperChoice {
         val raw = prefs(context).getString("weather_wp_choice", null).orEmpty()
         val parts = raw.split(',')
         val v = parts.take(6).map { it.trim() == "1" }
-        val amount = parts.getOrNull(6)?.trim()?.toIntOrNull() ?: 85
-        return if (v.size == 6) WallpaperChoice(v[0], v[1], v[2], v[3], v[4], v[5], amount.coerceIn(0, 100))
-        else WallpaperChoice()
+        val amount = parts.getOrNull(PACKED_AMOUNT)?.trim()?.toIntOrNull()
+            ?.coerceIn(0, BLUR_PERCENT_MAX) ?: 85
+        fun level(index: Int): Int =
+            parts.getOrNull(index)?.trim()?.toIntOrNull()?.coerceIn(0, BLUR_PERCENT_MAX) ?: amount
+        return if (v.size == 6) {
+            WallpaperChoice(
+                v[0], v[1], v[2], v[3], v[4], v[5], amount,
+                level(PACKED_HOME_AMOUNT), level(PACKED_LOCK_AMOUNT), level(PACKED_DRAWER_AMOUNT)
+            )
+        } else {
+            WallpaperChoice()
+        }
     }
     private fun packChoice(choice: WallpaperChoice): String =
         (listOf(choice.home, choice.lock, choice.drawer, choice.homeBlur, choice.lockBlur, choice.drawerBlur)
-            .joinToString(",") { if (it) "1" else "0" }) + "," + choice.blurAmount.coerceIn(0, 100)
+            .joinToString(",") { if (it) "1" else "0" }) + "," +
+            listOf(
+                choice.blurAmount, choice.homeBlurAmount, choice.lockBlurAmount, choice.drawerBlurAmount
+            ).joinToString(",") { it.coerceIn(0, BLUR_PERCENT_MAX).toString() }
 
     fun setWeatherWpChoice(context: Context, choice: WallpaperChoice) =
         prefs(context).edit().putString("weather_wp_choice", packChoice(choice)).apply()
@@ -1428,5 +1453,12 @@ If you change this file, tell the user. It's your soul, and they should know."""
     }
 
     private const val CHANNEL = "supernova_ai"
+    private const val BLUR_PERCENT_MAX = 100
+    // The packed wallpaper choice: the six flags, then the shared blur, then
+    // each area's own level (see weatherWpChoice).
+    private const val PACKED_AMOUNT = 6
+    private const val PACKED_HOME_AMOUNT = 7
+    private const val PACKED_LOCK_AMOUNT = 8
+    private const val PACKED_DRAWER_AMOUNT = 9
     private const val HABIT_MAX = 2000
 }

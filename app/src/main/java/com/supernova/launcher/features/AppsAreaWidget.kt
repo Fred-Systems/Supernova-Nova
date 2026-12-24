@@ -37,7 +37,15 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
         render(context, manager, id)
     }
 
+    // A failure in here must never crash the launcher (or leave the widget
+    // half-applied): the widget keeps what it last showed, and the failure
+    // goes to Diagnostics.
     private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+        runCatching { draw(context, manager, id) }
+            .onFailure { com.supernova.launcher.Diagnostics.caught("apps area widget", it) }
+    }
+
+    private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
         val views = RemoteViews(context.packageName, R.layout.widget_apps_area)
         views.removeAllViews(R.id.widget_apps_area_rows)
         val apps = displayedApps(context, id)
@@ -46,61 +54,7 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
             if (apps.isEmpty()) View.VISIBLE else View.GONE
         )
         if (apps.isNotEmpty()) {
-            val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
-            val wDp = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
-                ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 240)
-                .coerceAtLeast(80)
-            val hDp = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 240)
-                .coerceAtLeast(80)
-            val density = context.resources.displayMetrics.density
-            // A square-ish grid for the area's shape, icons at 62% of a cell.
-            val aspect = wDp.toFloat() / hDp
-            val cols = ceil(sqrt(apps.size * aspect)).toInt().coerceIn(1, 6)
-            val rows = ceil(apps.size.toFloat() / cols).toInt().coerceAtLeast(1)
-            val cellDp = min(wDp.toFloat() / cols, hDp.toFloat() / rows)
-            // Sized like a home-screen icon (the user's icon scale too).
-            val iconScale = runCatching { context.appGraph.preferences.latest?.iconScale }
-                .getOrNull() ?: 1f
-            val iconPx = (cellDp * density * 0.62f * iconScale).toInt().coerceIn(24, 320)
-            val chunks = apps.chunked(cols)
-            chunks.forEachIndexed { rowIndex, rowApps ->
-                val row = RemoteViews(context.packageName, R.layout.widget_apps_area_row)
-                // A short last row is centred among the full ones.
-                val lastRowPad = if (rowIndex == chunks.lastIndex && rowApps.size < cols) {
-                    (cols - rowApps.size) / 2f
-                } else 0f
-                if (lastRowPad > 0f) addSpacer(context, row, lastRowPad)
-                rowApps.forEach { app ->
-                    val cell = RemoteViews(context.packageName, R.layout.widget_apps_area_cell)
-                    val label = runCatching {
-                        context.packageManager.getActivityInfo(
-                            ComponentName(app.packageName, app.className), 0
-                        ).loadLabel(context.packageManager).toString()
-                    }.getOrDefault(app.packageName)
-                    cell.setTextViewText(R.id.widget_apps_area_label, label)
-                    iconBitmap(context, app, iconPx)?.let {
-                        cell.setImageViewBitmap(R.id.widget_apps_area_icon, it)
-                    }
-                    runCatching {
-                        cell.setOnClickPendingIntent(
-                            R.id.widget_apps_area_cell,
-                            PendingIntent.getBroadcast(
-                                context, 9750 + id * 31 + app.className.hashCode().mod(997),
-                                Intent(context, CarouselOpenReceiver::class.java)
-                                    .putExtra(CarouselOpenReceiver.EXTRA_PACKAGE, app.packageName)
-                                    .putExtra(CarouselOpenReceiver.EXTRA_CLASS, app.className),
-                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                            )
-                        )
-                    }
-                    row.addView(R.id.widget_apps_area_row_root, cell)
-                }
-                if (lastRowPad > 0f) {
-                    addSpacer(context, row, (cols - rowApps.size) - lastRowPad)
-                }
-                views.addView(R.id.widget_apps_area_rows, row)
-            }
+            drawRows(context, manager, views, apps, id)
         }
         runCatching {
             views.setOnClickPendingIntent(
@@ -115,6 +69,77 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
             )
         }
         manager.updateAppWidget(id, views)
+    }
+
+    // The app rows of one update: a square-ish grid for the area's shape,
+    // icons at 62% of a cell.
+    private fun drawRows(
+        context: Context,
+        manager: AppWidgetManager,
+        views: RemoteViews,
+        apps: List<CarouselApp>,
+        id: Int
+    ) {
+        val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+        val wDp = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+            ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: DEFAULT_AREA_DP)
+            .coerceAtLeast(MIN_AREA_DP)
+        val hDp = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+            ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: DEFAULT_AREA_DP)
+            .coerceAtLeast(MIN_AREA_DP)
+        val density = context.resources.displayMetrics.density
+        val (cols, rows) = gridFor(apps.size, wDp.toFloat() / hDp)
+        val cellDp = min(wDp.toFloat() / cols, hDp.toFloat() / rows)
+        // Sized like a home-screen icon (the user's icon scale too).
+        // Capped: a widget's RemoteViews travel through the binder, whose
+        // budget is small, and a huge widget with many apps at full cell
+        // size overflowed it (the update was dropped and the widget went
+        // blank).
+        val iconScale = runCatching { context.appGraph.preferences.latest?.iconScale }
+            .getOrNull() ?: 1f
+        val iconPx = (cellDp * density * ICON_CELL_FRACTION * iconScale).toInt()
+            .coerceIn(MIN_ICON_PX, MAX_ICON_PX)
+        val chunks = apps.chunked(cols)
+        chunks.forEachIndexed { rowIndex, rowApps ->
+            val row = RemoteViews(context.packageName, R.layout.widget_apps_area_row)
+            // A short last row is centred among the full ones.
+            val lastRowPad = if (rowIndex == chunks.lastIndex && rowApps.size < cols) {
+                (cols - rowApps.size) / 2f
+            } else 0f
+            if (lastRowPad > 0f) addSpacer(context, row, lastRowPad)
+            rowApps.forEach { app -> row.addView(R.id.widget_apps_area_row_root, appCell(context, app, id, iconPx)) }
+            if (lastRowPad > 0f) {
+                addSpacer(context, row, (cols - rowApps.size) - lastRowPad)
+            }
+            views.addView(R.id.widget_apps_area_rows, row)
+        }
+    }
+
+    // One app's cell: its label, its icon, and the tap that opens it.
+    private fun appCell(context: Context, app: CarouselApp, id: Int, iconPx: Int): RemoteViews {
+        val cell = RemoteViews(context.packageName, R.layout.widget_apps_area_cell)
+        val label = runCatching {
+            context.packageManager.getActivityInfo(
+                ComponentName(app.packageName, app.className), 0
+            ).loadLabel(context.packageManager).toString()
+        }.getOrDefault(app.packageName)
+        cell.setTextViewText(R.id.widget_apps_area_label, label)
+        iconBitmap(context, app, iconPx)?.let {
+            cell.setImageViewBitmap(R.id.widget_apps_area_icon, it)
+        }
+        runCatching {
+            cell.setOnClickPendingIntent(
+                R.id.widget_apps_area_cell,
+                PendingIntent.getBroadcast(
+                    context, 9750 + id * 31 + app.className.hashCode().mod(997),
+                    Intent(context, CarouselOpenReceiver::class.java)
+                        .putExtra(CarouselOpenReceiver.EXTRA_PACKAGE, app.packageName)
+                        .putExtra(CarouselOpenReceiver.EXTRA_CLASS, app.className),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
+        return cell
     }
 
     // Empty cells of a short last row, with the row's own weight: whole
@@ -167,6 +192,19 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
 
     companion object {
 
+        // An app icon's share of its cell, and the pixel bounds it is drawn
+        // between (a widget's RemoteViews have a small binder budget).
+        private const val ICON_CELL_FRACTION = 0.62f
+        private const val MIN_ICON_PX = 24
+        private const val MAX_ICON_PX = 144
+        // The flattest area aspect the grid is worked out for, and its most
+        // columns.
+        private const val MIN_AREA_ASPECT = 0.05f
+        private const val MAX_AREA_COLS = 6
+        // A widget's size when the system hasn't said yet.
+        private const val DEFAULT_AREA_DP = 240
+        private const val MIN_AREA_DP = 80
+
         // The apps this instance shows right now, in order: locked apps
         // out (unless just revealed by their code), and inside Safe Mode
         // only allowed apps (plus the launcher's own), whatever stage
@@ -186,6 +224,36 @@ class AppsAreaWidgetProvider : AppWidgetProvider() {
                     else -> true
                 }
             }
+        }
+
+        // The grid apps are laid out on for an area of this shape: columns
+        // from the count and the area's aspect, rows to fit them. The same
+        // for the provider drawing it and for a drop working out its cell.
+        fun gridFor(count: Int, aspect: Float): Pair<Int, Int> {
+            if (count <= 0) return 1 to 1
+            val cols = ceil(sqrt(count * aspect.coerceAtLeast(MIN_AREA_ASPECT)))
+                .toInt().coerceIn(1, MAX_AREA_COLS)
+            val rows = ceil(count.toFloat() / cols).toInt().coerceAtLeast(1)
+            return cols to rows
+        }
+
+        // Adds an app to the area (once), and redraws it.
+        fun addApp(context: Context, widgetId: Int, app: CarouselApp) {
+            val list = FeatureStore.appsAreaApps(context, widgetId)
+            if (list.any { it.packageName == app.packageName && it.className == app.className }) return
+            FeatureStore.setAppsAreaApps(context, widgetId, list + app)
+            refresh(context, widgetId)
+        }
+
+        // Takes an app out of the area, and redraws it.
+        fun removeApp(context: Context, widgetId: Int, app: CarouselApp) {
+            val list = FeatureStore.appsAreaApps(context, widgetId)
+            val kept = list.filterNot {
+                it.packageName == app.packageName && it.className == app.className
+            }
+            if (kept.size == list.size) return
+            FeatureStore.setAppsAreaApps(context, widgetId, kept)
+            refresh(context, widgetId)
         }
 
         // A drag inside the widget (the launcher's widget host) lands

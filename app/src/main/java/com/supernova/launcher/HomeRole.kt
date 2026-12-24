@@ -64,4 +64,50 @@ object HomeRole {
 
     // Where to send someone who wants to change an already-granted default.
     fun homeSettingsIntent(): Intent = Intent(Settings.ACTION_HOME_SETTINGS)
+
+    // The home role is somewhere else now (an OEM's cleanup, an update, or
+    // another launcher taking it while we weren't running): a notification
+    // that asks for it back, since the phone would otherwise quietly keep
+    // opening the other launcher. Silent when we are (still) home.
+    // True when another app is home now (a role we could still ask for).
+    private fun homeIsLost(context: Context): Boolean = !isHeld(context) && isAvailable(context)
+
+    fun notifyIfLost(context: Context) {
+        val ask = requestIntent(context)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        if (!homeIsLost(context) || ask == null || manager == null) return
+        if (manager.getNotificationChannel(CHANNEL) == null) {
+            manager.createNotificationChannel(
+                android.app.NotificationChannel(
+                    CHANNEL, "Home app", android.app.NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "When another launcher has taken over the home screen"
+                }
+            )
+        }
+        val pi = android.app.PendingIntent.getActivity(
+            context, NOTIFY_ID, ask,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = androidx.core.app.NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Supernova is not your home app")
+            .setContentText("Another launcher took over the home screen. Tap to set Supernova back.")
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        runCatching {
+            androidx.core.app.NotificationManagerCompat.from(context).notify(NOTIFY_ID, notification)
+        }
+    }
+
+    // Takes back a notification once we are home again.
+    fun clearLostNotification(context: Context) {
+        runCatching {
+            androidx.core.app.NotificationManagerCompat.from(context).cancel(NOTIFY_ID)
+        }
+    }
+
+    private const val CHANNEL = "supernova_home"
+    private const val NOTIFY_ID = 4210
 }
